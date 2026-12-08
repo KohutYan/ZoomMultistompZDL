@@ -15997,10 +15997,46 @@
    "credit": "repeat98/ZoomMultistompZDL"
   },
   {
+   "name": "424mkI",
+   "gid": 8,
+   "fxid": 515,
+   "credit": "Marc Fuentes 8FX"
+  },
+  {
+   "name": "Dustfall",
+   "gid": 8,
+   "fxid": 504,
+   "credit": "Marc Fuentes 8FX"
+  },
+  {
+   "name": "Gatsby",
+   "gid": 8,
+   "fxid": 502,
+   "credit": "Marc Fuentes 8FX"
+  },
+  {
+   "name": "Nimbus",
+   "gid": 8,
+   "fxid": 497,
+   "credit": "Marc Fuentes 8FX"
+  },
+  {
+   "name": "Shields",
+   "gid": 8,
+   "fxid": 510,
+   "credit": "Marc Fuentes 8FX"
+  },
+  {
    "name": "SilverSt",
    "gid": 8,
    "fxid": 505,
-   "credit": "marcfuentes/silverst-zdl"
+   "credit": "Marc Fuentes 8FX"
+  },
+  {
+   "name": "Uroboros",
+   "gid": 8,
+   "fxid": 501,
+   "credit": "Marc Fuentes 8FX"
   },
   {
    "name": "DrumBox",

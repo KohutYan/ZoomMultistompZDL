@@ -1015,11 +1015,16 @@ function syncNamCaptureNames(){
  }
  return changed;
 }
+const BYID={};
+let fsExternalFx=[];
+function rebuildById(){
+  for(const k of Object.keys(BYID))delete BYID[k];
+  for(const e of DB.custom.concat(DB.stock,DB.legacy||[],DB.probes||[],fsExternalFx))BYID[e.id]=e;
+}
 syncNamCaptureNames();
+rebuildById();
 window.addEventListener('storage',ev=>{if(ev.key==='namlite-captures-v1'||ev.key==='cabir-cabs-v1'){if(syncNamCaptureNames())render();}});
 window.addEventListener('focus',()=>{if(syncNamCaptureNames())render();});
-const BYID={};
-for(const e of DB.custom.concat(DB.stock, DB.legacy||[], DB.probes||[])) BYID[e.id]=e;
 
 /* ---------- MIDI ------------------------------------------------------- */
 // Learned from the identity reply, not assumed. Defaults to the MS-70CDR, which
@@ -2747,21 +2752,59 @@ function fxGlow(e){
   return "181 160 255";
 }
 function drawCover(cv,b64){
-  const ctx=cv.getContext("2d");
-  ctx.fillStyle=tok("--screen-bg","#101218"); ctx.fillRect(0,0,128,64);
-  if(!b64)return;
-  const bin=atob(b64);
-  ctx.fillStyle=tok("--screen-fg","#b4e6ff");
-  for(let y=0;y<64;y++)for(let xb=0;xb<16;xb++){
+  // Zoom's 128x64 monochrome LCD sits in a 4:3 physical glass window (~33x25 mm), so each hardware pixel is 1:1.5 (2x3).
+  const W=128,H=64,SX=2,SY=3,bg=tok("--screen-bg","#101218"),fg=tok("--screen-fg","#b4e6ff");
+  if(!b64){cv.width=W*SX;cv.height=H*SY;const c=cv.getContext("2d");c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);return;}
+  const bin=atob(b64),g=new Uint8Array(W*H);
+  let lit=0;
+  for(let y=0;y<H;y++)for(let xb=0;xb<16;xb++){
     const byte=bin.charCodeAt(y*16+xb);
-    for(let bit=0;bit<8;bit++) if(byte&(1<<(7-bit))) ctx.fillRect(xb*8+bit,y,1,1);
+    for(let bit=0;bit<8;bit++)if(byte&(1<<(7-bit))){g[y*W+xb*8+bit]=1;lit++;}
   }
+  // Light-filled faceplates (>52% lit for reflective LCD): keep outer margin dark via flood-fill and invert the interior.
+  if(lit>4260){
+    const ext=new Uint8Array(W*H),q=[];
+    const seed=(x,y)=>{const idx=y*W+x;if(!ext[idx]&&!g[idx]){ext[idx]=1;q.push(idx);}};
+    for(let x=0;x<W;x++){seed(x,0);seed(x,H-1);}
+    for(let y=0;y<H;y++){seed(0,y);seed(W-1,y);}
+    for(let i=0;i<q.length;i++){
+      const idx=q[i],cx=idx%W,cy=(idx/W)|0;
+      if(cx>0)seed(cx-1,cy);if(cx+1<W)seed(cx+1,cy);if(cy>0)seed(cx,cy-1);if(cy+1<H)seed(cx,cy+1);
+    }
+    for(let i=0;i<W*H;i++)if(!ext[i])g[i]=1-g[i];
+  }
+  let x0=W,x1=-1;
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(g[y*W+x]){if(x<x0)x0=x;if(x>x1)x1=x;break;}
+  if(x1<x0){cv.width=W*SX;cv.height=H*SY;const c=cv.getContext("2d");c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);return;}
+  // Collapse tall (>12px) blank firmware-HUD bands inside the frame and trim outer margins so 2-axis contain fits cleanly.
+  const ix0=Math.min(x0+5,x1),ix1=Math.max(x1-5,x0),emptyInt=new Uint8Array(H);
+  for(let y=0;y<H;y++){let s=0;for(let x=ix0;x<=ix1;x++)s+=g[y*W+x];if(s<=2)emptyInt[y]=1;}
+  const rowIdx=[];
+  for(let y=0;y<H;){
+    if(emptyInt[y]){
+      let y2=y;while(y2<H&&emptyInt[y2])y2++;
+      const keep=(y===0||y2===H)?1:((y2-y)>12?3:(y2-y));
+      for(let k=0;k<keep;k++)rowIdx.push(y+Math.min(k,y2-y-1));
+      y=y2;
+    }else rowIdx.push(y++);
+  }
+  let r0=rowIdx.length,r1=-1;
+  for(let r=0;r<rowIdx.length;r++){const y=rowIdx[r];for(let x=x0;x<=x1;x++)if(g[y*W+x]){if(r<r0)r0=r;r1=r;break;}}
+  if(r1<r0){r0=0;r1=rowIdx.length-1;}
+  const cx0=Math.max(0,x0-1),cx1=Math.min(W-1,x1+1),cr0=Math.max(0,r0-1),cr1=Math.min(rowIdx.length-1,r1+1);
+  const cw=cx1-cx0+1,ch=cr1-cr0+1;
+  cv.width=cw*SX;cv.height=ch*SY;
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=fg;
+  for(let r=cr0;r<=cr1;r++){const y=rowIdx[r];for(let x=cx0;x<=cx1;x++)if(g[y*W+x])ctx.fillRect((x-cx0)*SX,(r-cr0)*SY,SX,SY);}
 }
 function effectOptions(sel,unknownId,currentId,unknownLabel){
   sel.innerHTML="";
   const mk=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;return o;};
   // Once the pedal's files are read (fsReadInstalled), only the effects on it, and the one this slot has.
-  const has=e=>!fsInstalled||fsInstalled.has(e.id>>>0)||e.id===currentId;
+  // When two entries share an effect ID (e.g. a third-party .ZDL on the pedal vs an unnamed NAM slot or legacy alias), list only the active BYID winner.
+  const has=e=>(!fsInstalled||fsInstalled.has(e.id>>>0)||e.id===currentId)&&(!BYID[e.id]||BYID[e.id]===e);
   const group=(label,list)=>{
     list=list.filter(has);if(!list.length)return;
     const g=document.createElement("optgroup");g.label=label;
@@ -2775,8 +2818,9 @@ function effectOptions(sel,unknownId,currentId,unknownLabel){
   // loader page (this browser) or from files staged in dist/.
   const reserved=e=>(e.namSlot&&!e.namNamed)||(e.cabSlot&&!e.cabNamed);
   group("★ Custom (this repo)",DB.custom.filter(e=>!e.credit&&!(reserved(e)&&e.id!==currentId)));
-  // Effects made by others (third-party packs in dist/): one group per maker, credited.
-  const makers=new Map();for(const e of DB.custom) if(e.credit){if(!makers.has(e.credit))makers.set(e.credit,[]);makers.get(e.credit).push(e);}
+  // Effects made by others (third-party packs in dist/ or installed on the connected pedal): one group per maker, credited.
+  const ext=typeof fsExternalFx!=="undefined"?fsExternalFx:[];
+  const makers=new Map();for(const e of DB.custom.concat(ext)) if(e.credit){if(!makers.has(e.credit))makers.set(e.credit,[]);makers.get(e.credit).push(e);}
   for(const [credit,list] of makers)group("\u2605 "+credit,list);
   if((DB.probes||[]).length && ($("showProbes")?.checked))group("\u2699 Probes (diagnostics — not release effects)",DB.probes);
   if((DB.legacy||[]).length)group("⚠ Legacy (old builds — re-pick the current version)",DB.legacy);
@@ -4818,20 +4862,132 @@ function fsZoomOf(name,info){
   const id=(((info.fxid&63)<<17)|(((info.fxid>>6)&1)<<30)|(((info.fxid>>7)&7)<<8)|(info.gid<<1))>>>0;
   return DB.stock.find(e=>e.id===id)||null;
 }
-// One effect's header (ID and version), read once per file version.
+const ZDL_CATS={1:"Dynamics",2:"Filter",3:"Drive",4:"Amp",5:"Pedal",6:"Modulation",7:"SFX",8:"Delay",9:"Reverb"};
+// Decode a .ZDL's 128x64 RLE cover bitmap (picEffectType_*) to row-major MSB-first base64, matching build/decode_picture.py.
+function zdlCoverB64(data){
+  try{
+    const b=data instanceof Uint8Array?data:Uint8Array.from(data||[]);
+    if(b.length<0x50)return null;
+    const base=0x14+(b[12]|b[13]<<8|b[14]<<16|b[15]<<24);
+    if(base<0x4c||base+0x34>b.length||b[base]!==0x7f||b[base+1]!==0x45||b[base+2]!==0x4c||b[base+3]!==0x46)return null;
+    const v=new DataView(b.buffer,b.byteOffset,b.byteLength);
+    const u16=o=>v.getUint16(base+o,true),u32=o=>v.getUint32(base+o,true);
+    const shoff=u32(0x20),shent=u16(0x2e),shnum=u16(0x30);
+    if(!shoff||!shent||base+shoff+shnum*shent>b.length)return null;
+    const secs=[];
+    for(let k=0;k<shnum;k++){const o=shoff+k*shent;secs.push({typ:u32(o+4),addr:u32(o+12),off:u32(o+16),size:u32(o+20),link:u32(o+24),entsz:u32(o+36)});}
+    let va=null,fallback=null;
+    for(const sym of secs){
+      if((sym.typ!==11&&sym.typ!==2)||!sym.entsz||sym.link>=secs.length)continue;
+      const strs=secs[sym.link];
+      if(base+strs.off+strs.size>b.length||base+sym.off+sym.size>b.length)continue;
+      const n=Math.floor(sym.size/sym.entsz),lim=base+strs.off+strs.size;
+      for(let k=0;k<n;k++){
+        const o=sym.off+k*sym.entsz,stName=u32(o),stVal=u32(o+4);
+        let p=base+strs.off+stName,nm="";
+        while(p<lim&&b[p]&&nm.length<64)nm+=String.fromCharCode(b[p++]);
+        if(!nm.startsWith("picEffectType"))continue;
+        if(nm.includes("Knob")){if(fallback===null)fallback=stVal;continue;}
+        va=stVal;break;
+      }
+      if(va!==null)break;
+    }
+    if(va===null)va=fallback;
+    if(va===null){
+      for(let i=base;i+24<=b.length;i+=4)
+        if(v.getUint32(i,true)===0&&v.getUint32(i+4,true)===1&&v.getUint32(i+8,true)===0&&v.getUint32(i+12,true)===128&&v.getUint32(i+16,true)===64){va=v.getUint32(i+20,true);break;}
+    }
+    if(va===null)return null;
+    let off=null;
+    for(const s of secs)if(s.typ!==8&&s.addr&&va>=s.addr&&va<s.addr+s.size){off=base+s.off+(va-s.addr);break;}
+    if(off===null||off>=b.length)return null;
+    const raw=[];
+    for(let i=off;raw.length<1024&&i<b.length-1;){
+      const x=b[i];
+      if(b[i+1]===x){if(i+2>=b.length)break;const run=b[i+2]+2;for(let r=0;r<run&&raw.length<1024;r++)raw.push(x);i+=3;}
+      else{raw.push(x);i++;}
+    }
+    while(raw.length<1024)raw.push(0);
+    const out=new Uint8Array(1024);
+    for(let yx=0,idx=0;yx<8;yx++)
+      for(let x=0;x<128;x++,idx++){
+        const byte=raw[idx];if(!byte)continue;
+        const xb=x>>3,mask=1<<(7-(x&7));
+        for(let z=0;z<8;z++)if(byte&(1<<z))out[(yx*8+z)*16+xb]|=mask;
+      }
+    let bin="";for(let i=0;i<1024;i++)bin+=String.fromCharCode(out[i]);
+    return btoa(bin);
+  }catch{return null;}
+}
+// Parse a .ZDL's 0x30-byte SonicStomp descriptor table (effect name, knobs, max, default, DSP cost) and RLE cover, matching build/extract_effect_db.py.
+function zdlParseEffect(data){
+  if(!data)return null;
+  const b=data instanceof Uint8Array?data:Uint8Array.from(data);
+  const info=fsInfo(b);if(!info)return null;
+  const v=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  const sig=[0x4f,0x6e,0x4f,0x66,0x66,0];
+  let entries=null,at=-1;
+  for(let i=0;i+0x60<=b.length;i++){
+    if(b[i]!==0x4f||!sig.every((c,k)=>b[i+k]===c))continue;
+    const list=[];let off=i,ok=false;
+    while(off+0x30<=b.length){
+      let nm="",valid=true;
+      for(let k=0;k<10&&b[off+k];k++){
+        const c=b[off+k];
+        if(c===0x1f)nm+="Hz";
+        else if(c<0x20||c>0x7e){valid=false;break;}
+        else nm+=String.fromCharCode(c);
+      }
+      if(!valid)break;
+      const maxv=v.getUint32(off+0x0c,true),defv=v.getUint32(off+0x10,true),fl=v.getUint32(off+0x2c,true);
+      list.push({name:nm,max:maxv,default:defv,flags:fl});
+      off+=0x30;
+      if(fl&4){ok=true;break;}
+      if(list.length>12)break;
+    }
+    if(ok&&list.length>=2&&list[1].max===0xffffffff&&list[1].name){entries=list;at=i;break;}
+  }
+  if(!entries)return null;
+  const rawCost=v.getFloat32(at+0x30+0x28,true);
+  const params=[];
+  for(const e of entries.slice(2))if(e.name&&e.max!==0xffffffff)params.push({name:e.name,max:e.max,default:e.default});
+  return {
+    name:entries[1].name,
+    fxid:info.fxid,
+    gid:info.gid,
+    category:ZDL_CATS[info.gid]||("gid"+info.gid),
+    id:fsPatchId(info),
+    params,
+    cost:rawCost>0&&rawCost<1000?Math.round(rawCost*100)/100:null,
+    cover:zdlCoverB64(b)
+  };
+}
+const fsIsThirdParty=(name,info)=>!!info&&/\.ZDL$/i.test(name)&&!fsOurs(name,info)&&!fsZoomOf(name,info);
+// One effect's header (ID and version), read once per file version; for third-party .ZDLs on the pedal, also read and cache their descriptor + cover once.
 async function fsHead(f){
   const key=f.name.toUpperCase(),known=fsHeads.get(key);
-  if(known&&known.size===f.size)return known.info;
+  if(known&&known.size===f.size&&(!fsIsThirdParty(f.name,known.info)||known.fx!==undefined))return known.info;
   // A header that doesn't read isn't kept: the next scan reads it again, rather than calling the file
   // "another effect" until the page is reloaded.
-  const info=fsInfo(await fsRead(f.name,1));if(info){fsHeads.set(key,{size:f.size,info});fsHeadsSave();}return info;
+  const head=known&&known.size===f.size?null:await fsRead(f.name,1);
+  const info=known&&known.size===f.size?known.info:fsInfo(head);
+  if(!info)return null;
+  if(fsIsThirdParty(f.name,info)){
+    const full=head&&f.size<=head.length?head:await fsRead(f.name,256);
+    const fx=zdlParseEffect(full)||null;
+    fsHeads.set(key,{size:f.size,info,fx});fsHeadsSave();
+    return info;
+  }
+  fsHeads.set(key,{size:f.size,info});fsHeadsSave();
+  return info;
 }
 /* ---------- which effects the pedal has, for the slot menus ----------------
    Read after Connect: the pedal's file list and each effect file's ID. Once read,
    a slot's menu lists only those effects (and whatever the slot already plays).
    Zoom's own effects' headers are kept in this browser per model, by file name and
-   size, so a stock pedal's ~140 files are read once; this project's effects and
-   loader files are read on every connection, since a rebuild can keep the size. */
+   size, so a stock pedal's ~140 files are read once; third-party .ZDLs also cache
+   their parsed descriptor and screen cover; this project's effects and loader files
+   are read on every connection, since a rebuild can keep the size. */
 let fsInstalled=null, fsHeadsFor=null;
 const fsHeadsKey=()=>"pe-fx-heads-v1:"+DEVID;
 const fsKeepHead=name=>/\.ZDL$/i.test(name)&&!fsMaybeOurs(name)&&!/^(NAM|C)\d/i.test(name);
@@ -4852,18 +5008,34 @@ function fsSetInstalled(files){
   for(const f of files)if(f.info===undefined){const k=fsHeads.get(f.name.toUpperCase());if(k&&k.size===f.size)f.info=k.info;}
   if(files.some(f=>/\.ZDL$/i.test(f.name)&&f.info===undefined))return false;
   fsInstalled=new Set(files.filter(f=>f.info).map(f=>fsPatchId(f.info)));
+  if(typeof rebuildById==="function"){
+    const ext=[],seen=new Set();
+    for(const f of files){
+      if(!f.info||!/\.ZDL$/i.test(f.name))continue;
+      const k=fsHeads.get(f.name.toUpperCase()),fx=k&&k.size===f.size?k.fx:null;
+      if(!fx||seen.has(fx.id>>>0))continue;
+      seen.add(fx.id>>>0);
+      const other=(DB.others||[]).find(o=>o.gid===fx.gid&&o.fxid===fx.fxid&&o.name.toLowerCase()===fx.name.toLowerCase());
+      ext.push({...fx,file:f.name,credit:(other&&other.credit)||"Installed on pedal (.ZDL)"});
+    }
+    ext.sort((a,b)=>a.name.localeCompare(b.name));
+    fsExternalFx=ext;
+    rebuildById();
+  }
   if(patch)render();
   return true;
 }
 let fsReadError="";                           // why the last read of the pedal's effects failed (the Connect dialog shows it)
 async function fsReadInstalled(){
   fsInstalled=null;fsReadError="";                          // a new connection: every effect until this pedal is read
+  if(typeof rebuildById==="function"){fsExternalFx=[];rebuildById();}
   if(!midiOut||DEVID!==0x61)return;
   busy=true;busySince=performance.now();
   try{
     await fsLoadIndex();fsHeadsLoad();
     const files=await fsList();
-    const rest=files.filter(f=>{if(!/\.ZDL$/i.test(f.name))return false;const k=fsHeads.get(f.name.toUpperCase());return !(k&&k.size===f.size);});
+    const rest=files.filter(f=>{if(!/\.ZDL$/i.test(f.name))return false;const k=fsHeads.get(f.name.toUpperCase());
+      return !(k&&k.size===f.size&&(typeof fsIsThirdParty!=="function"||!fsIsThirdParty(f.name,k.info)||k.fx!==undefined));});
     LOADER.files=files.filter(f=>/\.ZDL$/i.test(f.name)).length;
     if(rest.length>10)banner(`Reading which effects are on the pedal (${rest.length} files, about ${Math.ceil(rest.length*0.7)} s). This browser keeps Zoom's, so next time is quick.`);
     for(const [i,f] of rest.entries()){
