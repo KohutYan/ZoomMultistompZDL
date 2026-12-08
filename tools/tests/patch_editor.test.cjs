@@ -776,6 +776,7 @@ test('Spool, Spiral, and Hydra Time knob formats SYNC, BPM, and ms and round-tri
    assert.equal(rt.fx[s][idx+2],max);
   }
  }
+});
 test('MS-50G, MS-60B, and MS-70CDR patches convert across MS pedals while rejecting G1on/B1on mismatch',()=>{
  const c=context();
  vm.runInContext('const MS_PATCH_DEVS=[0x58,0x5f,0x61];\n'+fn('msPatchCompatible')+'\n'+fn('patchFromHex'),c);
@@ -783,6 +784,7 @@ test('MS-50G, MS-60B, and MS-70CDR patches convert across MS pedals while reject
  assert.equal(c.msPatchCompatible(0x61,0x63),false);
  assert.equal(c.msPatchCompatible(0x63,0x61),false);
  assert.equal(c.msPatchCompatible(0x63,0x63),true);
+});
 test('Clean orphans deletes unlisted Zoom ZDLs while keeping listed effects, custom effects, and system files',async()=>{
  const pid=(gid,fxid)=>(((fxid&63)<<17)|(((fxid>>6)&1)<<30)|(((fxid>>7)&7)<<8)|(gid<<1))>>>0;
  const DB={stock:[
@@ -805,6 +807,7 @@ test('Clean orphans deletes unlisted Zoom ZDLs while keeping listed effects, cus
   +'\nvar location={hostname:"example.org"},fsZoomFlst=null;\n'+['fsProbe','fsOurs','fsZoomOf','fsRecords','fsCleanOrphans_'].map(fn).join('\n'),c);
  assert.equal(await c.fsCleanOrphans_(),true);
  assert.deepEqual(deleted,['PLATE.ZDL']);
+});
 test('MIDISTOMP Input change re-sends a known routing Mode scaled to the new input choice',()=>{
  const sent=[];const els={};
  const mk=t=>({tagName:t.toUpperCase(),children:[],style:{},setAttribute(){},append(...a){this.children.push(...a);},appendChild(a){this.children.push(a);return a;}});
@@ -817,6 +820,7 @@ test('MIDISTOMP Input change re-sends a known routing Mode scaled to the new inp
  const inputSel=box.children[0].children[1].children[0].children[1];
  inputSel.value='stereo';inputSel.onchange();
  assert.deepEqual(sent,[['mode',1]]);
+});
 test('third-party .ZDLs on the pedal: zdlParseEffect decodes real knobs/cost/cover, caches in localStorage, and resolves shared fxids per pedal',async()=>{
  const path=require('node:path');
  const btoa=s=>Buffer.from(s,'latin1').toString('base64');
