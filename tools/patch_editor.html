@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1c22">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>MultiStomp Editor (classic)</title>
 <!--
   Web MIDI patch editor for the Zoom MS-70CDR that KNOWS this repo's custom
@@ -563,6 +566,12 @@
   .drawer #librows{grid-template-columns:repeat(2,minmax(0,1fr));max-height:52vh}
   .drawer .stripbody{display:block!important}.drawer h2 .collapse{display:none}
   .slot-state{font-size:12px} #emptyEditor{padding:48px 20px;text-align:center}
+  .sel-row{display:flex;gap:4px;align-items:stretch} .sel-row>select{flex:1;min-width:0} .fx-pick-btn{flex:none;width:28px;min-height:0;padding:0;font-size:14px;line-height:1}
+  #fxPickerDialog{width:min(92vw,440px);max-height:76vh} #fxPickerDialog input[type=search]{width:100%;box-sizing:border-box;margin:8px 0;padding:8px 10px;font:inherit}
+  #fxPickerList{display:flex;flex-direction:column;gap:4px;max-height:48vh;overflow:auto}
+  #fxPickerList button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 10px}
+  #fxPickerList button .cat{font-size:11px;opacity:.65}
+  #bankFilter{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:6px 9px;font:inherit;font-size:12px}
   @media(max-width:640px){#mainToolbar .patch-display{order:-1;flex-basis:100%}.drawer{width:100%;max-width:100%;padding:14px}#mainToolbar button{flex:1}.slots{grid-template-columns:1fr!important}}
 </style>
 </head>
@@ -584,6 +593,8 @@
     <button id="tunerOff" title="Close the pedal tuner and return to effects.">Resume effects</button>
     <button id="tapTempo" hidden title="Tap the pedal's tempo once (MIDISTOMP, CC 82), as a tap on its tempo screen does. Click in time, or press T. Does nothing while MIDI clock sets the tempo.">Tap tempo</button>
     <button id="allSlotsOff" title="Turn all six slots off in the edit buffer. Keeps effects and knob values; Save to pedal is separate. Stasis explicit holds may continue.">All slots off</button>
+    <button id="undoBtn" disabled title="Undo last patch edit (Cmd/Ctrl+Z)">↶ Undo</button>
+    <button id="redoBtn" disabled title="Redo undone patch edit (Cmd/Ctrl+Shift+Z)">↷ Redo</button>
   </span>
   <button id="store" title="Apply changed fields to the edit buffer and verify them. Sends pending edits now. The pedal may automatically save them when AUTO SAVE is enabled.">Apply changes</button>
   <button id="storebtn" title="Explicitly store the current patch to this pedal slot, then reload it. Usually unnecessary with pedal AUTO SAVE enabled; useful when it is off.">Save to pedal</button>
@@ -602,6 +613,7 @@
   <button id="cclearn" title="Arm MIDI learn: move a knob on your controller and it binds to the next unbound knob of the slot you last touched. Move nine knobs, then six pads, to map the controls.">MIDI learn</button>
   <button id="pastehex" title="Paste a patch someone shared as a hex string (f0 52 00 61 28 ... f7, 146 bytes). Loads it into the edit buffer so you hear it straight away; nothing is written to flash until you Store.">Paste patch</button>
   <button id="copyhex" title="Copy the current patch as a hex string, to paste to someone else.">Copy patch hex</button>
+  <button id="shareurl" title="Copy a direct URL link (#patch=...) that opens this patch in the editor.">Copy share link</button>
   <button id="diagtoggle" title="Show the log, MIDI trace, auto-apply and the param probe">Show diagnostics</button>
 </div>
 <!-- Everything below is diagnostics / advanced: hidden behind "Show diagnostics"
@@ -676,6 +688,7 @@
         <button id="clearBank" title="Writes an Empty patch into all 50, as ✕ erase does for one">Clear all patches…</button>
         <input type="file" id="restore" accept=".syx" style="display:none">
       </div>
+      <input id="bankFilter" type="search" placeholder="Filter patches…" aria-label="Filter patches" autocomplete="off">
       <div id="librows" class="hint">Connect loads the current patch. Click <b>Reload bank</b> to list them all (pedal cycles out loud — mute your amp).</div>
     </div>
   </section>
@@ -697,7 +710,7 @@
 </dialog>
 <dialog id="settingsDrawer" class="drawer" aria-labelledby="settingsTitle">
   <div class="drawer-head"><h2 id="settingsTitle">Settings</h2><button type="button" data-close="settingsDrawer" aria-label="Close settings">✕</button></div>
-  <details open id="editorSection"><summary>Editor</summary><p id="editorSwitch" class="hint">You're using the classic editor. <a href="editor.html">Switch to the new editor</a>: the same features in the newer design.</p></details>
+  <details open id="editorSection"><summary>Editor</summary><p id="editorSwitch" class="hint">You're using the classic editor. <a href="editor.html">Switch to the new editor</a>: the same features in the newer design.</p><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px" title="DSP budget used for the meter. Auto uses 300 on MIDISTOMP v2.x and 228 on stock firmware; choose 384 if you flashed the 408 MHz overclock build.">DSP budget <select id="dspBudgetSel"><option value="auto">Auto (228 stock / 300 MIDISTOMP)</option><option value="228">228 (Stock firmware)</option><option value="300">300 (MIDISTOMP v2.x)</option><option value="384">384 (MIDISTOMP v2.0.5 408 MHz OC)</option></select></label></details>
   <details open><summary>Appearance</summary><div id="appearanceTools" class="bar"></div></details>
   <details><summary>MIDI controller</summary><p class="hint">Use an external controller to move knobs and select effect slots.</p><div id="controllerTools" class="bar"></div></details>
   <details><summary>Advanced</summary><div id="advancedTools" class="bar"></div><h3>Pedal bank backup</h3><p class="hint">Back up before replacing stored patches. Restore and Clear all patches overwrite pedal memory.</p><div id="bankTools" class="bar"></div></details>
@@ -820,6 +833,13 @@
     <label for="patchHexInput">Patch hex (146 bytes)</label>
     <textarea id="patchHexInput" rows="8" style="display:block;width:min(70vw,640px);margin:12px 0" spellcheck="false"></textarea>
     <button value="cancel">Cancel</button><button value="load">Load patch</button>
+  </form>
+</dialog>
+<dialog id="fxPickerDialog" aria-labelledby="fxPickerTitle">
+  <form method="dialog">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="fxPickerTitle" style="margin:0;font-size:16px">Pick effect</h2><button value="cancel" type="submit" aria-label="Close">✕</button></div>
+    <input id="fxPickerInput" type="search" placeholder="Type effect name or category…" autocomplete="off" spellcheck="false">
+    <div id="fxPickerList" role="listbox" aria-label="Matching effects"></div>
   </form>
 </dialog>
 <dialog id="connectDialog" class="connect-dialog" aria-labelledby="connectTitle" aria-describedby="connectHint">
@@ -1152,7 +1172,9 @@ function updateActionState(){
   modSync();
   for(const id of ["restoreBtn","locwriteall"]){const el=$(id);if(el)el.disabled=active||!writable;}
   for(const id of ["pastehex","impsyx","connect"]){const el=$(id);if(el)el.disabled=active;}
-  for(const id of ["copyhex","expsyx"]){const el=$(id);if(el)el.disabled=!patch;}
+  for(const id of ["copyhex","shareurl","expsyx"]){const el=$(id);if(el)el.disabled=!patch;}
+  if($("undoBtn"))$("undoBtn").disabled=active||!patch||!undoStack.length||(connected&&READ_ONLY);
+  if($("redoBtn"))$("redoBtn").disabled=active||!patch||!redoStack.length||(connected&&READ_ONLY);
   const status=$("operationStatus");
   if(status)status.textContent=active?"Working…":!connected?(patch?"Offline — editing locally":"Offline — import a patch to explore"):READ_ONLY?"Read-only pedal":"Apply edits to hear them · Store to keep them";
   for(const el of document.querySelectorAll("#slots select, #slots button")) el.disabled=active||(connected&&READ_ONLY);
@@ -1589,7 +1611,7 @@ function handleSysex(m){
     log("identity: "+hex(m));
     if(m.length>=7&&m[5]===0x52){
       const fw=m.length>=14?String.fromCharCode(...m.slice(10,14)).replace(/[^ -~]/g,"").trim():"";
-      PEDAL_ID={id:m[6],model:PEDAL_MODELS[m[6]]||G1_MODELS[m[6]]||"Zoom 0x"+m[6].toString(16),fw,midistomp:msTag(fw)};updateEditorHeading();
+      PEDAL_ID={id:m[6],model:PEDAL_MODELS[m[6]]||G1_MODELS[m[6]]||"Zoom 0x"+m[6].toString(16),fw,midistomp:msTag(fw)};updateEditorHeading();dspMeter();fsNamDsp();
       if(PEDAL_ID.midistomp) log("MIDISTOMP "+PEDAL_ID.midistomp+": patches keep its routing; renaming a patch or changing, adding, removing or reordering its effects resets that patch's MIDISTOMP mixer and PERFORM settings (they are matched by the effects and the name).");
       fwCheck();
     }
@@ -2501,6 +2523,7 @@ async function verifySlots(sentBytes, what){
 }
 async function slotSwap(a,b){
   if(a===b||!patch)return;
+  pushUndo();
   const t=patch.fx[a]; patch.fx[a]=patch.fx[b]; patch.fx[b]=t;
   if(rawFromPedal&&rawFromPedal.length===146) rawFromPedal=swapNZBits(rawFromPedal,a,b);
   else if(rawFromPedal&&rawFromPedal.length===134){ if(a>4||b>4)return; rawFromPedal=g1SwapBlocks(rawFromPedal,a,b); }
@@ -2561,7 +2584,12 @@ function replayParams(slots, why){
 }
 function renderLibrary(){
   const root=$("librows"); root.innerHTML=""; root.classList.remove("hint");
+  const q=(($("bankFilter")&&$("bankFilter").value)||"").trim().toLowerCase();
   library.slice(0,bankSize()).forEach((p,i)=>{
+    if(q){
+      const label=((i+1)+" "+(p&&p.name?p.name:"")).toLowerCase();
+      if(!label.includes(q)) return;
+    }
     const row=document.createElement("div");
     row.className="librow"+(i===curProg?" cur":"");
     // every row is a drop target: "L" = swap two pedal slots, "P" = write a
@@ -3078,23 +3106,32 @@ function reconcilePatch(next){
 // Measured on this pedal with pass-through probes: Great Muff (30.43) + 194
 // accepted, + 198 refused -> the limit is in (224.4, 228.4]; ~230 elsewhere.
 const DSP_BUDGET=228;
+const DSP_BUDGET_KEY="pe-dsp-budget-v1";
+function dspBudget(){
+  const pref=(typeof localStorage!=="undefined"&&localStorage.getItem(DSP_BUDGET_KEY))||"auto";
+  if(pref==="228"||pref==="300"||pref==="384") return +pref;
+  return (PEDAL_ID&&PEDAL_ID.midistomp)?300:DSP_BUDGET;
+}
 function dspMeter(){
   const m=$("dspmeter");if(!m||!patch)return;
+  const budget=dspBudget();
   let sum=0,unknown=0,parts=[];
   for(const f of patch.fx){const eid=f[1];if(!eid)continue;const e=BYID[eid];
     if(e&&Number.isFinite(e.cost)){sum+=e.cost;parts.push(`${e.name} ${e.cost.toFixed(0)}${f[0]?"":" (off)"}`);}else{unknown++;parts.push(`${e?e.name:"unknown 0x"+eid.toString(16)} ?`);}}
-  const pct=sum/DSP_BUDGET*100;
+  const pct=sum/budget*100;
   m.hidden=false;m.classList.toggle("near",pct>=80&&pct<=100);m.classList.toggle("full",pct>100);
   m.querySelector("i").style.width=Math.min(100,pct)+"%";
   m.querySelector(".txt").textContent=`DSP ${Math.round(pct)}%${unknown?" +?":""}`;
+  m.setAttribute("aria-valuemax",String(budget));
   m.setAttribute("aria-valuenow",String(Math.round(sum)));
-  m.title=`Estimated DSP: ${sum.toFixed(0)} of ~${DSP_BUDGET} (declared costs; bypassed slots count).\n`+
+  m.title=`Estimated DSP: ${sum.toFixed(0)} of ~${budget} (declared costs; bypassed slots count).\n`+
     (pct>100?"Over budget: the pedal will say DSP Full.\n":pct>=80?"Close to the limit: one more effect may not fit.\n":"")+parts.join("\n");
 }
 // Put effect `ne` in slot `s` and write the patch to the pedal's edit buffer.
 // keepParams: a variant of the same capture or cab (same engine, same knobs)
 // keeps the slot's knob values and on/off.
 async function setSlotEffect(s,ne,{keepParams=false}={}){
+  pushUndo();
   const f=patch.fx[s];
   f[1]=ne?ne.id:0;
   if(!keepParams){for(let k=0;k<9;k++)f[k+2]=ne&&ne.params[k]?ne.params[k].default:0;f[0]=ne?1:0;}
@@ -3171,7 +3208,7 @@ function render(){
     const st=document.createElement("button");
     st.setAttribute("aria-label",`Slot ${s+1} on/off`);st.setAttribute("aria-pressed",String(!!on));
     st.className="toggle"+(on?" on":""); st.title="effect on / off";
-    st.onclick=midiAction(async()=>{ await waitIdle(2500); const nv=f[0]?0:1; f[0]=nv; markDirty(s,0); offWarned[s]=false; updateSlotState(s);
+    st.onclick=midiAction(async()=>{ await waitIdle(2500); pushUndo(); const nv=f[0]?0:1; f[0]=nv; markDirty(s,0); offWarned[s]=false; updateSlotState(s);
       // On/off is carried in the full patch — flip the bit in the model and push
       // the whole patch (0x28). One reliable write instead of a live 0x31 + flood.
       await materialize();
@@ -3188,7 +3225,13 @@ function render(){
     effectOptions(sel, e && !(DB.probes||[]).some(p=>p.id===eid)?0:eid, eid,
       mf?`Unknown effect (${mf.e.name}'s ID)`:undefined); sel.value=eid;
     sel.onchange=midiAction(()=>setSlotEffect(s,BYID[+sel.value]));
-    div.appendChild(sel);
+    const selRow=document.createElement("div");selRow.className="sel-row";
+    const pickBtn=document.createElement("button");pickBtn.type="button";pickBtn.className="fx-pick-btn";
+    pickBtn.textContent="⌕";pickBtn.title=`Quick-search effect for slot ${s+1} (or press /)`;
+    pickBtn.setAttribute("aria-label",`Search effects for slot ${s+1}`);
+    pickBtn.onclick=()=>openFxPicker(s,sel);
+    selRow.append(sel,pickBtn);
+    div.appendChild(selRow);
     if(e&&e.params&&e.params.length&&!mf)div.appendChild(presetBar(s,e));
     const vs=e&&(e.namSlot||e.cabSlot)&&variantSiblings(e);
     if(vs&&vs.list.length>1&&vs.at>=0)div.appendChild(variantBar(s,vs));
@@ -3244,14 +3287,15 @@ function render(){
     if(params.length){
       const kc=document.createElement("div");kc.className="knobs";
       params.forEach((pd,k)=>{
+        let dragPushed=false;
         const _kn = makeKnob(pd.name, f[k+2], pd.max||100,
           // touching a knob pulls the pedal's display to this slot first
-          v=>{ if(!f[0]) knobOffWarn(s); lastEditedSlot=s; markDirty(s,k+2); focusSlot(s); f[k+2]=v; sendParam(s,k+2,v); },
+          v=>{ if(!dragPushed){pushUndo();dragPushed=true;} if(!f[0]) knobOffWarn(s); lastEditedSlot=s; markDirty(s,k+2); focusSlot(s); f[k+2]=v; sendParam(s,k+2,v); },
           // On release commit the whole patch — the only write this pedal
           // actually materialises. Every slot, not just 4-6: the last knob
           // (Mix / Hiss / Level) was dead from PE on all of them.
           // Slots 1-3 already took effect live via 0x31; slots 4-6 only land via Apply.
-          ()=>{ if(!liveEditable(s)) autoApplyMaybe(); }, pd.choices, pd.disp|0, pd.fmt||null, pd.minMs||10);
+          ()=>{ dragPushed=false; if(!liveEditable(s)) autoApplyMaybe(); }, pd.choices, pd.disp|0, pd.fmt||null, pd.minMs||10);
         (KNOBREG[s] || (KNOBREG[s] = []))[k] = _kn;
         kc.appendChild(_kn);
       });
@@ -3529,6 +3573,120 @@ $("pastehex").onclick=midiAction(async()=>{
   dirty.clear(); render();
   banner("Loaded " + JSON.stringify(pp.name) + (midiOut?" into the edit buffer — Store to keep it.":" locally."));
 });
+/* ---------- Undo / Redo + URL patch sharing + Quick effect picker ------ */
+const UNDO_MAX=40;
+let undoStack=[], redoStack=[];
+function snapBytes(){
+  if(!patch||patch.g1)return null;
+  try{return encodePatch(patch, rawPatch||rawFromPedal);}catch(_){return null;}
+}
+function bytesEqual(a,b){if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+function pushUndo(){
+  const b=snapBytes();if(!b)return;
+  if(undoStack.length&&bytesEqual(undoStack[undoStack.length-1],b))return;
+  undoStack.push(b);if(undoStack.length>UNDO_MAX)undoStack.shift();
+  redoStack.length=0;updateActionState();
+}
+function clearUndoHistory(){undoStack.length=0;redoStack.length=0;}
+async function applyHistoryBytes(b){
+  if(!b||b.length!==146)return;
+  const next=decodePatch(b);
+  patch=next; rawPatch=b.slice();
+  for(let s=0;s<6;s++)for(let k=0;k<11;k++)markDirty(s,k);
+  render();
+  if(midiOut&&!READ_ONLY){
+    await waitIdle(2500);
+    send(zx([0x50]));lastEnable=performance.now();editModeActive=true;
+    await sleep(20);sendFullPatch();await sleep(40);await materialize();
+  }
+}
+const doUndo=midiAction(async()=>{
+  if(!undoStack.length||!patch)return;
+  const cur=snapBytes();if(cur)redoStack.push(cur);
+  const prev=undoStack.pop();
+  await applyHistoryBytes(prev);
+  banner("Undid last edit.");
+});
+const doRedo=midiAction(async()=>{
+  if(!redoStack.length||!patch)return;
+  const cur=snapBytes();if(cur)undoStack.push(cur);
+  const next=redoStack.pop();
+  await applyHistoryBytes(next);
+  banner("Redid edit.");
+});
+if($("undoBtn"))$("undoBtn").onclick=doUndo;
+if($("redoBtn"))$("redoBtn").onclick=doRedo;
+
+function patchToUrlHash(bytes){
+  let bin="";for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return "#patch="+btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function patchFromUrlHash(hash){
+  const m=String(hash||"").match(/(?:^#|&)patch=([A-Za-z0-9_-]+)/);
+  if(!m)return null;
+  try{
+    const b64=m[1].replace(/-/g,"+").replace(/_/g,"/")+"===".slice((m[1].length+3)%4);
+    const bin=atob(b64);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    if(bytes.length!==146||bytes[0]!==0xf0||bytes[1]!==0x52||bytes[2]!==0x00||bytes[4]!==0x28||bytes[145]!==0xf7)
+      return {err:"Invalid Zoom 146-byte SysEx patch in link."};
+    return {bytes,dev:bytes[3]};
+  }catch(e){return {err:"Corrupted share link: "+e.message};}
+}
+if($("shareurl"))$("shareurl").onclick=async()=>{
+  const src=(patch&&!patch.g1)?encodePatch(patch,rawPatch||rawFromPedal):(rawFromPedal&&rawFromPedal.length===146?rawFromPedal:null);
+  if(!src){banner("No 146-byte patch loaded.");return;}
+  const url=location.origin+location.pathname+patchToUrlHash(src);
+  try{await navigator.clipboard.writeText(url);banner("Share link copied ("+url.length+" chars) — anyone can open it directly.");}
+  catch(_){log("clipboard blocked; share link:");log(url);banner("Clipboard blocked — the share link is in the log.");}
+};
+
+function openFxPicker(slotIdx,sel){
+  const dlg=$("fxPickerDialog"),inp=$("fxPickerInput"),list=$("fxPickerList");
+  if(!dlg||!inp||!list||!sel)return;
+  $("fxPickerTitle").textContent=`Pick effect — slot ${slotIdx+1}`;
+  const items=[];
+  for(const opt of sel.options){
+    if(opt.disabled)continue;
+    const grp=opt.parentElement&&opt.parentElement.tagName==="OPTGROUP"?opt.parentElement.label:"";
+    items.push({value:opt.value,label:opt.textContent,grp});
+  }
+  const draw=()=>{
+    const q=inp.value.trim().toLowerCase();
+    list.innerHTML="";
+    const hits=q?items.filter(it=>(it.label+" "+it.grp).toLowerCase().includes(q)):items;
+    hits.slice(0,80).forEach(it=>{
+      const b=document.createElement("button");b.type="button";
+      const nm=document.createElement("span");nm.textContent=it.label;
+      const ct=document.createElement("span");ct.className="cat";ct.textContent=it.grp;
+      b.append(nm,ct);
+      b.onclick=()=>{dlg.close();sel.value=it.value;sel.dispatchEvent(new Event("change"));};
+      list.appendChild(b);
+    });
+    if(!hits.length){const p=document.createElement("p");p.className="hint";p.textContent="No matching effects.";list.appendChild(p);}
+  };
+  inp.value="";inp.oninput=draw;
+  inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const first=list.querySelector("button");if(first)first.click();}};
+  draw();dlg.showModal();inp.focus();
+}
+
+document.addEventListener("keydown",e=>{
+  const tag=(e.target&&e.target.tagName)||"";
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||e.target&&e.target.isContentEditable)return;
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="z"){
+    e.preventDefault();
+    if(e.shiftKey)doRedo();else doUndo();
+  }else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="y"){
+    e.preventDefault();doRedo();
+  }else if(e.key==="/"&&patch&&!document.querySelector("dialog[open]")){
+    e.preventDefault();
+    const s=Math.max(0,Math.min(5,lastEditedSlot|0));
+    const sels=document.querySelectorAll("#slots select");
+    if(sels[s])openFxPicker(s,sels[s]);
+  }
+});
+
 $("copyhex").onclick=async()=>{
   const src = (rawFromPedal && rawFromPedal.length===146) ? rawFromPedal
             : (patch ? encodePatch(patch, rawFromPedal) : null);
@@ -5849,20 +6007,22 @@ async function fsTidyList(){
 // manifests' dsp_cost) against the pedal's budget, alone and in the open patch.
 function fsNamDsp(){
   const m=$("fxNamMeter");if(!m)return;
-  const cost={full:194,eco:181}[$("fxNamRate").value],slot=Number($("fxNamSlot").value)||0,room=DSP_BUDGET-cost;
+  const budget=dspBudget();
+  const cost={full:194,eco:181}[$("fxNamRate").value],slot=Number($("fxNamSlot").value)||0,room=budget-cost;
   let others=0,unknown=0,replaces=false;
   if(patch)for(const f of patch.fx){const e=f[1]&&BYID[f[1]];if(!f[1])continue;if(e&&e.namSlot===slot){replaces=true;continue;}if(e&&Number.isFinite(e.cost))others+=e.cost;else unknown++;}
-  const sum=cost+others,pct=sum/DSP_BUDGET*100;
+  const sum=cost+others,pct=sum/budget*100;
   m.classList.toggle("near",pct>=80&&pct<=100);m.classList.toggle("full",pct>100);
   m.querySelector("i").style.width=Math.min(100,pct)+"%";m.querySelector(".txt").textContent="DSP "+Math.round(pct)+"%"+(unknown?" +?":"");
+  m.setAttribute("aria-valuemax",String(budget));
   m.setAttribute("aria-valuenow",String(Math.round(sum)));
   // What the room left holds: a cab IR, plus how many of this project's effects at their usual cost.
   const ours=DB.custom.filter(e=>!e.namSlot&&!e.cabSlot&&e.cost>0).map(e=>e.cost).sort((a,b)=>a-b);
   const usual=ours.length?Math.round(ours[ours.length>>1]):0,cab=(DB.custom.find(e=>e.cabSlot)||{}).cost||0;
   const k=usual?Math.floor((room-cab)/usual):0;
-  let text=cost+" of ~"+DSP_BUDGET+". Room left: "+(cab&&room>=cab?"a cab"+(k>0?" + "+(k===1?"one":k)+" effect"+(k===1?"":"s"):""):"little")+".";
+  let text=cost+" of ~"+budget+". Room left: "+(cab&&room>=cab?"a cab"+(k>0?" + "+(k===1?"one":k)+" effect"+(k===1?"":"s"):""):"little")+".";
   if(patch)text+=" Open patch: "+(pct>100?"over, DSP Full.":"fits.")+(unknown?" (some costs unknown)":"");
-  m.title="This capture uses "+cost+" of ~"+DSP_BUDGET+" (declared costs). Room left ("+room+"): a cab IR ("+cab+")"+(k>0?" plus "+k+" of this project's effects ("+usual+" each)":"")+"; never a second capture."+(patch?"\nWith the open patch"+(replaces?" (its slot-"+slot+" capture replaced)":"")+": "+Math.round(sum)+".":"");
+  m.title="This capture uses "+cost+" of ~"+budget+" (declared costs). Room left ("+room+"): a cab IR ("+cab+")"+(k>0?" plus "+k+" of this project's effects ("+usual+" each)":"")+"; never a second capture."+(patch?"\nWith the open patch"+(replaces?" (its slot-"+slot+" capture replaced)":"")+": "+Math.round(sum)+".":"");
   $("fxNamDspText").textContent=text;
 }
 const fsNamSay=t=>{$("fxNamStatus").textContent=t;};
@@ -6340,7 +6500,8 @@ function setupNavigation(){
   for(const id of ["libpanel","patpanel"]){$(id).classList.remove("collapsed");$(id).querySelector("h2").onclick=null;}
   $("libcol").hidden=true;$("patcol").hidden=true;
   move("readall","pedalPane");move("reread","pedalPane");
-  for(const id of ["pastehex","copyhex","expsyx","impsyx"])move(id,"shareTools");
+  for(const id of ["pastehex","copyhex","shareurl","expsyx","impsyx"])if($(id))move(id,"shareTools");
+  if($("bankFilter"))$("bankFilter").oninput=()=>renderLibrary();
   const fileLabel=document.createElement("label");fileLabel.htmlFor="impsyx";fileLabel.textContent="Import .syx ";$("impsyx").before(fileLabel);
   move("theme","appearanceTools",true);$("theme").setAttribute("aria-label","Screen style");
   const themeLabel=document.createElement("span");themeLabel.textContent="Screen style ";$("theme").before(themeLabel);
@@ -6377,6 +6538,11 @@ function setupNavigation(){
   }
   $("pastehex").addEventListener("click",()=>$("libraryDrawer").close(),true);
   $("showProbes").onchange=()=>render();
+  const dspSel=$("dspBudgetSel");
+  if(dspSel){
+    dspSel.value=(typeof localStorage!=="undefined"&&localStorage.getItem(DSP_BUDGET_KEY))||"auto";
+    dspSel.onchange=()=>{try{localStorage.setItem(DSP_BUDGET_KEY,dspSel.value);}catch(_){}dspMeter();fsNamDsp();};
+  }
   const empty=document.createElement("section");empty.id="emptyEditor";empty.className="panel";
   const title=document.createElement("h2");title.textContent="Make room for your next sound";
   const hint=document.createElement("p");hint.textContent="Connect your pedal to load its current patch, or open Library to import a patch and explore offline.";
@@ -6394,7 +6560,19 @@ log("custom: ADSR, Arrakis, Aurora, Breather, Carillon, Chimera, Chopdly, Choral
 // the page — hard-reload (Cmd-Shift-R) before reporting a fix as not working.
 log("PE build 2026-09-10i — Yes/No bank prompt after Connect, bottom notification bar, Library drawer and grouped Settings; legacy slots 1–3 replay retained");
 updateActionState();
+if(location.hash&&location.hash.includes("patch=")){
+  const r=patchFromUrlHash(location.hash);
+  if(r&&!r.err){
+    const b=r.bytes.slice();b[3]=DEVID;
+    patch=decodePatch(b);rawPatch=b.slice();rawFromPedal=b.slice();
+    hasLocalEdits=true;dirty.clear();render();
+    banner("Loaded shared patch "+JSON.stringify(patch.name)+" from link.");
+  }else if(r&&r.err){banner(r.err);}
+}
 log("ready — click Connect MIDI (pedal on USB, normal mode, Effect Manager CLOSED)");
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
 </script>
 </body>
 </html>

@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1c22">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>MultiStomp Editor</title>
 <!--
   The MultiStomp Editor in Modwerk's design. Same editor: this page fetches
@@ -217,7 +220,15 @@
   .slot .toggle::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
   .slot .toggle.on{background:var(--accent-soft);border-color:var(--accent)}
   .slot .toggle.on::after{transform:translateX(16px);background:var(--accent)}
-  .slot>select{width:100%;font-weight:600;background-color:var(--field)}
+  .slot>select,.slot .sel-row>select{width:100%;font-weight:600;background-color:var(--field);flex:1;min-width:0}
+  .slot .sel-row{display:flex;gap:4px;align-items:stretch}
+  .slot .fx-pick-btn{flex:none;width:28px;padding:0;font-size:14px;background:var(--field);border:1px solid var(--control-border);color:var(--muted)}
+  .slot .fx-pick-btn:hover{color:var(--text);border-color:var(--accent)}
+  #bankFilter{width:100%;box-sizing:border-box;margin:0 0 8px;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--control-border);background:var(--field);color:var(--text);font:inherit;font-size:12px}
+  #fxPickerDialog{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  #fxPickerDialog input[type=search]{background:var(--field);color:var(--text);border:1px solid var(--control-border);border-radius:var(--radius-sm)}
+  #fxPickerList button{background:var(--field);color:var(--text);border:1px solid var(--line);border-radius:var(--radius-sm)}
+  #fxPickerList button:hover{border-color:var(--accent)}
   .slot .fxview[data-mode=screen]{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;padding:5px;border-radius:6px;border:1px solid var(--line);background:var(--screen-bg)}
   .slot canvas.cover{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
   .slot .fxview{margin:0;position:relative}
@@ -423,9 +434,10 @@ function arrange(){
   top.append(status,patch,acts);
   const toolbar=$("mainToolbar");if(toolbar)toolbar.hidden=true;
 
-  // Sidebar: the pedal's 50 patches, with reload and re-read.
+  // Sidebar: the pedal's 50 patches, with reload, re-read, and filter.
   const sideTools=$("mwSideTools");
   for(const id of ["readall","reread"])if($(id))sideTools.appendChild($(id));
+  if($("bankFilter"))$("mwSide").appendChild($("bankFilter"));
   $("mwSide").appendChild($("librows"));
   // The Library panel keeps only "My Library"; the pedal's list now lives in the sidebar.
   if($("pedalTab")){$("pedalTab").hidden=true;$("browserTab").click();$("browserTab").hidden=true;}
@@ -458,6 +470,9 @@ function arrange(){
   const syncModel=()=>{try{const on=!!midiOut&&midiOut.state!=="disconnected";
     model.textContent=PEDAL_ID?PEDAL_ID.model+(PEDAL_ID.fw?" · "+(typeof fwLabel==="function"?fwLabel(PEDAL_ID):PEDAL_ID.fw):"")+(READ_ONLY?" · read-only":""):on?"Connecting…":"Not connected";}catch(e){}};
   syncModel();setInterval(syncModel,2000);
+}
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 </script>
 </body>
