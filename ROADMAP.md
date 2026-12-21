@@ -12,10 +12,10 @@
 
 ## Phase 1 — Shell, Layout & Themes (No Pedal Needed)
 - [x] **[S · 1–2h]** Pedal Color Themes (`MS-70CDR` blue, `MS-50G` silver, `MS-60B` crimson, `Dark` + Auto by `PEDAL_ID`)
-- [ ] **[M · 3–4h]** Top Preset Selector (`[◀] 05 · Name [▼] [▶]`) + 50-Patch Popover + Live BPM / Tap Pill
-- [ ] **[M · 3–4h]** Left Effects Browser Sidebar (search, categories, Favorites, drag-to-chain)
-- [ ] **[L · 1–1.5d]** LCD Signal Chain (1-bit B&W, pixel font) + Spacious Bottom Slot Inspector + Floating Toast + Offline Demo Patch
-- [ ] **[S · 1–2h]** Settings Cleanup (click DSP meter for budget, move `Param probe` / `Bounce ms` / `MIDI log` to Developer tab)
+- [x] **[M · 3–4h]** Top Preset Selector (`[◀] 05 · Name [▼] [▶]`) + 50-Patch Popover + Live BPM / Tap Pill
+- [x] **[M · 3–4h]** Left Effects Browser Sidebar (search, categories, Favorites, drag-to-chain)
+- [x] **[L · 1–1.5d]** LCD Signal Chain (1-bit B&W, pixel font) + Spacious Bottom Slot Inspector + Floating Toast + Offline Demo Patch
+- [x] **[S · 1–2h]** Settings Cleanup (click DSP meter for budget, move `Param probe` / `Bounce ms` / `MIDI log` to Developer tab)
 
 ## Phase 2 — Guitarist Workflow Essentials
 - [ ] **[S · 2–3h]** Favorite Blocks + Copy/Paste Slot (reusable dialed-in effect blocks in `localStorage`)
