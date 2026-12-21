@@ -3,58 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0d0e12">
+<meta name="theme-color" content="#90b5dc">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>MultiStomp Editor</title>
 <!--
   MultiStomp Editor — Cortex Control × Zoom NeuRig inspired shell.
   Loads patch_editor.html's MIDI engine & markup unchanged and arranges it
-  into a spacious dark studio workspace with hardware pedal themes.
+  into a workspace dressed as the pedal itself (enamel body, rubber controls, LCD).
 -->
 <style>
+  /* The app is dressed as the pedal it edits: enamel body, black rubber controls, an LCD for the
+     signal chain and previews, silkscreen ink for text, one red LED. There is no generic dark theme. */
   :root{
-    --background:#0b0c0f; --sidebar:#121318; --surface:#171920; --surface-raised:#1f222b;
-    --surface-hover:#272b36; --field:#0f1116; --preview:#14161c; --line:#262934; --line-hover:#3d4254;
-    --control-border:#323645; --text:#f3f4f8; --text-secondary:#cfd3df; --muted:#8e94a8; --faint:#656b80;
-    --accent:#8b95ff; --accent-hover:#a8b0ff; --accent-ink:#0b0c12; --accent-soft:rgba(139,149,255,.16); --accent-line:rgba(139,149,255,.45);
-    --ok:#3ddc84; --warn:#f5b942; --err:#ff6b72;
+    /* hardware parts shared by every pedal */
+    --rubber:#17181b; --rubber-hi:#2b2d32; --rubber-ink:#f2f4f7; --led:#ff3b30;
     --mono:"SFMono-Regular",ui-monospace,Consolas,monospace;
     --radius:10px; --radius-sm:7px;
-    --knob-bg:#1a1d26; --knob-fg:#8b95ff; --knob-dim:#2d3140;
-    --screen-bg:#07080a; --screen-fg:#dce3ff;
-    --top-bg:#0f1014;
-    /* Category colors (Cortex Control / NeuRig inspired) */
+    --knob-bg:#2b2d32; --knob-fg:#f2f4f7; --knob-dim:#5c6068;
+    /* Category colors: only ever drawn on rubber or as small marks */
     --cat-delay:#2ee6c5; --cat-reverb:#4da6ff; --cat-mod:#b47cff; --cat-drive:#ff8a3d;
     --cat-dyn:#4ade80; --cat-filter:#facc15; --cat-custom:#ff5c93; --cat-amp:#ff4d5a; --cat-sfx:#c084fc;
     /* patch_editor.html compat tokens */
     --ink:var(--text); --ink-soft:var(--line); --panel:var(--surface); --dim:var(--faint); --b:1px;
-    color-scheme:dark;
   }
-  /* Hardware pedal accent themes */
-  :root[data-pedal-theme="ms70cdr"]{
-    --background:#090e15; --sidebar:#0f1621; --surface:#141e2c; --surface-raised:#1b283a;
-    --surface-hover:#233349; --field:#0c121b; --line:#22344a; --line-hover:#375478;
-    --control-border:#2c435f; --accent:#5ec2ff; --accent-hover:#8ad5ff; --accent-ink:#06131f;
-    --accent-soft:rgba(94,194,255,.16); --accent-line:rgba(94,194,255,.48);
-    --knob-bg:#121d2b; --knob-fg:#5ec2ff; --knob-dim:#263952;
-    --screen-bg:#060c13; --screen-fg:#cceaff; --top-bg:#0c131d;
+  /* MS-70CDR: pale blue enamel, blue backlit LCD. Also the look before a pedal is known. */
+  :root,:root[data-pedal-theme="ms70cdr"]{
+    --background:#a8c8e8; --sidebar:#9cbee1; --top-bg:#90b5dc; --surface:#b8d4ef; --surface-raised:#cde2f6;
+    --surface-hover:#e0eefb; --field:#93b6da; --preview:#93b6da; --line:#7ba0c7; --line-hover:#4f7399;
+    --control-border:#6489b1; --text:#0f171f; --text-secondary:#1f2c39; --muted:#384c60; --faint:#516a84;
+    --accent:#14181d; --accent-hover:#2e353d; --accent-ink:#ffffff; --accent-soft:rgba(15,23,31,.13); --accent-line:rgba(15,23,31,.5);
+    --ok:#0f7f3f; --warn:#8a5200; --err:#b81d28;
+    --screen-bg:#3346c4; --screen-fg:#e8efff;
+    color-scheme:light;
   }
+  /* MS-50G: brushed silver, grey reflective LCD */
   :root[data-pedal-theme="ms50g"]{
-    --background:#0c0d0f; --sidebar:#131518; --surface:#1a1c20; --surface-raised:#23262b;
-    --surface-hover:#2d3138; --field:#101215; --line:#2c3038; --line-hover:#49505e;
-    --control-border:#3b404c; --accent:#dce2ec; --accent-hover:#f4f7fc; --accent-ink:#0e1013;
-    --accent-soft:rgba(220,226,236,.14); --accent-line:rgba(220,226,236,.42);
-    --knob-bg:#1c1f24; --knob-fg:#dce2ec; --knob-dim:#353a44;
-    --screen-bg:#08090b; --screen-fg:#eef2f8; --top-bg:#101215;
+    --background:#c9cccf; --sidebar:#bec1c5; --top-bg:#b3b7bb; --surface:#d6d9dc; --surface-raised:#e5e7ea;
+    --surface-hover:#f2f3f5; --field:#b4b8bc; --preview:#b4b8bc; --line:#9a9fa5; --line-hover:#6a7077;
+    --control-border:#858b92; --text:#111315; --text-secondary:#25282c; --muted:#454a50; --faint:#636970;
+    --accent:#15171a; --accent-hover:#30343a; --accent-ink:#ffffff; --accent-soft:rgba(17,19,21,.12); --accent-line:rgba(17,19,21,.5);
+    --ok:#0f7f3f; --warn:#8a5200; --err:#b81d28;
+    --screen-bg:#c2c8c8; --screen-fg:#2a353a;
+    color-scheme:light;
   }
+  /* MS-60B: crimson enamel with white silkscreen, grey reflective LCD */
   :root[data-pedal-theme="ms60b"]{
-    --background:#110a0c; --sidebar:#190f13; --surface:#22151a; --surface-raised:#2c1b22;
-    --surface-hover:#38232b; --field:#140c0f; --line:#3b242d; --line-hover:#5e3947;
-    --control-border:#4c2e39; --accent:#ff5c6c; --accent-hover:#ff8591; --accent-ink:#1c0609;
-    --accent-soft:rgba(255,92,108,.16); --accent-line:rgba(255,92,108,.48);
-    --knob-bg:#1f1217; --knob-fg:#ff5c6c; --knob-dim:#422631;
-    --screen-bg:#0d0709; --screen-fg:#ffd9de; --top-bg:#160d10;
+    --background:#a21d2c; --sidebar:#951a28; --top-bg:#871624; --surface:#b12636; --surface-raised:#c13546;
+    --surface-hover:#cf4657; --field:#80141f; --preview:#80141f; --line:#74121d; --line-hover:#f0aab2;
+    --control-border:#d9717d; --text:#ffffff; --text-secondary:#fde8ea; --muted:#f3c3c9; --faint:#e3a1a9;
+    --accent:#ffffff; --accent-hover:#ffe6e9; --accent-ink:#7b1220; --accent-soft:rgba(255,255,255,.17); --accent-line:rgba(255,255,255,.6);
+    --ok:#a8ffcb; --warn:#ffdc91; --err:#ffffff;
+    --screen-bg:#c2c8c8; --screen-fg:#2a353a;
+    color-scheme:dark;
   }
 
   *{box-sizing:border-box}
@@ -167,7 +168,7 @@
 
   /* ---- Main Workspace: Preset Strip + Signal Chain Canvas + Bottom Inspector ---- */
   .mw-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:8px 20px 12px;gap:10px;
-    background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent) 5%,transparent),transparent 65%),var(--background)}
+    background:linear-gradient(180deg,color-mix(in srgb,#fff 16%,var(--background)),var(--background) 38%,color-mix(in srgb,#000 7%,var(--background)))}
 
   /* Preset Strip (directly above grid, Cortex style) */
   .preset-strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -471,6 +472,65 @@
     .dspmeter .bar{width:36px}
     #mwFootRight{display:none}
   }
+  /* ================= Pedal hardware layer ================= */
+  /* Raised plates: a lit top edge and a short drop shadow, like the pedal's stepped faceplate */
+  #slots[data-view="inspector"] .slot.mw-selected,#slots[data-view="grid"] .slot,#routeInspector,.tab-page section,.tab-page details,.preset-bar-top,.mod-panel,#modPanel,#mstRouting{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 0 rgba(0,0,0,.18),0 3px 8px rgba(0,0,0,.14)}
+  button{box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  .mw-nav button,.mw-foot button,.icon-btn,#toggleSideBtn,.preset-bar-top button,.cat-tile,.fxb-item,.mode-seg button,.chain-led{box-shadow:none}
+  button.primary,#connect{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.35)}
+  .mw-top{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.2)}
+  .mw-brand-txt b{font-weight:800;letter-spacing:.6px;text-transform:uppercase;border-bottom:2px solid currentColor;padding-bottom:1px}
+  .theme-pill .swatch{background:var(--background);box-shadow:0 0 0 1px var(--accent-line)}
+
+  /* Black rubber: knob wells, effect tiles */
+  .knob canvas{background:var(--rubber);box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+  .cat-ico,.fxb-mini-ico{background:var(--rubber);border-color:var(--rubber);color:var(--c,var(--rubber-ink));box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 2px rgba(0,0,0,.3)}
+  .fxb-item.not-installed .fxb-mini-ico{border-color:var(--rubber)}
+  .fxb-item.active{background:var(--accent-soft);border-color:var(--accent-line)}
+  .fxb-item:hover{border-color:var(--line-hover)}
+  .fxb-item .dot{background:var(--ok)}
+  /* The one LED */
+  .slot .toggle.on::after{background:var(--led);box-shadow:0 0 6px var(--led)}
+  .slot .toggle.on{background:var(--rubber);border-color:var(--rubber)}
+
+  /* LCD: everything inside is drawn in the screen's single ink */
+  .chain-stage,.slot .fxview,.mst-diagram,.mod-scope{
+    --text:var(--screen-fg);--text-secondary:var(--screen-fg);
+    --muted:color-mix(in srgb,var(--screen-fg) 78%,var(--screen-bg));--faint:color-mix(in srgb,var(--screen-fg) 62%,var(--screen-bg));
+    --surface:color-mix(in srgb,var(--screen-fg) 9%,var(--screen-bg));--surface-raised:color-mix(in srgb,var(--screen-fg) 16%,var(--screen-bg));
+    --surface-hover:color-mix(in srgb,var(--screen-fg) 24%,var(--screen-bg));--field:var(--screen-bg);
+    --line:color-mix(in srgb,var(--screen-fg) 38%,var(--screen-bg));--line-hover:color-mix(in srgb,var(--screen-fg) 70%,var(--screen-bg));
+    --control-border:color-mix(in srgb,var(--screen-fg) 50%,var(--screen-bg));
+    --accent:var(--screen-fg);--accent-ink:var(--screen-bg);--accent-soft:color-mix(in srgb,var(--screen-fg) 22%,var(--screen-bg));--accent-line:var(--screen-fg);
+    --ok:var(--screen-fg);--warn:var(--screen-fg);
+    --cat-delay:var(--screen-fg);--cat-reverb:var(--screen-fg);--cat-mod:var(--screen-fg);--cat-drive:var(--screen-fg);--cat-dyn:var(--screen-fg);
+    --cat-filter:var(--screen-fg);--cat-custom:var(--screen-fg);--cat-amp:var(--screen-fg);--cat-sfx:var(--screen-fg);
+    color:var(--screen-fg)}
+  .chain-stage{border:7px solid var(--rubber);border-radius:16px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 3px 14px rgba(0,0,0,.28),0 1px 0 rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.2)}
+  /* faint pixel grid over the glass */
+  .chain-stage::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;opacity:.07;
+    background-image:linear-gradient(var(--screen-fg) 1px,transparent 1px),linear-gradient(90deg,var(--screen-fg) 1px,transparent 1px);background-size:3px 3px}
+  .chain-stage button{box-shadow:none}
+  .chain-box{background:var(--screen-bg);border-radius:6px}
+  .chain-node:hover .chain-box{box-shadow:none;border-color:var(--screen-fg);background:var(--surface-raised)}
+  /* Selected block inverts, as a highlighted item does on the pedal's screen */
+  .chain-node.sel .chain-box{background:var(--screen-fg);color:var(--screen-bg);border-color:var(--screen-fg);box-shadow:0 0 0 2px var(--screen-bg),0 0 0 4px var(--screen-fg)}
+  .chain-node.off:not(.empty) .chain-box{background:var(--screen-bg);border-style:dotted;border-color:var(--line-hover);color:var(--faint)}
+  .chain-node.off.sel:not(.empty) .chain-box{background:var(--line-hover);color:var(--screen-bg)}
+  .chain-led{background:var(--line)}
+  .chain-led.on{background:var(--led);box-shadow:0 0 7px var(--led)}
+  .chain-io,.helix-diamond{background:var(--screen-bg);border-radius:6px}
+  .chain-io.sel,.helix-diamond.sel{background:var(--screen-fg);color:var(--screen-bg);box-shadow:none}
+  .helix-diamond.sel .helix-diamond-in,.helix-diamond.sel .helix-diamond-in small{color:var(--screen-bg)}
+  .chain-node-lbl,.chain-node-sub,.chain-stage-head,.helix-zone-lbl{font-family:var(--mono)}
+  .chain-node-lbl{font-weight:700;letter-spacing:.2px}
+  .mode-seg button.on{background:var(--screen-fg);color:var(--screen-bg)}
+  .helix-bus-ms button.on{background:var(--screen-fg);border-color:var(--screen-fg);color:var(--screen-bg)}
+  .chain-stage.offline-demo::after{color:var(--screen-fg);border-top:1px dashed var(--line-hover);backdrop-filter:none;
+    background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--screen-fg) 16%,transparent) 0 10px,transparent 10px 20px)}
+  .slot .fxview[data-mode=screen],.slot canvas.fxvis{border:4px solid var(--rubber);border-radius:10px}
 </style>
 </head>
 <body>
@@ -581,7 +641,7 @@ function arrange(){
   const themePill=document.createElement("label");themePill.className="theme-pill";themePill.title="Pedal color theme (Auto matches connected Zoom model)";
   const swatch=document.createElement("span");swatch.className="swatch";swatch.setAttribute("aria-hidden","true");
   const themeSel=document.createElement("select");themeSel.id="pedalThemeSel";themeSel.setAttribute("aria-label","Pedal color theme");
-  for(const [val,lbl] of [["auto","Auto"],["ms70cdr","MS-70CDR"],["ms50g","MS-50G"],["ms60b","MS-60B"],["dark","Dark"]]){
+  for(const [val,lbl] of [["auto","Auto"],["ms70cdr","MS-70CDR"],["ms50g","MS-50G"],["ms60b","MS-60B"]]){
     const o=document.createElement("option");o.value=val;o.textContent=lbl;themeSel.appendChild(o);
   }
   themePill.append(swatch,themeSel);topRight.appendChild(themePill);
@@ -1268,26 +1328,26 @@ function arrange(){
 
   // Pedal color themes
   const PEDAL_THEME_KEY="pe-pedal-theme-v1";
-  const THEME_META={ms70cdr:"#090e15",ms50g:"#0c0d0f",ms60b:"#110a0c",dark:"#0b0c0f"};
+  const THEME_META={ms70cdr:"#90b5dc",ms50g:"#b3b7bb",ms60b:"#871624"};
   const resolvePedalTheme=pref=>{
-    if(pref==="ms70cdr"||pref==="ms50g"||pref==="ms60b"||pref==="dark")return pref;
+    if(pref==="ms70cdr"||pref==="ms50g"||pref==="ms60b")return pref;
     const pid=(typeof PEDAL_ID!=="undefined"&&PEDAL_ID)?PEDAL_ID.id:0;
     if(pid===0x61)return "ms70cdr";
     if(pid===0x58)return "ms50g";
     if(pid===0x5f)return "ms60b";
-    return "dark";
+    return "ms70cdr";
   };
   let appliedTheme="";
   const applyPedalTheme=(redraw=true)=>{
-    const pref=(typeof localStorage!=="undefined"&&localStorage.getItem(PEDAL_THEME_KEY))||"auto";
+    const stored=(typeof localStorage!=="undefined"&&localStorage.getItem(PEDAL_THEME_KEY))||"auto";
+    const pref=stored==="dark"?"auto":stored;   // the old Dark theme is gone
     if(themeSel.value!==pref)themeSel.value=pref;
     const next=resolvePedalTheme(pref);
     if(next===appliedTheme)return;
     appliedTheme=next;
-    if(next==="dark")document.documentElement.removeAttribute("data-pedal-theme");
-    else document.documentElement.setAttribute("data-pedal-theme",next);
+    document.documentElement.setAttribute("data-pedal-theme",next);
     const meta=document.querySelector('meta[name="theme-color"]');
-    if(meta)meta.setAttribute("content",THEME_META[next]||"#0b0c0f");
+    if(meta)meta.setAttribute("content",THEME_META[next]||THEME_META.ms70cdr);
     if(redraw)try{if(typeof render==="function")render();}catch(e){}
   };
   themeSel.onchange=()=>{try{localStorage.setItem(PEDAL_THEME_KEY,themeSel.value);}catch(_){}applyPedalTheme(true);};
