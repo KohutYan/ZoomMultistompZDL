@@ -25,7 +25,7 @@
 - [ ] **[S · 2–3h]** Visual Patch Diff (compare two patches or current patch vs backup `.syx`)
 
 ## Phase 3 — Deep MIDISTOMP v2.0.5 Integration (Hardware Verified)
-- [ ] **[M · 4–6h]** MIDISTOMP Split / Parallel Routing (`Pre → Bus A / Bus B → Post`) inside the LCD Chain
+- [x] **[M · 4–6h]** MIDISTOMP Split / Parallel Routing (`Pre → Bus A / Bus B → Post`) inside the Signal Chain
 - [ ] **[S · 2h]** Built-in Browser MIDI Clock (`▶ Clock`, `0xF8` + `0xFA`/`0xFC` from top-bar BPM)
 - [ ] **[L · 1–2d]** Native MIDISTOMP Perform Mode Editor (`SysEx 04` / `05` read/write for 208-byte `PRF3` entries)
 

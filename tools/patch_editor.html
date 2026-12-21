@@ -4261,6 +4261,7 @@ function mstSync(active){
     mstDraw();mstInspectorValues();
   }
   if(box){box.classList.toggle("busy",!!active);for(const el of box.querySelectorAll("select,input"))el.disabled=!!active;}
+  try{window.dispatchEvent(new Event("pe:mst"));}catch(_){}
 }
 $("tapTempo").onclick=()=>mstTap();
 document.addEventListener("keydown",e=>{

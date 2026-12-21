@@ -68,7 +68,8 @@
   button.primary:hover:not(:disabled),#connect:hover:not(:disabled){background:var(--accent-hover)}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   select,input[type=text],input[type=search],textarea{background:var(--field);border:1px solid var(--control-border);border-radius:var(--radius-sm);padding:6px 10px}
-  select{appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238e94a8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+  select{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238e94a8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+  select::picker-icon{display:none}
   a{color:var(--accent)}
   .hint{color:var(--muted);font-size:12px}
   [hidden]{display:none!important}
@@ -76,37 +77,47 @@
 
   /* ---- 3-row Cortex Control App Shell ---- */
   .mw{display:grid;grid-template-columns:236px minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) 32px;height:100dvh;width:100vw}
-  .mw.side-collapsed{grid-template-columns:0 minmax(0,1fr)}
-  .mw.side-collapsed .mw-side{display:none}
+  .mw.side-collapsed,.mw.full-page{grid-template-columns:minmax(0,1fr)}
+  .mw.side-collapsed .mw-side,.mw.full-page .mw-side{display:none}
 
   /* ---- Row 1: Minimalist Top Bar (48px) ---- */
-  .mw-top{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
-    padding:0 14px;background:var(--top-bg);border-bottom:1px solid var(--line);z-index:20}
-  .mw-top-left{display:flex;align-items:center;gap:10px;min-width:0}
-  .mw-brand{display:flex;align-items:center;gap:8px;min-width:0}
+  .mw-top{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;
+    padding:0 12px;background:var(--top-bg);border-bottom:1px solid var(--line);z-index:25}
+  .mw-top-left{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+  .mw-brand{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;flex-shrink:1}
   .mw-brand-mark{width:22px;height:22px;border-radius:6px;background:var(--accent-soft);border:1px solid var(--accent-line);display:grid;place-items:center;color:var(--accent);flex:none}
-  .mw-brand-txt{display:flex;flex-direction:column;line-height:1.1;min-width:0}
-  .mw-brand-txt b{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
-  .mw-brand-txt small{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
-  #connect{min-height:28px;padding:0 12px;font-size:12px;border-radius:6px}
-  #connectionState{font-size:11px;font-family:var(--mono);color:var(--muted);white-space:nowrap}
-  #toggleSideBtn{min-height:28px;width:28px;padding:0;background:transparent;border-color:transparent;color:var(--muted);font-size:15px}
+  .mw-brand-txt{display:flex;flex-direction:column;line-height:1.1;min-width:0;overflow:hidden}
+  .mw-brand-txt b{font-size:13px;font-weight:600;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mw-brand-txt small{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.8px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #connect{min-height:28px;padding:0 11px;font-size:12px;border-radius:6px;flex:none}
+  #connectionState{font-size:11px;font-family:var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #toggleSideBtn{min-height:28px;width:28px;padding:0;background:transparent;border-color:transparent;color:var(--muted);font-size:15px;flex:none}
   #toggleSideBtn:hover{background:var(--surface-raised);color:var(--text)}
 
-  /* Center nav tabs (like GRID | DIRECTORY) */
+  /* Center nav tabs (true full-workspace tabs, like Cortex Control GRID | DIRECTORY) */
   .mw-nav{display:flex;align-items:center;gap:4px;height:48px}
   .mw-nav button{height:48px;min-height:0;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;
-    padding:0 14px;font-size:11px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted)}
+    padding:0 16px;font-size:11px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted)}
   .mw-nav button:hover{background:transparent;color:var(--text)}
+  .mw-nav button:focus,.mw-nav button:focus-visible{outline:none}
   .mw-nav button.active{color:var(--text);border-bottom-color:var(--accent)}
+  .tab-view{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .tab-page{max-width:1120px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .tab-page-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .tab-page-head h2{margin:0;font-size:18px;font-weight:600;letter-spacing:.2px}
+  .tab-page section,.tab-page details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+  .tab-page details summary{cursor:pointer;font-weight:600;font-size:13px}
+  .tab-page .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 0}
+  .tab-page h3{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:10px 0 6px}
+  .tab-page .strip,.tab-page .panel{background:transparent;border:0;padding:0;margin:4px 0}
 
   /* Right icon tools */
-  .mw-top-right{display:flex;align-items:center;justify-content:flex-end;gap:6px}
-  .icon-btn{min-height:28px;height:28px;padding:0 9px;background:transparent;border:1px solid transparent;color:var(--muted);font-size:13px;border-radius:6px}
+  .mw-top-right{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0}
+  .icon-btn{min-height:28px;height:28px;padding:0 8px;background:transparent;border:1px solid transparent;color:var(--muted);font-size:13px;border-radius:6px;flex:none}
   .icon-btn:hover:not(:disabled){background:var(--surface-raised);border-color:var(--line);color:var(--text)}
-  .theme-pill{display:inline-flex;align-items:center;gap:5px;padding:0 2px 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;height:28px}
+  .theme-pill{display:inline-flex;align-items:center;gap:5px;padding:0 2px 0 8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;height:28px;flex:none;white-space:nowrap}
   .theme-pill .swatch{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
-  .theme-pill select{background-color:transparent;border:0;padding:2px 20px 2px 2px;font-size:11px;color:var(--text-secondary);cursor:pointer;min-height:0;background-position:right 4px center}
+  .theme-pill select{background-color:transparent;border:0;padding:2px 20px 2px 2px;font-size:11px;color:var(--text-secondary);cursor:pointer;min-height:0;background-position:right 4px center;white-space:nowrap}
   .theme-pill select:focus-visible{outline:none}
 
   /* ---- Left Sidebar: Cortex-Style Category Icons + Effects List ---- */
@@ -137,7 +148,7 @@
   .fxb-item .dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
 
   /* ---- Main Workspace: Preset Strip + Signal Chain Canvas + Bottom Inspector ---- */
-  .mw-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:14px 22px 24px;gap:16px;
+  .mw-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:8px 20px 12px;gap:10px;
     background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent) 5%,transparent),transparent 65%),var(--background)}
 
   /* Preset Strip (directly above grid, Cortex style) */
@@ -153,35 +164,86 @@
   .strip-actions button:hover:not(:disabled){background:var(--surface-raised);border-color:var(--line-hover)}
   #store,#storebtn{border-color:var(--accent-line)}
 
-  /* ---- Signal Chain Canvas (Cortex Control × Zoom NeuRig square icon nodes on wire) ---- */
-  .chain-stage{position:relative;padding:24px 20px 20px;border-radius:14px;background:var(--screen-bg);border:1px solid var(--line);
-    box-shadow:inset 0 2px 18px rgba(0,0,0,.55);user-select:none}
-  .chain-stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:1px;text-transform:uppercase}
+  /* ---- Signal Chain Canvas (SVG-wired Helix Path Split + Cortex/NeuRig square nodes) ---- */
+  .chain-stage{position:relative;padding:12px 20px 14px;border-radius:14px;background:var(--screen-bg);border:1px solid var(--line);
+    box-shadow:inset 0 2px 18px rgba(0,0,0,.55);user-select:none;overflow:hidden}
+  .chain-scroll{overflow-x:auto;overflow-y:hidden;margin:0 -6px;padding:0 6px 4px;scrollbar-width:thin;scrollbar-color:var(--line-hover) transparent}
+  .chain-stage-head{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.9px;text-transform:uppercase}
+  .chain-head-left,.chain-head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .chain-stage-head .live-tag{color:var(--screen-fg);opacity:.85}
-  .chain-wire-wrap{position:relative;display:grid;grid-template-columns:46px repeat(6,minmax(0,1fr)) 46px;align-items:start;gap:10px;padding:6px 0}
-  /* Continuous horizontal signal wire passing through the center of the 64px square nodes */
-  .chain-wire-wrap::before{content:"";position:absolute;left:24px;right:24px;top:38px;height:2px;background:var(--line-hover);z-index:0;border-radius:2px}
-  .chain-io{position:relative;z-index:1;height:64px;border-radius:10px;background:var(--surface);border:1px solid var(--line);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.8px}
-  .chain-node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;min-width:0}
+  .mode-seg{display:inline-flex;background:var(--field);border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .mode-seg button{min-height:24px;height:24px;padding:0 9px;border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;color:var(--muted);font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+  .mode-seg button:last-child{border-right:0}
+  .mode-seg button:hover{color:var(--text);background:var(--surface-raised)}
+  .mode-seg button.on{background:var(--accent-soft);color:var(--accent)}
+  /* Live SVG wire layer (z-index 0: behind opaque node boxes). min-width:max-content prevents node overlap at any width */
+  .chain-body{position:relative;min-width:max-content;width:100%}
+  .chain-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}
+  /* Serial layout: every item has exact 64px layout height so centers align to 0.0px */
+  .chain-wire-wrap{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:24px 6px 40px;min-width:max-content}
+  .chain-io{position:relative;z-index:2;width:44px;height:48px;flex:none;border-radius:10px;background:var(--surface);border:1.5px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.8px;cursor:pointer;transition:border-color .15s,color .15s}
+  .chain-io:hover{border-color:var(--line-hover);color:var(--text)}
+  .chain-io.sel{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  /* Node layout box is strictly 64x64 so horizontal space-evenly gaps and vertical centers are 0.0px exact */
+  .chain-node{position:relative;z-index:2;width:64px;height:64px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .chain-box{position:relative;width:64px;height:64px;border-radius:14px;border:2px solid var(--c,var(--line-hover));
-    background:color-mix(in srgb,var(--c,var(--accent)) 10%,var(--surface));color:var(--c,var(--text));
-    display:grid;place-items:center;transition:transform .12s,box-shadow .15s,border-color .15s,opacity .15s}
-  .chain-node:hover .chain-box{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.45)}
-  .chain-node.sel .chain-box{box-shadow:0 0 0 3px var(--screen-bg),0 0 0 5px var(--c,var(--accent)),0 8px 22px rgba(0,0,0,.55);transform:translateY(-2px)}
-  .chain-node.off:not(.empty) .chain-box{opacity:.38;filter:saturate(.35)}
+    background:color-mix(in srgb,var(--c,var(--accent)) 12%,var(--surface));color:var(--c,var(--text));
+    display:grid;place-items:center;transition:box-shadow .15s,border-color .15s}
+  .chain-node:hover .chain-box{box-shadow:0 6px 18px rgba(0,0,0,.45);border-color:color-mix(in srgb,var(--c,var(--accent)) 85%,#fff)}
+  .chain-node.sel .chain-box{box-shadow:0 0 0 3px var(--screen-bg),0 0 0 5px var(--c,var(--accent)),0 8px 22px rgba(0,0,0,.55)}
+  .chain-node.off:not(.empty) .chain-box{border-color:color-mix(in srgb,var(--c,var(--line-hover)) 42%,var(--surface));color:color-mix(in srgb,var(--c,var(--text)) 45%,var(--muted));background:var(--surface)}
   .chain-node.empty .chain-box{border-style:dashed;border-color:var(--line-hover);background:var(--field);color:var(--faint)}
   .chain-node.empty:hover .chain-box{border-color:var(--accent);color:var(--accent)}
-  .chain-node.drag-over .chain-box{box-shadow:0 0 0 3px var(--accent);transform:scale(1.06)}
+  .chain-node.drag-over .chain-box{box-shadow:0 0 0 3px var(--accent)}
   .chain-box svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-  /* Top bypass LED bar (like NeuRig / Cortex) */
-  .chain-led{position:absolute;top:-11px;left:50%;transform:translateX(-50%);width:22px;height:5px;min-height:0;padding:0;border-radius:999px;
+  .chain-led{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:22px;height:5px;min-height:0;padding:0;border-radius:999px;
     border:0;background:var(--line);cursor:pointer;transition:background .15s,box-shadow .15s}
   .chain-led.on{background:var(--c,var(--ok));box-shadow:0 0 8px var(--c,var(--ok))}
-  .chain-node-lbl{font-size:12px;font-weight:600;color:var(--text-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+  .chain-captions{position:absolute;top:68px;left:-18px;right:-18px;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
+  .chain-node-lbl{font-size:12px;font-weight:600;color:var(--text-secondary);max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
   .chain-node.sel .chain-node-lbl{color:var(--text)}
   .chain-node.empty .chain-node-lbl{color:var(--faint);font-weight:400;font-size:11px}
-  .chain-node-sub{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:-5px}
+  .chain-node-sub{font-family:var(--mono);font-size:10px;color:var(--faint);line-height:1.1}
+
+  /* Helix Path Split (Parallel / Split):
+     minmax(max-content, ...) guarantees zones/buses NEVER shrink smaller than their nodes!
+     padding-inline === gap (12px) with space-evenly guarantees leftMargin === middleGap === rightMargin at ALL widths! */
+  .helix-wrap{position:relative;display:grid;grid-template-columns:44px minmax(max-content,0.85fr) 52px minmax(max-content,2.25fr) 52px minmax(max-content,0.85fr) 44px;align-items:center;gap:10px;padding:6px 2px 6px;min-width:max-content}
+  .helix-zone{position:relative;display:flex;align-items:center;justify-content:space-evenly;gap:12px;height:64px;padding:0 12px;min-width:max-content;border-radius:10px;
+    border:1px dashed transparent;transition:background .12s,border-color .12s}
+  .helix-zone.drag-over{background:var(--accent-soft);border-color:var(--accent)}
+  .helix-zone-lbl{position:absolute;top:-21px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);pointer-events:none;white-space:nowrap}
+  .helix-buses{display:flex;flex-direction:column;gap:10px;position:relative;padding:4px 26px 0;min-width:max-content}
+  .helix-bus{position:relative;display:flex;align-items:center;justify-content:space-evenly;gap:12px;height:136px;padding:34px 12px 38px;min-width:max-content;border-radius:12px;
+    background:color-mix(in srgb,var(--bus-c) 5%,transparent);border:1px solid color-mix(in srgb,var(--bus-c) 24%,transparent);transition:background .12s,border-color .12s}
+  .helix-bus.muted{border-style:dashed;background:transparent}
+  .helix-bus.drag-over{background:color-mix(in srgb,var(--bus-c) 14%,transparent);border-color:var(--bus-c)}
+  .helix-bus-head{position:absolute;top:4px;left:10px;right:8px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--bus-c)}
+  .helix-bus-ms{display:inline-flex;gap:4px;align-items:center}
+  .helix-bus-ms button{min-height:17px;height:17px;padding:0 6px;font-size:9px;font-weight:700;border-radius:4px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+  .helix-bus-ms button:hover{border-color:var(--bus-c);color:var(--text)}
+  .helix-bus-ms button.on{background:var(--warn);border-color:var(--warn);color:#181205}
+  .helix-diamond-wrap{position:relative;z-index:2;width:52px;height:64px;display:grid;place-items:center}
+  .helix-diamond{width:40px;height:40px;border-radius:9px;transform:rotate(45deg);
+    background:var(--surface-raised);border:1.5px solid var(--line-hover);display:grid;place-items:center;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .helix-diamond:hover{border-color:var(--accent)}
+  .helix-diamond.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .helix-diamond-in{transform:rotate(-45deg);display:flex;flex-direction:column;align-items:center;line-height:1;font-family:var(--mono);font-size:8.5px;font-weight:700;color:var(--text)}
+  .helix-diamond-in small{font-size:8px;color:var(--accent);margin-top:2px}
+  .helix-drop-plus{position:relative;z-index:2;width:48px;height:48px;border-radius:12px;border:1.5px dashed var(--line-hover);background:var(--field);
+    color:var(--faint);display:grid;place-items:center;font-size:18px;cursor:pointer;flex:none;transition:border-color .12s,color .12s}
+  .helix-drop-plus:hover{border-color:var(--accent);color:var(--accent)}
+  /* Unified Routing Node Inspector (replaces duplicate #mstRouting panel) */
+  #routeInspector{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+  #routeInspector .ri-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  #routeInspector .ri-head h3{margin:0;font-size:13px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent)}
+  #routeInspector .ri-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 20px}
+  #routeInspector .ri-row{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.8em;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary)}
+  #routeInspector .ri-row input[type=range]{width:100%;accent-color:var(--accent)}
+  #routeInspector .ri-row select{grid-column:2/4;width:100%}
+  #routeInspector .ri-row output{font-family:var(--mono);text-align:right;color:var(--muted)}
+  #mstRouting{display:none!important}
 
   /* ---- Inspector Panel (Spacious, clean bottom parameter editor) ---- */
   #emptyEditor{background:var(--surface);border:1px dashed var(--line-hover);border-radius:12px;padding:24px;text-align:center}
@@ -189,11 +251,12 @@
   #emptyEditor p{margin:0;color:var(--muted)}
   #slots[data-view="inspector"]{display:block}
   #slots[data-view="inspector"] .slot{display:none}
-  #slots[data-view="inspector"] .slot.mw-selected{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px 28px;align-items:start;
-    padding:18px 22px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
-  #slots[data-view="inspector"] .slot.mw-selected .slot-left{display:flex;flex-direction:column;gap:10px;min-width:0}
-  #slots[data-view="inspector"] .slot.mw-selected .knobs{display:grid;grid-template-columns:repeat(3,minmax(92px,120px));justify-content:start;gap:16px 20px;padding:4px 0}
+  #slots[data-view="inspector"] .slot.mw-selected{display:grid;grid-template-columns:252px minmax(0,1fr);gap:10px 26px;align-items:start;
+    padding:12px 20px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+  #slots[data-view="inspector"] .slot.mw-selected .slot-left{display:flex;flex-direction:column;gap:8px;min-width:0}
+  #slots[data-view="inspector"] .slot.mw-selected .knobs{display:grid;grid-template-columns:repeat(3,minmax(90px,116px));justify-content:start;gap:6px 20px;padding:0}
   #slots[data-view="inspector"] .slot.mw-selected .knob{width:96px;justify-self:center}
+  #slots[data-view="inspector"] .slot.mw-selected .knob canvas{max-width:48px}
   #slots[data-view="inspector"] .slot.mw-selected .knob .kl{font-size:12px;color:var(--text-secondary)}
   #slots[data-view="inspector"] .slot.mw-selected .knob .kv{font-size:12px;color:var(--muted)}
 
@@ -278,18 +341,20 @@
   .mw-foot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;
     padding:0 14px;background:var(--top-bg);border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--muted);z-index:20}
   .mw-foot-grp{display:flex;align-items:center;gap:10px;min-width:0}
-  .foot-sep{width:1px;height:14px;background:var(--line)}
-  .mw-foot button{min-height:22px;height:22px;padding:0 8px;font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:4px}
+  #mwFootLeft{flex:none;white-space:nowrap}
+  #mwFootRight{flex:1;min-width:0;justify-content:flex-end;overflow:hidden}
+  .foot-sep{width:1px;height:14px;background:var(--line);flex:none}
+  .mw-foot button{min-height:22px;height:22px;padding:0 8px;font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:4px;flex:none}
   .mw-foot button:hover:not(:disabled){background:var(--surface-raised);border-color:var(--line);color:var(--text)}
-  .bpm-inline{display:inline-flex;align-items:center;gap:4px}
+  .bpm-inline{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
   .bpm-inline input{width:40px;border:0;background:transparent;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:700;text-align:right;padding:0;-moz-appearance:textfield}
   .bpm-inline input::-webkit-inner-spin-button,.bpm-inline input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-  .dspmeter{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:2px 6px;border-radius:4px}
+  .dspmeter{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:2px 6px;border-radius:4px;white-space:nowrap;flex:none}
   .dspmeter:hover{background:var(--surface-raised);color:var(--text)}
-  .dspmeter .bar{width:64px;height:5px;background:var(--line);border-radius:999px;overflow:hidden;display:block}
+  .dspmeter .bar{width:64px;height:5px;background:var(--line);border-radius:999px;overflow:hidden;display:block;flex:none}
   .dspmeter .bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:999px;transition:width .2s}
   .dspmeter.near .bar i{background:var(--warn)} .dspmeter.full .bar i{background:var(--err)}
-  #footNotice{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw;color:var(--text-secondary)}
+  #footNotice{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;color:var(--text-secondary)}
   #noticeBar{display:none!important}
 
   /* ---- Dialogs & Drawers ---- */
@@ -318,6 +383,7 @@
   .librow button{min-height:22px;padding:0 6px;font-size:11px;background:transparent;border-color:transparent;color:var(--faint);opacity:.3}
   .librow:hover button{opacity:1}
   #fxPickerDialog{width:min(420px,92vw)}
+  #fxPickerInput{width:100%;box-sizing:border-box;margin:10px 0}
   #fxPickerList{display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow:auto}
   #fxPickerList button{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--field);border:1px solid var(--line)}
   #fxPickerList button:hover{border-color:var(--accent)}
@@ -328,12 +394,53 @@
   .connect-dialog canvas{width:100%;aspect-ratio:2/1;image-rendering:pixelated;background:var(--screen-bg);border-radius:8px;border:1px solid var(--line)}
   .connect-dialog ol{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:6px;font-size:12px}
   #mwLoading{padding:40px;color:var(--muted)}
+  /* Responsive split-screen & narrow-window support (never hide .chain-io or break grid column counts!) */
+  @media(max-width:1040px){
+    .mw-brand-txt{display:none}
+    .mw-nav button{padding:0 10px;font-size:10.5px;letter-spacing:1px}
+  }
   @media(max-width:960px){
-    .mw{grid-template-columns:1fr;grid-template-rows:48px minmax(0,1fr) 32px}
-    .mw-side{display:none}
-    .chain-wire-wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .chain-wire-wrap::before,.chain-io{display:none}
+    .mw{grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) 32px}
+    .mw-side{display:none;position:fixed;top:48px;bottom:32px;left:0;width:236px;z-index:30;box-shadow:12px 0 32px rgba(0,0,0,.6)}
+    .mw.side-open-mobile .mw-side{display:flex}
+    #connectionState{display:none}
+    /* Compact node scale so split-screen (~720px) fits the entire Parallel chain without scrolling */
+    .chain-stage{padding:10px 14px 12px}
+    .chain-io{width:36px;height:42px;font-size:9px}
+    .chain-node{width:52px;height:52px}
+    .chain-box{width:52px;height:52px;border-radius:11px}
+    .chain-box svg{width:22px;height:22px}
+    .chain-led{width:18px;height:4px;top:-8px}
+    .chain-captions{top:56px}
+    .chain-node-lbl{font-size:11px;max-width:82px}
+    .chain-node-sub{font-size:9px}
+    .helix-wrap{grid-template-columns:36px minmax(max-content,0.8fr) 42px minmax(max-content,2.1fr) 42px minmax(max-content,0.8fr) 36px;gap:6px}
+    .helix-zone{height:52px;gap:8px;padding:0 8px}
+    .helix-diamond-wrap{width:42px;height:52px}
+    .helix-diamond{width:34px;height:34px;border-radius:8px}
+    .helix-diamond-in{font-size:7.5px}
+    .helix-diamond-in small{font-size:7px}
+    .helix-drop-plus{width:42px;height:42px;font-size:16px}
+    /* Compact symmetry: 30px top + 52px box + 36px bottom = 118px; gap = 10px; padding-top = 6px (36 - 30 = 6) -> exact mirror symmetry & LED/header clearance! */
+    .helix-buses{padding:6px 16px 0;gap:10px}
+    .helix-bus{height:118px;padding:30px 8px 36px;gap:8px}
+    .helix-bus-ms button{min-height:16px;height:16px;padding:0 5px;font-size:8.5px}
+    #slots[data-view="inspector"] .slot.mw-selected{grid-template-columns:216px minmax(0,1fr);gap:10px 18px;padding:12px 14px}
+    #slots[data-view="inspector"] .slot.mw-selected .knobs{grid-template-columns:repeat(3,minmax(76px,104px));gap:6px 12px}
+    #slots[data-view="inspector"] .slot.mw-selected .knob{width:80px}
+  }
+  @media(max-width:640px){
+    .mw-top{padding:0 8px;gap:4px}
+    .mw-brand{display:none}
+    .mw-nav{gap:1px}
+    .mw-nav button{padding:0 6px;font-size:9.5px;letter-spacing:.5px}
+    #undoBtn,#redoBtn{display:none}
+    .mw-main{padding:8px 12px 12px}
     #slots[data-view="inspector"] .slot.mw-selected{grid-template-columns:1fr}
+    .mw-foot{padding:0 8px;gap:6px}
+    #mwFootLeft{gap:6px}
+    .dspmeter .bar{width:36px}
+    #mwFootRight{display:none}
   }
 </style>
 </head>
@@ -435,10 +542,12 @@ function arrange(){
   for(const id of ["connect","connectionState"])if($(id))topLeft.appendChild($(id));
 
   const nav=$("mwNav");
-  for(const [id,label] of [["openLibrary","Patches"],["openEffects","Effects"],["openNamCab","NAM / Cab"]]){
-    const b=$(id);
-    if(b){b.textContent=label;nav.appendChild(b);}
+  const navTabs={grid:$("navGrid")};
+  for(const [key,label] of [["patches","Patches"],["effects","Effects"],["nam","NAM / Cab"]]){
+    const b=document.createElement("button");b.type="button";b.textContent=label;b.id="nav"+key[0].toUpperCase()+key.slice(1);
+    nav.appendChild(b);navTabs[key]=b;
   }
+  for(const id of ["openLibrary","openEffects","openNamCab"])if($(id))$(id).hidden=true;
 
   const topRight=$("mwTopRight");
   for(const [id,txt,ttl] of [["undoBtn","↶","Undo (Cmd/Ctrl+Z)"],["redoBtn","↷","Redo (Cmd/Ctrl+Shift+Z)"]]){
@@ -458,9 +567,12 @@ function arrange(){
   if(sw){sw.textContent="You're using MultiStomp Studio. ";const a=document.createElement("a");a.href="patch_editor.html";a.textContent="Switch to classic editor";sw.append(a,".");}
   const toolbar=$("mainToolbar");if(toolbar)toolbar.hidden=true;
 
-  // Sidebar toggle
+  // Sidebar toggle (collapses column on desktop; opens floating drawer on <=960px split-screen)
   const shell=$("mwShell");
-  const toggleSide=()=>shell.classList.toggle("side-collapsed");
+  const toggleSide=()=>{
+    if(window.innerWidth<=960)shell.classList.toggle("side-open-mobile");
+    else shell.classList.toggle("side-collapsed");
+  };
   $("toggleSideBtn").onclick=toggleSide;
   document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="b"){e.preventDefault();toggleSide();}});
 
@@ -475,8 +587,9 @@ function arrange(){
   $("librows").addEventListener("click",e=>{if(e.target.closest(".nm"))bankDlg.close();});
   if($("pedalTab")){$("pedalTab").hidden=true;$("browserTab").click();$("browserTab").hidden=true;}
 
-  // Main Workspace: Preset Strip + Chain Stage + Inspector
+  // Main Workspace: 4 true full-page tab views (#viewGrid, #viewPatches, #viewEffects, #viewNamCab)
   const m=$("mwMain");m.textContent="";
+  const viewGrid=document.createElement("div");viewGrid.id="viewGrid";viewGrid.className="tab-view";
   const presetStrip=document.createElement("div");presetStrip.className="preset-strip";
   const presetBar=document.createElement("div");presetBar.className="preset-bar-top";presetBar.id="presetBar";
   const prevBtn=document.createElement("button");prevBtn.type="button";prevBtn.textContent="◀";prevBtn.title="Previous patch";
@@ -503,14 +616,60 @@ function arrange(){
   presetStrip.append(presetBar);
   if($("editStatus"))presetStrip.appendChild($("editStatus"));
   presetStrip.append(stripActs);
-  m.appendChild(presetStrip);
+  viewGrid.appendChild(presetStrip);
 
-  // Signal Chain Stage (square icon nodes on wire)
+  // Signal Chain Stage (Helix Path Split + square icon nodes on wire)
   const lcdChain=document.createElement("section");lcdChain.className="chain-stage";lcdChain.id="lcdChain";
   lcdChain.setAttribute("aria-label","Signal chain");
-  m.appendChild(lcdChain);
+  viewGrid.appendChild(lcdChain);
 
-  for(const id of ["emptyEditor","slots","modPanel","mstRouting"])if($(id))m.appendChild($(id));
+  // Unified Routing Node Inspector (shown when IN / ROUTE / MIX / OUT is selected)
+  const routeInsp=document.createElement("section");routeInsp.id="routeInspector";routeInsp.hidden=true;
+  viewGrid.appendChild(routeInsp);
+
+  for(const id of ["emptyEditor","slots","modPanel","mstRouting"])if($(id))viewGrid.appendChild($(id));
+  m.appendChild(viewGrid);
+
+  // Mount the contents of the 3 drawers as true full-page workspace views
+  const mountDrawerToTab=(viewId,title,sub,drawerId)=>{
+    const wrap=document.createElement("div");wrap.id=viewId;wrap.className="tab-view";wrap.hidden=true;
+    const page=document.createElement("div");page.className="tab-page";
+    const head=document.createElement("div");head.className="tab-page-head";
+    head.innerHTML=`<h2>${title}</h2><span class="hint">${sub}</span>`;
+    page.appendChild(head);
+    const dlg=$(drawerId);
+    if(dlg){
+      for(const ch of [...dlg.children]){
+        if(ch.classList&&ch.classList.contains("drawer-head"))continue;
+        page.appendChild(ch);
+      }
+    }
+    wrap.appendChild(page);m.appendChild(wrap);
+    return wrap;
+  };
+  const tabViews={
+    grid:    viewGrid,
+    patches: mountDrawerToTab("viewPatches","Patch Library","Manage local patches, import/export .syx, and share links","libraryDrawer"),
+    effects: mountDrawerToTab("viewEffects","Effects on the Pedal","Install, update, and remove custom & stock .ZDL effects over USB","effectsDrawer"),
+    nam:     mountDrawerToTab("viewNamCab","NAM / Cab IR Loader","Load neural amp captures (.nam) and cabinet impulse responses (.wav)","namCabDrawer")
+  };
+  let currentTab="grid";
+  const setTab=key=>{
+    if(!tabViews[key])return;
+    currentTab=key;
+    for(const [k,v] of Object.entries(tabViews))v.hidden=k!==key;
+    for(const [k,b] of Object.entries(navTabs)){b.classList.toggle("active",k===key);b.setAttribute("aria-selected",String(k===key));}
+    shell.classList.toggle("full-page",key!=="grid");
+    $("toggleSideBtn").style.visibility=key==="grid"?"visible":"hidden";
+    m.scrollTop=0;
+  };
+  for(const [k,b] of Object.entries(navTabs))b.onclick=()=>setTab(k);
+  // Loading a patch via Paste Hex returns cleanly to Grid view
+  if($("pastehex"))$("pastehex").addEventListener("click",()=>setTab("grid"),true);
+
+  // Keep Modulation collapsed by default so Grid + Inspector fit in 1 viewport
+  let showMod=false;
+  if($("modPanel"))$("modPanel").hidden=true;
 
   // Row 3: Cortex-Style Bottom Utility Bar (Tuner | Tempo & Tap | DSP | Status)
   const footL=$("mwFootLeft");
@@ -551,8 +710,25 @@ function arrange(){
     syncNotice();
   }
 
-  // Inspector vs 6-Grid view
+  // Inspector vs 6-Grid view + Selected node (either a slot 0..5 or a routing node 'in'|'route'|'mix'|'out')
   let selectedSlot=0;
+  let selectedMstNode=null;
+  // Offline demo routing fallback so Helix Path Split works even without a connected pedal
+  let demoMst={mode:0,send:50,in:100,ra:100,rb:100,xf:50,master:100,curve:1,ma:100,mb:100,phase:0,inR:100,mR:100,out:0,muteA:0,muteB:0,solo:0};
+  let demoZones=[0,1,2,3,3,3];
+  const isLiveMst=()=>typeof mstOn==="function"&&mstOn();
+  const curMstVal=()=>(isLiveMst()&&typeof mstVal!=="undefined"&&mstVal)?mstVal:demoMst;
+  const curMstZones=()=>(isLiveMst()&&typeof mstZones!=="undefined"&&mstZones)?mstZones:demoZones;
+  const setRoutingParam=(k,v,soon=false)=>{
+    if(isLiveMst()&&typeof mstSet==="function"){mstSet(k,v,{soon});}
+    else{demoMst[k]=v;}
+    renderLcdChain();renderRouteInspector();
+  };
+  const moveSlotToZone=(s,z)=>{
+    if(isLiveMst()&&typeof mstMove==="function"){mstMove(s,z);}
+    else{demoZones[s]=z;renderLcdChain();}
+  };
+
   const slotsEl=$("slots");
   const VIEW_KEY="pe-layout-view-v1";
   const applyViewMode=mode=>{
@@ -566,6 +742,9 @@ function arrange(){
   viewBtn.textContent=slotsEl.dataset.view==="inspector"?"6-Grid":"Inspector";
 
   function syncInspectorCards(){
+    const hasP=typeof patch!=="undefined"&&!!patch;
+    slotsEl.hidden=!hasP||!!selectedMstNode;
+    routeInsp.hidden=!hasP||!selectedMstNode;
     const cards=[...slotsEl.querySelectorAll(".slot")];
     if(selectedSlot>=cards.length)selectedSlot=Math.max(0,cards.length-1);
     cards.forEach((card,idx)=>{
@@ -579,65 +758,293 @@ function arrange(){
     });
   }
 
-  // Render Signal Chain Canvas (square icons on wire)
+  function renderRouteInspector(){
+    if(!selectedMstNode){routeInsp.hidden=true;return;}
+    const mv=curMstVal();
+    const NODE_MAP={
+      in:    {title:"Input Level", keys:["in","inR"]},
+      route: {title:"ROUTE · Signal Split", keys:["mode","send","ra","rb"]},
+      mix:   {title:"MIX · Bus Combine", keys:["xf","curve","ma","mb","phase","out"]},
+      out:   {title:"Master Output", keys:["master","mR"]}
+    };
+    const spec=NODE_MAP[selectedMstNode]||NODE_MAP.route;
+    routeInsp.hidden=false;
+    routeInsp.innerHTML="";
+    const head=document.createElement("div");head.className="ri-head";
+    const h3=document.createElement("h3");h3.textContent=spec.title+(isLiveMst()?" · MIDISTOMP":" · Preview");
+    const back=document.createElement("button");back.type="button";back.textContent="← Back to Effect";
+    back.onclick=()=>{selectedMstNode=null;syncInspectorCards();renderLcdChain();};
+    head.append(h3,back);
+    const grid=document.createElement("div");grid.className="ri-grid";
+    const defs=typeof MST!=="undefined"?MST:{};
+    for(const k of spec.keys){
+      const d=defs[k];if(!d)continue;
+      const row=document.createElement("label");row.className="ri-row";
+      const lbl=document.createElement("span");lbl.textContent=d.label;
+      row.appendChild(lbl);
+      if(d.options){
+        const sel=document.createElement("select");
+        d.options.forEach((opt,idx)=>{const o=document.createElement("option");o.value=String(idx);o.textContent=opt;sel.appendChild(o);});
+        sel.value=String(mv[k]|0);
+        sel.onchange=()=>setRoutingParam(k,+sel.value,false);
+        row.appendChild(sel);
+      }else{
+        const inp=document.createElement("input");inp.type="range";inp.min="0";inp.max=String(d.max||100);inp.value=String(mv[k]|0);
+        const out=document.createElement("output");
+        const fmt=v=>d.pan?(typeof mstPan==="function"?mstPan(v):v+"%"):v+"%";
+        out.textContent=fmt(+inp.value);
+        inp.oninput=()=>{out.textContent=fmt(+inp.value);setRoutingParam(k,+inp.value,true);};
+        row.append(inp,out);
+      }
+      grid.appendChild(row);
+    }
+    routeInsp.append(head,grid);
+  }
+
+  function makeChainNode(s,nSlots,isSplit){
+    const f=patch.fx[s];const eid=f[1],on=!!f[0];
+    const e=eid&&typeof BYID!=="undefined"?BYID[eid]:null;
+    const isCust=e&&DB.custom&&DB.custom.some(x=>x.id===e.id);
+    const ck=e?catKeyFor({...e,_custom:isCust}):null;
+    const meta=ck?CAT_META[ck]:null;
+
+    const node=document.createElement("div");
+    node.className="chain-node"+(eid?"":" empty")+(on?"":" off")+(s===selectedSlot&&!selectedMstNode?" sel":"");
+    if(meta)node.style.setProperty("--c",meta.color);
+    node.draggable=true;
+    node.title=e?`Slot ${s+1}: ${e.name} (${on?"ON":"OFF"}) — click to edit, drag to swap or move bus`:`Slot ${s+1}: Empty — click or drop effect here`;
+    node.ondragstart=ev=>{ev.dataTransfer.setData("text/plain","S"+s);ev.dataTransfer.effectAllowed="move";};
+    node.ondragover=ev=>{ev.preventDefault();ev.stopPropagation();node.classList.add("drag-over");};
+    node.ondragleave=()=>node.classList.remove("drag-over");
+    node.ondrop=ev=>{
+      ev.preventDefault();ev.stopPropagation();node.classList.remove("drag-over");
+      const t=ev.dataTransfer.getData("text/plain")||"";
+      if(t.startsWith("S")){const from=+t.slice(1);if(from!==s&&typeof slotSwap==="function")slotSwap(from,s);}
+      else if(t.startsWith("FX:")){const id=+t.slice(3);if(typeof BYID!=="undefined"&&BYID[id]&&typeof setSlotEffect==="function"){selectedMstNode=null;selectedSlot=s;setSlotEffect(s,BYID[id]);}}
+    };
+    node.onclick=()=>{
+      selectedMstNode=null;selectedSlot=s;syncInspectorCards();renderLcdChain();
+      if(typeof setActiveSlot==="function")try{setActiveSlot(s,false);}catch(_){}
+    };
+    const box=document.createElement("div");box.className="chain-box";
+    box.innerHTML=meta?svgIcon(meta.svg):svgIcon('<path d="M12 6v12M6 12h12"/>');
+    if(eid){
+      const led=document.createElement("button");led.type="button";led.className="chain-led"+(on?" on":"");
+      led.title=on?"Bypass slot":"Enable slot";led.setAttribute("aria-label",`Toggle slot ${s+1}`);
+      led.onclick=ev=>{ev.stopPropagation();const t=slotsEl.querySelectorAll(".slot .toggle")[s];if(t)t.click();};
+      box.appendChild(led);
+    }
+    const caps=document.createElement("div");caps.className="chain-captions";
+    const lbl=document.createElement("div");lbl.className="chain-node-lbl";lbl.textContent=e?e.name:(eid?"0x"+(eid>>>0).toString(16):"Empty");
+    const sub=document.createElement("div");sub.className="chain-node-sub";sub.textContent=e&&Number.isFinite(e.cost)?`${Math.round(e.cost)} DSP`:`Slot ${s+1}`;
+    caps.append(lbl,sub);
+    node.append(box,caps);
+    return node;
+  }
+
+  let drawWiresNow=null;
+  const scheduleWireDraw=()=>{if(typeof drawWiresNow==="function")requestAnimationFrame(drawWiresNow);};
+  if(window.ResizeObserver){
+    new ResizeObserver(scheduleWireDraw).observe(lcdChain);
+  }
+  window.addEventListener("resize",scheduleWireDraw);
+
+  // Render Signal Chain Canvas (SVG-wired Serial wire OR Parallel/Split 2-bus loop)
   function renderLcdChain(){
     const hasP=typeof patch!=="undefined"&&!!patch;
     lcdChain.hidden=!hasP;
-    if(!hasP)return;
+    if(!hasP){drawWiresNow=null;return;}
     const bpm=patch.tempo||120;
     if(document.activeElement!==bpmInput)bpmInput.value=String(bpm);
     const nSlots=patch.g1?5:6;
     if(selectedSlot>=nSlots)selectedSlot=0;
+    const mv=curMstVal(), zones=curMstZones();
+    const isPar=mv.mode===1||mv.mode===2;
+
     lcdChain.innerHTML="";
     const head=document.createElement("div");head.className="chain-stage-head";
-    head.innerHTML=`<span class="live-tag">SIGNAL CHAIN · ${nSlots} SLOTS</span><span>SLOT ${selectedSlot+1} SELECTED · DRAG TO REORDER</span>`;
-    const wire=document.createElement("div");wire.className="chain-wire-wrap";
-    const inEl=document.createElement("div");inEl.className="chain-io";inEl.textContent="IN";
-    wire.appendChild(inEl);
+    const hL=document.createElement("div");hL.className="chain-head-left";
+    const tag=document.createElement("span");tag.className="live-tag";tag.textContent="SIGNAL CHAIN";
+    const seg=document.createElement("div");seg.className="mode-seg";seg.setAttribute("role","group");seg.setAttribute("aria-label","Routing mode");
+    [["Serial",0],["Parallel",1],["Split",2]].forEach(([lbl,idx])=>{
+      const b=document.createElement("button");b.type="button";b.textContent=lbl;
+      if(mv.mode===idx)b.classList.add("on");
+      b.onclick=()=>setRoutingParam("mode",idx,false);
+      seg.appendChild(b);
+    });
+    hL.append(tag,seg);
 
-    for(let s=0;s<nSlots;s++){
-      const f=patch.fx[s];const eid=f[1],on=!!f[0];
-      const e=eid&&typeof BYID!=="undefined"?BYID[eid]:null;
-      const isCust=e&&DB.custom&&DB.custom.some(x=>x.id===e.id);
-      const ck=e?catKeyFor({...e,_custom:isCust}):null;
-      const meta=ck?CAT_META[ck]:null;
+    const hR=document.createElement("div");hR.className="chain-head-right";
+    const modBtn=document.createElement("button");modBtn.type="button";modBtn.style.cssText="min-height:24px;padding:0 9px;font-size:10px";
+    modBtn.textContent=showMod?"Hide LFO":"Modulation";
+    modBtn.onclick=()=>{showMod=!showMod;if($("modPanel"))$("modPanel").hidden=!showMod;renderLcdChain();};
+    hR.append(Object.assign(document.createElement("span"),{textContent:selectedMstNode?`INSPECTING ${selectedMstNode.toUpperCase()}`:`SLOT ${selectedSlot+1} OF ${nSlots}`}),modBtn);
+    head.append(hL,hR);
+    lcdChain.appendChild(head);
 
-      const node=document.createElement("div");
-      node.className="chain-node"+(eid?"":" empty")+(on?"":" off")+(s===selectedSlot?" sel":"");
-      if(meta)node.style.setProperty("--c",meta.color);
-      node.draggable=true;
-      node.title=e?`Slot ${s+1}: ${e.name} (${on?"ON":"OFF"}) — click to edit, drag to swap`:`Slot ${s+1}: Empty — click to select or drop effect here`;
-      node.ondragstart=ev=>{ev.dataTransfer.setData("text/plain","S"+s);ev.dataTransfer.effectAllowed="move";};
-      node.ondragover=ev=>{ev.preventDefault();node.classList.add("drag-over");};
-      node.ondragleave=()=>node.classList.remove("drag-over");
-      node.ondrop=ev=>{
-        ev.preventDefault();node.classList.remove("drag-over");
-        const t=ev.dataTransfer.getData("text/plain")||"";
-        if(t.startsWith("S")){const from=+t.slice(1);if(from!==s&&typeof slotSwap==="function")slotSwap(from,s);}
-        else if(t.startsWith("FX:")){const id=+t.slice(3);if(typeof BYID!=="undefined"&&BYID[id]&&typeof setSlotEffect==="function"){selectedSlot=s;setSlotEffect(s,BYID[id]);}}
+    const scrollWrap=document.createElement("div");scrollWrap.className="chain-scroll";
+    const body=document.createElement("div");body.className="chain-body";
+    scrollWrap.appendChild(body);
+    const SVGNS="http://www.w3.org/2000/svg";
+    const svg=document.createElementNS(SVGNS,"svg");svg.setAttribute("class","chain-svg");svg.setAttribute("aria-hidden","true");
+    body.appendChild(svg);
+
+    const makeIo=(lbl,key)=>{
+      const el=document.createElement("div");el.className="chain-io"+(selectedMstNode===key?" sel":"");
+      el.textContent=lbl;el.title=`Click to inspect ${lbl} level`;
+      el.onclick=()=>{selectedMstNode=selectedMstNode===key?null:key;syncInspectorCards();renderLcdChain();renderRouteInspector();};
+      return el;
+    };
+
+    if(!isPar){
+      const wire=document.createElement("div");wire.className="chain-wire-wrap";
+      const inEl=makeIo("IN","in"), outEl=makeIo("OUT","out");
+      wire.appendChild(inEl);
+      for(let s=0;s<nSlots;s++)wire.appendChild(makeChainNode(s,nSlots,false));
+      wire.appendChild(outEl);
+      body.appendChild(wire);
+      lcdChain.appendChild(scrollWrap);
+      drawWiresNow=()=>{
+        const br=body.getBoundingClientRect();
+        if(!br.width)return;
+        const ir=inEl.getBoundingClientRect(), or=outEl.getBoundingClientRect();
+        const y=((ir.top+ir.bottom)/2-br.top).toFixed(1);
+        const x1=(ir.right-br.left).toFixed(1), x2=(or.left-br.left).toFixed(1);
+        svg.innerHTML=`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="var(--line-hover)" stroke-width="2.2" stroke-linecap="round"/>`;
       };
-      node.onclick=()=>{
-        selectedSlot=s;syncInspectorCards();renderLcdChain();
-        if(typeof setActiveSlot==="function")try{setActiveSlot(s,false);}catch(_){}
-      };
-
-      const box=document.createElement("div");box.className="chain-box";
-      box.innerHTML=meta?svgIcon(meta.svg):svgIcon('<path d="M12 6v12M6 12h12"/>');
-      if(eid){
-        const led=document.createElement("button");led.type="button";led.className="chain-led"+(on?" on":"");
-        led.title=on?"Bypass slot":"Enable slot";led.setAttribute("aria-label",`Toggle slot ${s+1}`);
-        led.onclick=ev=>{ev.stopPropagation();const t=slotsEl.querySelectorAll(".slot .toggle")[s];if(t)t.click();};
-        box.appendChild(led);
-      }
-      const lbl=document.createElement("div");lbl.className="chain-node-lbl";lbl.textContent=e?e.name:(eid?"0x"+(eid>>>0).toString(16):"Empty");
-      const sub=document.createElement("div");sub.className="chain-node-sub";sub.textContent=e&&Number.isFinite(e.cost)?`${Math.round(e.cost)} DSP`:`Slot ${s+1}`;
-      node.append(box,lbl,sub);
-      wire.appendChild(node);
+      requestAnimationFrame(drawWiresNow);
+      return;
     }
 
-    const outEl=document.createElement("div");outEl.className="chain-io";outEl.textContent="OUT";
-    wire.appendChild(outEl);
-    lcdChain.append(head,wire);
+    // Helix Path Split view: IN -> [Pre] -> <ROUTE> -> (Bus A / Bus B) -> <MIX> -> [Post] -> OUT
+    const hWrap=document.createElement("div");hWrap.className="helix-wrap";
+    const makeDiamond=(lbl,sub,key)=>{
+      const w=document.createElement("div");w.className="helix-diamond-wrap";
+      const d=document.createElement("div");d.className="helix-diamond"+(selectedMstNode===key?" sel":"");
+      d.title=`Click to inspect ${lbl} settings`;
+      d.innerHTML=`<span class="helix-diamond-in">${lbl}<small>${sub}</small></span>`;
+      d.onclick=()=>{selectedMstNode=selectedMstNode===key?null:key;syncInspectorCards();renderLcdChain();renderRouteInspector();};
+      w.appendChild(d);
+      return {wrap:w,diamond:d};
+    };
+    const pickEmptyIntoZone=z=>{
+      const emptyIdx=patch.fx.findIndex((f,i)=>i<nSlots&&!f[1]);
+      if(emptyIdx>=0){
+        selectedMstNode=null;selectedSlot=emptyIdx;
+        moveSlotToZone(emptyIdx,z);syncInspectorCards();renderLcdChain();
+        const card=slotsEl.querySelectorAll(".slot")[emptyIdx];
+        const sel=card&&(card.querySelector(".sel-row>select")||card.querySelector("select"));
+        if(sel&&typeof openFxPicker==="function")openFxPicker(emptyIdx,sel);
+      }
+    };
+    const bindZoneDrop=(el,z)=>{
+      el.ondragover=ev=>{ev.preventDefault();el.classList.add("drag-over");};
+      el.ondragleave=()=>el.classList.remove("drag-over");
+      el.ondrop=ev=>{
+        ev.preventDefault();el.classList.remove("drag-over");
+        const t=ev.dataTransfer.getData("text/plain")||"";
+        if(t.startsWith("S")){moveSlotToZone(+t.slice(1),z);}
+        else if(t.startsWith("FX:")){
+          const id=+t.slice(3);
+          const emptyIdx=patch.fx.findIndex((f,i)=>i<nSlots&&!f[1]);
+          const target=emptyIdx>=0?emptyIdx:selectedSlot;
+          if(typeof BYID!=="undefined"&&BYID[id]&&typeof setSlotEffect==="function"){
+            selectedMstNode=null;selectedSlot=target;
+            setSlotEffect(target,BYID[id]);
+            moveSlotToZone(target,z);
+          }
+        }
+      };
+    };
+    const zoneSlots=z=>Array.from({length:nSlots},(_,i)=>i).filter(i=>patch.fx[i][1]&&(zones[i]&3)===z);
+    const hasFreeSlot=patch.fx.some((f,i)=>i<nSlots&&!f[1]);
+    const makePlus=z=>{
+      const b=document.createElement("button");b.type="button";b.className="helix-drop-plus";b.textContent="+";
+      b.title=`Add or drop an effect into ${["Pre","Bus A","Bus B","Post"][z]}`;
+      b.onclick=()=>pickEmptyIntoZone(z);
+      return b;
+    };
+
+    const preEl=document.createElement("div");preEl.className="helix-zone";
+    preEl.innerHTML='<span class="helix-zone-lbl">PRE</span>';
+    const preList=zoneSlots(0);
+    if(preList.length)preList.forEach(s=>preEl.appendChild(makeChainNode(s,nSlots,true)));
+    else if(hasFreeSlot)preEl.appendChild(makePlus(0));
+    bindZoneDrop(preEl,0);
+
+    const buses=document.createElement("div");buses.className="helix-buses";
+    const makeBus=(z,name,color,muteKey,soloIdx)=>{
+      const bus=document.createElement("div");bus.className="helix-bus"+(mv[muteKey]?" muted":"");
+      bus.style.setProperty("--bus-c",color);
+      const bh=document.createElement("div");bh.className="helix-bus-head";
+      const ms=document.createElement("span");ms.className="helix-bus-ms";
+      if(hasFreeSlot){
+        const ab=document.createElement("button");ab.type="button";ab.textContent="+";ab.title=`Add effect to ${name}`;
+        ab.onclick=e=>{e.stopPropagation();pickEmptyIntoZone(z);};
+        ms.appendChild(ab);
+      }
+      const mb=document.createElement("button");mb.type="button";mb.textContent="M";mb.title=`Mute ${name}`;if(mv[muteKey])mb.classList.add("on");
+      mb.onclick=e=>{e.stopPropagation();setRoutingParam(muteKey,mv[muteKey]?0:1,false);};
+      const sb=document.createElement("button");sb.type="button";sb.textContent="S";sb.title=`Solo ${name}`;if(mv.solo===soloIdx)sb.classList.add("on");
+      sb.onclick=e=>{e.stopPropagation();setRoutingParam("solo",mv.solo===soloIdx?0:soloIdx,false);};
+      ms.append(mb,sb);
+      bh.append(Object.assign(document.createElement("span"),{textContent:name}),ms);
+      bus.appendChild(bh);
+      const list=zoneSlots(z);
+      if(list.length)list.forEach(s=>bus.appendChild(makeChainNode(s,nSlots,true)));
+      else if(hasFreeSlot)bus.appendChild(makePlus(z));
+      bindZoneDrop(bus,z);
+      return bus;
+    };
+    const busAEl=makeBus(1,"BUS A","var(--cat-reverb)","muteA",1);
+    const busBEl=makeBus(2,"BUS B","var(--cat-delay)","muteB",2);
+    buses.append(busAEl,busBEl);
+
+    const postEl=document.createElement("div");postEl.className="helix-zone";
+    postEl.innerHTML='<span class="helix-zone-lbl">POST</span>';
+    const postList=zoneSlots(3);
+    if(postList.length)postList.forEach(s=>postEl.appendChild(makeChainNode(s,nSlots,true)));
+    else if(hasFreeSlot)postEl.appendChild(makePlus(3));
+    bindZoneDrop(postEl,3);
+
+    const sendTxt=typeof mstPan==="function"?mstPan(mv.send):"AB";
+    const xfTxt=typeof mstPan==="function"?mstPan(mv.xf):"AB";
+    const inEl=makeIo("IN","in"), outEl=makeIo("OUT","out");
+    const routeObj=makeDiamond("ROUTE",sendTxt,"route"), mixObj=makeDiamond("MIX",xfTxt,"mix");
+    hWrap.append(inEl,preEl,routeObj.wrap,buses,mixObj.wrap,postEl,outEl);
+    body.appendChild(hWrap);
+    lcdChain.appendChild(scrollWrap);
+
+    drawWiresNow=()=>{
+      const br=body.getBoundingClientRect();
+      if(!br.width)return;
+      const ir=inEl.getBoundingClientRect(), or=outEl.getBoundingClientRect();
+      const rr=routeObj.diamond.getBoundingClientRect(), mr=mixObj.diamond.getBoundingClientRect();
+      const mainY=(ir.top+ir.bottom)/2-br.top;
+      const busCenterY=bus=>{
+        const target=bus.querySelector(".chain-box, .helix-drop-plus");
+        if(target){const r=target.getBoundingClientRect();return (r.top+r.bottom)/2-br.top;}
+        const r=bus.getBoundingClientRect(), cs=getComputedStyle(bus);
+        const pt=parseFloat(cs.paddingTop)||30, pb=parseFloat(cs.paddingBottom)||36;
+        return r.top-br.top+pt+(r.height-pt-pb)/2;
+      };
+      const ay=busCenterY(busAEl), by=busCenterY(busBEl);
+      const ar=busAEl.getBoundingClientRect(), br2=busBEl.getBoundingClientRect();
+      const bx1=ar.left-br.left, bx2=ar.right-br.left;
+      const rx1=rr.left-br.left+2, rx2=rr.right-br.left-2;
+      const mx1=mr.left-br.left+2, mx2=mr.right-br.left-2;
+      const ix2=ir.right-br.left, ox1=or.left-br.left;
+      const dL=Math.max(14,(bx1-rx2)*0.5), dR=Math.max(14,(mx1-bx2)*0.5);
+      const muteA=!!mv.muteA||(mv.solo===2), muteB=!!mv.muteB||(mv.solo===1);
+      const pathA=`M ${rx2.toFixed(1)} ${mainY.toFixed(1)} C ${(rx2+dL).toFixed(1)} ${mainY.toFixed(1)}, ${(bx1-dL).toFixed(1)} ${ay.toFixed(1)}, ${bx1.toFixed(1)} ${ay.toFixed(1)} L ${bx2.toFixed(1)} ${ay.toFixed(1)} C ${(bx2+dR).toFixed(1)} ${ay.toFixed(1)}, ${(mx1-dR).toFixed(1)} ${mainY.toFixed(1)}, ${mx1.toFixed(1)} ${mainY.toFixed(1)}`;
+      const pathB=`M ${rx2.toFixed(1)} ${mainY.toFixed(1)} C ${(rx2+dL).toFixed(1)} ${mainY.toFixed(1)}, ${(bx1-dL).toFixed(1)} ${by.toFixed(1)}, ${bx1.toFixed(1)} ${by.toFixed(1)} L ${bx2.toFixed(1)} ${by.toFixed(1)} C ${(bx2+dR).toFixed(1)} ${by.toFixed(1)}, ${(mx1-dR).toFixed(1)} ${mainY.toFixed(1)}, ${mx1.toFixed(1)} ${mainY.toFixed(1)}`;
+      svg.innerHTML=
+        `<line x1="${ix2.toFixed(1)}" y1="${mainY.toFixed(1)}" x2="${rx1.toFixed(1)}" y2="${mainY.toFixed(1)}" stroke="var(--line-hover)" stroke-width="2.2" stroke-linecap="round"/>`+
+        `<path d="${pathA}" fill="none" stroke="var(--cat-reverb)" stroke-width="${muteA?1.8:2.4}" stroke-opacity="${muteA?0.3:0.85}" ${muteA?'stroke-dasharray="5 5"':""} stroke-linecap="round"/>`+
+        `<path d="${pathB}" fill="none" stroke="var(--cat-delay)" stroke-width="${muteB?1.8:2.4}" stroke-opacity="${muteB?0.3:0.85}" ${muteB?'stroke-dasharray="5 5"':""} stroke-linecap="round"/>`+
+        `<line x1="${mx2.toFixed(1)}" y1="${mainY.toFixed(1)}" x2="${ox1.toFixed(1)}" y2="${mainY.toFixed(1)}" stroke="var(--line-hover)" stroke-width="2.2" stroke-linecap="round"/>`;
+    };
+    requestAnimationFrame(drawWiresNow);
   }
 
   // Left Sidebar: Cortex-Style Category Tiles -> Drill-down Effects List
@@ -735,7 +1142,8 @@ function arrange(){
   themeSel.onchange=()=>{try{localStorage.setItem(PEDAL_THEME_KEY,themeSel.value);}catch(_){}applyPedalTheme(true);};
   applyPedalTheme(false);
 
-  window.addEventListener("pe:render",()=>{syncInspectorCards();renderLcdChain();renderFxBrowser();});
+  window.addEventListener("pe:render",()=>{syncInspectorCards();renderLcdChain();renderRouteInspector();renderFxBrowser();});
+  window.addEventListener("pe:mst",()=>{renderLcdChain();renderRouteInspector();});
 
   // Auto-load demo patch when opened offline without a #patch= link, so the Signal Chain is immediately alive
   if((typeof patch==="undefined"||!patch)&&!(location.hash&&location.hash.includes("patch="))&&typeof window.loadDemoPatch==="function"){
