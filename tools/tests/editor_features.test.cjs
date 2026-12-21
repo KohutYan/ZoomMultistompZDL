@@ -129,3 +129,12 @@ test("PWA manifest.json and sw.js are valid and reference existing files", () =>
   const sw = fs.readFileSync(path.join(TOOLS, "sw.js"), "utf8");
   assert.ok(sw.includes("editor.html") && sw.includes("patch_editor.html"));
 });
+
+test("editor.html defines all pedal color themes and Auto pedal mapping", () => {
+  const html = fs.readFileSync(path.join(TOOLS, "editor.html"), "utf8");
+  for (const t of ["ms70cdr", "ms50g", "ms60b"]) {
+    assert.ok(html.includes(`data-pedal-theme="${t}"`), `missing CSS theme ${t}`);
+  }
+  assert.ok(html.includes("pedalThemeSel") && html.includes("pe-pedal-theme-v1"));
+  assert.ok(html.includes("0x61") && html.includes("0x58") && html.includes("0x5f"));
+});
