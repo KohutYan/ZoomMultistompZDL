@@ -4,7 +4,7 @@
    "is this there" in plain terms. Nothing is cached: every read is the engine's value at that moment. */
 (function (root) {
   "use strict";
-  /* global likelyProg, midiIn, send, reread, bufferDiffersFromStored, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStock, fsLoadIndex, fsInstallMany, fsInstall, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
+  /* global likelyProg, midiIn, send, reread, bufferDiffersFromStored, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStock, fsLoadIndex, fsInstallMany, fsInstall, loadStoredPatch, libSwap, libRename, libDelete, llFolder, llSave, llWriteToSlot, llSaveFromPedal, llLoadToEditor, renderLocalLib, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
   const read = get => {
     try {
       return get();
@@ -164,6 +164,36 @@
     },
     get slotSwap() {
       return read(() => slotSwap);
+    },
+    get loadStoredPatch() {
+      return read(() => loadStoredPatch);
+    },
+    get libSwap() {
+      return read(() => libSwap);
+    },
+    get libRename() {
+      return read(() => libRename);
+    },
+    get libDelete() {
+      return read(() => libDelete);
+    },
+    get llFolder() {
+      return read(() => llFolder);
+    },
+    get llSave() {
+      return read(() => llSave);
+    },
+    get llWriteToSlot() {
+      return read(() => llWriteToSlot);
+    },
+    get llSaveFromPedal() {
+      return read(() => llSaveFromPedal);
+    },
+    get llLoadToEditor() {
+      return read(() => llLoadToEditor);
+    },
+    get renderLocalLib() {
+      return read(() => renderLocalLib);
     },
     // What the engine puts on window for the shell
     get loadDemoPatch() {

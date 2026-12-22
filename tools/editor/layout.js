@@ -122,7 +122,22 @@
       if (window.innerWidth <= 960) shell.classList.toggle("side-open-mobile");
       else shell.classList.toggle("side-collapsed");
     };
-    $("toggleSideBtn").onclick = toggleSide;
+    // The pedal icon is the editor's mark on every tab. It is also a button in one case only: on Grid,
+    // on a screen too narrow to show the side panel, where it opens that panel as a drawer.
+    let sideTab = "grid";
+    const sideBtn = $("toggleSideBtn");
+    const syncSideBtn = () => {
+      const live = sideTab === "grid" && window.innerWidth <= 960;
+      sideBtn.classList.toggle("mark-only", !live);
+      sideBtn.tabIndex = live ? 0 : -1;
+      sideBtn.setAttribute("aria-hidden", String(!live));
+      sideBtn.title = live ? "Show the effects" : "";
+    };
+    sideBtn.onclick = () => {
+      if (!sideBtn.classList.contains("mark-only")) toggleSide();
+    };
+    window.addEventListener("resize", syncSideBtn);
+    syncSideBtn();
     // The drawer's dimmed backdrop is drawn by the shell itself, so a click that lands on the shell closes it
     shell.addEventListener("click", e => {
       if (e.target === shell) shell.classList.remove("side-open-mobile");
@@ -201,12 +216,21 @@
     const viewBtn = document.createElement("button");
     viewBtn.id = "toggleViewBtn";
     viewBtn.type = "button";
-    stripActs.appendChild(viewBtn);
     const diffBtn = document.createElement("button");
     diffBtn.id = "diffBtn";
     diffBtn.type = "button";
+    // The row holds what is done with the patch: compare it with what is stored, apply it to the edit
+    // buffer, save it to memory. The other two buttons live by what they act on: "All slots off" in the
+    // chain's head (chain.js puts it there on every redraw), the view switch in the selected slot's
+    // header (inspector.js). Until the chain is first drawn, "All slots off" waits here, unseen.
+    const allOff = $("allSlotsOff");
     stripActs.appendChild(diffBtn);
-    for (const id of ["allSlotsOff", "store", "storebtn"]) if ($(id)) stripActs.appendChild($(id));
+    for (const id of ["store", "storebtn"]) if ($(id)) stripActs.appendChild($(id));
+    if (allOff) {
+      allOff.classList.add("chain-alloff");
+      stripActs.appendChild(allOff);
+    }
+    viewBtn.classList.add("blk-btn");
     // The row's buttons are icons; each keeps its name for screen readers and says it first in its tooltip
     const ICONS = {
       grid: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/>',
@@ -227,8 +251,8 @@
     };
     const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
     setIcon(diffBtn, "compare", "Compare", "this patch with the stored one, another patch or a file");
+    if (allOff) setIcon(allOff, "power", "All slots off", lower(allOff.title));
     for (const [id, icon, name] of [
-      ["allSlotsOff", "power", "All slots off"],
       ["store", "apply", "Apply changes"],
       ["storebtn", "save", "Save to pedal"]
     ]) {
@@ -288,8 +312,8 @@
       grid: viewGrid,
       patches: mountDrawerToTab(
         "viewPatches",
-        "Patch Library",
-        "Manage local patches, import/export .syx, and share links",
+        "Patches",
+        "The pedal's patches, your library in this browser, and files to share",
         "libraryDrawer"
       ),
       effects: mountDrawerToTab(
@@ -313,7 +337,8 @@
         b.setAttribute("aria-selected", String(k === key));
       }
       shell.classList.toggle("full-page", key !== "grid");
-      $("toggleSideBtn").style.visibility = key === "grid" ? "visible" : "hidden";
+      sideTab = key;
+      syncSideBtn();
       m.scrollTop = 0;
     };
     for (const [k, b] of Object.entries(navTabs)) b.onclick = () => setTab(k);
@@ -389,6 +414,17 @@
       syncNotice();
     }
 
-    Object.assign(S, { lcdChain, routeInsp, setTab, shell, syncThemePick, themeSel, viewBtn, setViewIcon, bpmInput });
+    Object.assign(S, {
+      lcdChain,
+      routeInsp,
+      setTab,
+      shell,
+      syncThemePick,
+      themeSel,
+      viewBtn,
+      setViewIcon,
+      allOffBtn: allOff,
+      bpmInput
+    });
   };
 })(globalThis);

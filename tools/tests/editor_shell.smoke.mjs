@@ -176,12 +176,20 @@ export default async function smoke() {
       await wait(40);
       check("tab " + name, tab() === name, tab());
     }
-    const side = q("#mwShell").className;
-    q("#toggleSideBtn").click();
-    await wait(40);
-    check("the sidebar button toggles the sidebar", q("#mwShell").className !== side);
-    q("#toggleSideBtn").click();
-    await wait(40);
+    // The pedal icon: the editor's mark everywhere, a button only on a narrow Grid
+    {
+      const side = q("#mwShell").className,
+        btn = q("#toggleSideBtn");
+      const narrow = innerWidth <= 960;
+      q("#navGrid").click();
+      await wait(40);
+      check("the pedal icon is shown on Grid", getComputedStyle(btn).display !== "none");
+      check("on a wide Grid it is a mark, not a button", narrow || btn.classList.contains("mark-only"));
+      btn.click();
+      await wait(40);
+      check("and a click on the mark changes nothing", narrow || q("#mwShell").className === side);
+      if (narrow) btn.click();
+    }
 
     // Drop Anything
     const edited = JSON.parse(JSON.stringify(patch));
@@ -237,6 +245,28 @@ export default async function smoke() {
     clock.click();
     await wait(60);
     check("and says what it needs", /MIDISTOMP/.test(note()) && !clock.classList.contains("on"), note());
+
+    // The Patches page: the pedal on the left, the library on the right
+    {
+      check("the Patches page has its two columns", !!q("#ppPedal") && !!q("#ppLib"));
+      check(
+        "the engine's own lists are not shown on it",
+        ["#pedalPane", "#browserPane"].every(s => !q(s) || getComputedStyle(q(s)).display === "none")
+      );
+      check(
+        "offline it says to connect",
+        /Connect a pedal/.test(q("#ppPedalList").textContent),
+        q("#ppPedalList").textContent
+      );
+      check(
+        "the library always has a folder, and a way to add one",
+        qa(".pp-frow").length >= 1 && /New folder/.test(q("#ppLibMenuItems").textContent)
+      );
+      check(
+        "every row action has a name",
+        qa(".pp-act").every(b => b.getAttribute("aria-label") && b.title)
+      );
+    }
 
     // The effect library on the Effects page
     {

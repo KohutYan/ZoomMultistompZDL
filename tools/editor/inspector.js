@@ -197,6 +197,11 @@
           syncScrollFade(kn.querySelector(":scope>.knob-scroll"));
         }
       });
+      // The view switch sits in the selected slot's header, in either view (not among the block tools:
+      // those are hidden in the six-column grid, and this is the way back from it)
+      const selHead = cards[S.selectedSlot] && cards[S.selectedSlot].querySelector("h3");
+      if (selHead && S.viewBtn.parentElement !== selHead)
+        selHead.insertBefore(S.viewBtn, selHead.querySelector(".slot-state"));
     }
 
     function renderRouteInspector() {
