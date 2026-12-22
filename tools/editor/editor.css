@@ -6574,3 +6574,68 @@ html:not(.phone) .mw-nav svg {
 .phone .helix-bus-head > span:first-child {
   white-space: nowrap;
 }
+/* The phone's top bar is one flat row: the connection's light, the patch's name as the title, then plain
+   icons of one size. No boxes: the desktop's raised plate and black key looked pasted in here. */
+.phone .mw-top .preset-bar-top {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.phone .mw-top .preset-bar-top button {
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  box-shadow: none;
+}
+.phone .mw-top .preset-pick {
+  order: -1;
+  flex: 1;
+  padding: 0 var(--sp-1);
+  text-align: left;
+}
+.phone .mw-top .preset-pick #currentPatch {
+  font-size: var(--fs-name);
+  font-weight: 600;
+}
+.phone .mw-top .preset-bar-top button:not(.preset-pick) {
+  position: relative;
+  width: 32px;
+  font-size: 0;
+}
+.phone .mw-top .preset-bar-top button:not(.preset-pick)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border: solid var(--text);
+  border-width: 2px 0 0 2px;
+  transform: translate(-30%, -50%) rotate(-45deg);
+}
+.phone .mw-top .preset-bar-top button:last-child::before {
+  transform: translate(-70%, -50%) rotate(135deg);
+}
+.phone .mw-top .mw-top-right svg {
+  stroke-width: 2;
+}
+.phone .mw-top #mobileMore svg {
+  stroke-width: 3;
+}
+.phone .mw-online #connect {
+  width: 24px;
+  height: 44px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.phone .mw-online #connect::before {
+  width: 10px;
+  height: 10px;
+}
+/* The red light on the red pedal's bar */
+:root[data-pedal-theme="ms60b"].phone .mw-online #connect::before {
+  box-shadow: 0 0 0 2px var(--text);
+}
