@@ -4226,6 +4226,41 @@ input[type="file"]::file-selector-button:hover {
   line-height: 1.45;
   color: var(--faint);
 }
+/* Templates, while the control has no target */
+.pf-templates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.pf-template {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  height: auto;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  background: none;
+  box-shadow: none;
+  font-size: var(--fs-small);
+  text-align: left;
+  white-space: normal;
+}
+.pf-template svg {
+  width: 100%;
+  height: 28px;
+  margin-bottom: 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.pf-template path {
+  vector-effect: non-scaling-stroke;
+}
+.pf-template span {
+  color: var(--text-secondary);
+}
 .pf-move {
   display: grid;
   grid-template-columns: 150px 76px minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -4279,6 +4314,9 @@ input[type="file"]::file-selector-button:hover {
   }
   .pf-keys .pf-tile:nth-child(n + 4) {
     grid-column: span 3;
+  }
+  .pf-templates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .pf-detail-head {
     grid-template-columns: minmax(0, 1fr);

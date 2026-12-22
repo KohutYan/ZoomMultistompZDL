@@ -68,6 +68,21 @@ A move is one 32-bit word, little-endian: bits 0 to 15 the value in the target's
 (when it lands: now, 1/2/4/8 beats, 1 to 32 bars; 31 = the move is unused), 21 to 24 LAG (how long it takes
 to get there), 25 EVEN.
 
+## Templates
+
+A control with no target offers four ready-made assignments (`performTemplates` in `core.js`). They only
+fill in the form; the pedal is not touched until Write.
+
+| Template | Target | Moves |
+|---|---|---|
+| Swell | a mix, echo or level knob with room to rise | press: to 100 over a bar; two bars after the press, back over a bar |
+| Momentary | on/off of an effect | hold: on, release: off. On the footswitch no moves: the firmware does this itself |
+| Bar on / off | on/off of an effect | press: on at the next bar, off two bars later |
+| Bus crossfade | MIX XFade; Parallel or Split only | press: to bus B over a bar, hold: back to A |
+
+The effect is the first one that is off, else the last in the chain. A press sets a fixed value and cannot
+toggle. Swell never raises feedback or gain.
+
 ## Whose entry it is
 
 An entry has no key of its own. Entry `n` belongs to the patch whose key is in MIXER entry `n`: an FNV-1a
@@ -114,4 +129,5 @@ The editor never writes a MIXER entry (command 03) and never touches record 50 a
 
 **Not yet done on a real pedal:**
 
+- The templates: their moves follow the user guide and have not been played.
 - An entry made on the pedal itself: none at hand had a PERFORM in use.

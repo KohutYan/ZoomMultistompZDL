@@ -412,6 +412,22 @@ export default async function smoke() {
         "knob 1 is selected, with no target and so no moves",
         q(".pf-tile.sel") === qa(".pf-tile")[0] && qa(".pf-detail .pf-move").length === 0
       );
+      check("without a target it offers four templates", qa(".pf-template").length === 4);
+      const swell = q('.pf-template[data-template="swell"]');
+      if (!swell.disabled) swell.click();
+      await wait(80);
+      check(
+        "one click fills in the target and both moves",
+        !qa(".pf-template").length && /press \d+ › \d+/.test(qa(".pf-tile")[0].textContent),
+        qa(".pf-tile")[0].textContent
+      );
+      const clearTarget = q(".pf-detail .pf-target");
+      clearTarget.value = "255";
+      clearTarget.onchange();
+      await wait(80);
+      check("taking the target away brings the templates back", qa(".pf-template").length === 4);
+      q("#performClear").click();
+      await wait(80);
       const knob1 = q(".pf-detail .pf-target");
       knob1.value = String(14 + 10 * 0 + 1);
       knob1.onchange();

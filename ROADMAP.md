@@ -61,7 +61,7 @@ Also landed with Phase 1:
 
 ## Backlog / Later
 - [x] **Patches page rebuilt** (2026-12-22, not on the original plan): the tab now shows the pedal's fifty patches on the left and the browser library on the right, with dragging between them. Each row shows the patch's effects as dots in their categories' colours and its DSP share; actions have names and tooltips instead of symbols. Every action is the engine's own. Checked against a stand-in bank in the browser; not on a pedal
-- [ ] **[S · 2–3h]** Perform Mode 1-Click Templates (*Auto-Swell*, *Momentary Glitch*, *Bar-Synced On/Off*, *Bus Crossfade*)
+- [x] **[S · 2–3h]** Perform Mode 1-Click Templates: a control with no target offers *Swell*, *Momentary*, *Bar on / off* and *Bus crossfade*, chosen for the patch's own effects. Not yet played on a pedal
 - [ ] **[M · 3–4h]** Shareable Patch Card (PNG export with LCD chain, knob values, and `#patch=` QR code)
 - [ ] **[S · 2–3h]** Integrated 1-bit Cover Art Painter (wire `cover_editor.html` into NAM/Cab/Custom ZDL)
 - [x] **[M · 4–5h]** Storage Manager (700-block flash bar + "Unused effects across 50 patches" cleanup): the Effects page has two views, Library and On the pedal. The second shows blocks and files used and every effect with its size and the patches that hold it; Unused, Custom and Zoom filters; several removed at once (the effect list is written once). Update and Remove for this project's effects are on the library's cards. Other makers' effects are listed but not removable here, as before. Checked against a stand-in file list; not run on a pedal
