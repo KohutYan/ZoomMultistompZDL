@@ -2,6 +2,7 @@
 const CACHE = "ms-editor-v1";
 const CORE = [
   "./editor.html",
+  "./editor/core.js",
   "./patch_editor.html",
   "./manifest.json",
   "./icon.svg",

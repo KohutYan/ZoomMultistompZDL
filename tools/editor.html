@@ -871,6 +871,8 @@
 
 <script>
 "use strict";
+// The shell's own scripts, loaded in this order before the engine
+const SHELL_MODULES=["editor/core.js"];
 (async function boot(){
   const fail=msg=>{document.getElementById("mwLoading").textContent=msg;};
   let html;
@@ -878,15 +880,15 @@
   catch(e){ fail("Could not load patch_editor.html ("+e.message+"). Serve the repo over http://localhost and open /tools/editor.html."); return; }
   const doc=new DOMParser().parseFromString(html,"text/html");
   const loadStamp=Date.now().toString(36);
+  const loadScript=src=>new Promise((res,rej)=>{const el=document.createElement("script");el.src=src+(src.includes("?")?"&":"?")+"v="+loadStamp;el.onload=res;el.onerror=()=>rej(new Error(src));document.head.appendChild(el);});
+  try{ for(const src of SHELL_MODULES)await loadScript(src); }
+  catch(e){ fail("Could not load "+e.message+". Serve the repo over http://localhost and open /tools/editor.html."); return; }
   const scripts=[...doc.body.querySelectorAll("script")];
   const main=scripts.filter(s=>!s.src).pop();
   for(const s of scripts)s.remove();
   const pe=document.getElementById("pe");
   pe.append(...[...doc.body.childNodes].map(n=>document.importNode(n,true)));
-  for(const s of scripts.filter(s=>s.getAttribute("src"))){
-    const src=s.getAttribute("src"), fresh=src+(src.includes("?")?"&":"?")+"v="+loadStamp;
-    await new Promise((res,rej)=>{const el=document.createElement("script");el.src=fresh;el.onload=res;el.onerror=()=>rej(new Error(el.src));document.head.appendChild(el);});
-  }
+  for(const s of scripts.filter(s=>s.getAttribute("src")))await loadScript(s.getAttribute("src"));
   window.MW_SHELL=true;
   const el=document.createElement("script");el.textContent=main.textContent;document.body.appendChild(el);
   arrange();
@@ -1068,12 +1070,7 @@ function arrange(){
   // Drop Anything: a file dropped anywhere on the window goes to the import that already handles its kind.
   // Patches load right away (as Import .syx does). Effects, captures and cabinets are only chosen and their
   // page opened: writing to the pedal stays behind that page's own Install button.
-  const DROP_KINDS=[
-    {key:"patch",re:/\.(syx|70cdr|50g|60b)$/i,input:"impsyx",tab:"grid",label:"patch"},
-    {key:"zdl",re:/\.zdl$/i,input:"fxFile",tab:"effects",label:".ZDL effect"},
-    {key:"nam",re:/\.nam$/i,input:"fxNamFile",tab:"nam",label:"NAM capture"},
-    {key:"cab",re:/\.wav$/i,input:"fxCabFile",tab:"nam",label:"cabinet"}
-  ];
+  const {DROP_KINDS,classifyFiles,patchesFromBytes,clonePatch,validBlock,sameBlock,uniqueNameIndex,diffPatches,diffSummary,resolvePedalTheme:themeFor}=EditorCore;
   const dropVeil=document.createElement("div");dropVeil.className="drop-veil";dropVeil.hidden=true;
   dropVeil.innerHTML='<div class="drop-card"><b>Drop to import</b>'+
     '<span>Patch <i>.syx .70cdr .50g .60b</i></span><span>Effect <i>.zdl</i></span>'+
@@ -1083,10 +1080,11 @@ function arrange(){
   const giveFiles=(inp,files)=>{const dt=new DataTransfer();for(const f of files)dt.items.add(f);inp.files=dt.files;};
   const reveal=el=>{for(let n=el;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;try{el.scrollIntoView({block:"center"});}catch(_){}};
   async function importDropped(files){
-    const groups=new Map(), unknown=[];
-    for(const f of files){const k=DROP_KINDS.find(x=>x.re.test(f.name));if(k)(groups.get(k)||groups.set(k,[]).get(k)).push(f);else unknown.push(f.name);}
+    const sorted=classifyFiles(files.map(f=>f.name));
+    const unknown=sorted.unknown.map(i=>files[i].name);
     const notes=[];let tab=null,show=null;
-    for(const [k,list] of groups){
+    for(const g of sorted.groups){
+      const k=g.kind, list=g.indexes.map(i=>files[i]);
       const inp=$(k.input);if(!inp)continue;
       try{
         if(k.key==="patch"){
@@ -1118,21 +1116,7 @@ function arrange(){
   // one stored on the pedal under its number, the pedal's bank, the browser's library and files added here
   // (one patch, or a bank backup with many). Nothing here writes anywhere: it only reads and draws.
   const diffDlg=$("diffDialog"), diffFiles=[];
-  const clonePatch=p=>p?{name:p.name||"",tempo:p.tempo,fx:p.fx.map(f=>Array.from(f))}:null;
   const decodeRaw=raw=>{try{return raw&&raw.length===146&&typeof decodePatch==="function"?clonePatch(decodePatch(Array.from(raw))):null;}catch(_){return null;}};
-  function patchesFromBytes(u8){
-    const hexText=u8.length!==146&&u8.length<400000&&u8.every(c=>c===0x20||c===0x09||c===0x0a||c===0x0d||c===0x2c||(c>=0x30&&c<=0x39)||(c>=0x41&&c<=0x46)||(c>=0x61&&c<=0x66));
-    let b=u8;
-    if(hexText){const h=new TextDecoder().decode(u8).replace(/[^0-9a-fA-F]/g,"");b=new Uint8Array(h.length>>1);for(let i=0;i<b.length;i++)b[i]=parseInt(h.substr(i*2,2),16);}
-    const out=[];
-    for(let i=0;i<b.length;){
-      if(b[i]!==0xF0){i++;continue;}
-      let j=i+1;while(j<b.length&&b[j]!==0xF7)j++;
-      if(j-i+1===146&&b[i+1]===0x52&&b[i+4]===0x28)out.push(Array.from(b.slice(i,j+1)));
-      i=j+1;
-    }
-    return out;
-  }
   function diffSources(){
     const groups=[];
     const cur=typeof patch!=="undefined"&&patch&&!patch.g1?patch:null;
@@ -1159,35 +1143,6 @@ function arrange(){
     }
     return groups;
   }
-  const valText=(pd,v)=>{
-    if(pd&&pd.choices&&pd.choices.length>1){const c=pd.choices.find(c=>v>=c.from&&v<=c.to);if(c)return c.label;}
-    return pd&&typeof formatKnobVal==="function"?formatKnobVal(v,pd.disp|0,pd.fmt||null,pd.minMs||10):String(v);
-  };
-  const fxName=id=>!id?"Empty":(typeof BYID!=="undefined"&&BYID[id]?BYID[id].name:"0x"+(id>>>0).toString(16));
-  function diffCompute(a,b){
-    const rows=[],meta=[];let slots=0,knobs=0;
-    if((a.name||"").trim()!==(b.name||"").trim())meta.push(["Name",a.name||"",b.name||""]);
-    if(Number.isFinite(a.tempo)&&Number.isFinite(b.tempo)&&a.tempo!==b.tempo)meta.push(["Tempo",a.tempo+" BPM",b.tempo+" BPM"]);
-    for(let s=0;s<6;s++){
-      const fa=a.fx[s]||[],fb=b.fx[s]||[],ea=fa[1]>>>0,eb=fb[1]>>>0;
-      const row={s,a:fxName(ea),b:fxName(eb),kind:"same",changes:[]};
-      if(!ea&&!eb)row.kind="empty";
-      else if(ea!==eb)row.kind=!ea?"added":!eb?"removed":"replaced";
-      else{
-        if(!!fa[0]!==!!fb[0])row.changes.push({name:"On / Off",a:fa[0]?"On":"Off",b:fb[0]?"On":"Off"});
-        const e=typeof BYID!=="undefined"?BYID[ea]:null;
-        const params=e?e.params:Array.from({length:9},(_,i)=>({name:"p"+(i+1),max:2047}));
-        params.forEach((pd,k)=>{
-          const va=fa[k+2]|0,vb=fb[k+2]|0;if(va===vb)return;
-          row.changes.push({name:pd.name,a:valText(pd,va),b:valText(pd,vb),pa:va/(pd.max||100),pb:vb/(pd.max||100)});knobs++;
-        });
-        if(row.changes.length)row.kind="changed";
-      }
-      if(row.kind!=="same"&&row.kind!=="empty")slots++;
-      rows.push(row);
-    }
-    return {rows,meta,slots,knobs};
-  }
   const DIFF_TAG={same:"Same",empty:"Empty",changed:"Changed",added:"Added",removed:"Removed",replaced:"Replaced"};
   function diffRender(){
     const groups=diffSources(), all=groups.flatMap(g=>g[1]);
@@ -1208,21 +1163,19 @@ function arrange(){
     if(all.length<2){sum.textContent="Only one patch to look at so far. Add a file or drop one here, or connect the pedal to compare with what it stores.";return;}
     if(!pa||!pb){sum.textContent="One of these could not be read as a patch.";return;}
     if(sa.key===sb.key){sum.textContent="Both sides are the same patch. Pick another one on either side.";return;}
-    const d=diffCompute(pa,pb);
-    sum.textContent=!d.slots&&!d.meta.length?"Identical: same effects, same settings."
-      :[d.slots?`${d.slots} slot${d.slots>1?"s differ":" differs"}`:"",d.knobs?`${d.knobs} knob${d.knobs>1?"s":""}`:"",d.meta.map(m=>m[0].toLowerCase()).join(" and ")].filter(Boolean).join(" · ");
+    const d=diffPatches(pa,pb,{effectOf:id=>typeof BYID!=="undefined"&&BYID[id]||null,formatKnobVal:typeof formatKnobVal==="function"?formatKnobVal:null});
+    sum.textContent=diffSummary(d);
     const line=(cls,cells)=>{const r=document.createElement("div");r.className=cls;for(const c of cells){const x=document.createElement("span");if(c&&c.cls)x.className=c.cls;x.textContent=c&&c.cls?c.t:c;r.appendChild(x);}return r;};
-    for(const m of d.meta)body.appendChild(line("diff-row meta changed",[{cls:"diff-no",t:m[0]},{cls:"diff-a",t:m[1]},{cls:"diff-arrow",t:"→"},{cls:"diff-b",t:m[2]},{cls:"diff-tag",t:"Changed"}]));
+    for(const m of d.meta)body.appendChild(line("diff-row meta changed",[{cls:"diff-no",t:m.name},{cls:"diff-a",t:m.a},{cls:"diff-arrow",t:"→"},{cls:"diff-b",t:m.b},{cls:"diff-tag",t:"Changed"}]));
     for(const r of d.rows){
       const blk=document.createElement("div");blk.className="diff-slot "+r.kind;
-      blk.appendChild(line("diff-row "+r.kind,[{cls:"diff-no",t:"Slot "+(r.s+1)},{cls:"diff-a",t:r.a},{cls:"diff-arrow",t:r.kind==="same"||r.kind==="empty"?"=":"→"},{cls:"diff-b",t:r.b},{cls:"diff-tag",t:DIFF_TAG[r.kind]}]));
+      blk.appendChild(line("diff-row "+r.kind,[{cls:"diff-no",t:"Slot "+(r.slot+1)},{cls:"diff-a",t:r.a},{cls:"diff-arrow",t:r.kind==="same"||r.kind==="empty"?"=":"→"},{cls:"diff-b",t:r.b},{cls:"diff-tag",t:DIFF_TAG[r.kind]}]));
       for(const c of r.changes){
         const row=line("diff-knob",[{cls:"diff-kn",t:c.name},{cls:"diff-ka",t:c.a}]);
         const bar=document.createElement("span");bar.className="diff-bar";
         if(c.pa!=null){
-          const lo=Math.max(0,Math.min(1,Math.min(c.pa,c.pb))),hi=Math.max(0,Math.min(1,Math.max(c.pa,c.pb)));
-          bar.style.setProperty("--lo",String(lo));bar.style.setProperty("--hi",String(hi));
-          bar.style.setProperty("--a",String(Math.max(0,Math.min(1,c.pa))));bar.style.setProperty("--b",String(Math.max(0,Math.min(1,c.pb))));
+          bar.style.setProperty("--lo",String(Math.min(c.pa,c.pb)));bar.style.setProperty("--hi",String(Math.max(c.pa,c.pb)));
+          bar.style.setProperty("--a",String(c.pa));bar.style.setProperty("--b",String(c.pb));
           bar.append(document.createElement("i"),document.createElement("u"),document.createElement("b"));
         }else bar.classList.add("none");
         row.appendChild(bar);
@@ -1239,9 +1192,8 @@ function arrange(){
     // carries the same name, if there is exactly one, is the likely "before".
     let twin=null;
     if(!hasStored&&typeof patch!=="undefined"&&patch&&typeof library!=="undefined"){
-      const nm=(patch.name||"").trim(), hits=[];
-      for(let i=0;i<library.length;i++)if(library[i]&&libraryRaw[i]&&(library[i].name||"").trim()===nm)hits.push(i);
-      if(nm&&hits.length===1&&keys.includes("bank:"+hits[0]))twin="bank:"+hits[0];
+      const at=uniqueNameIndex(patch.name,library.map((p,i)=>p&&libraryRaw[i]?p.name:null));
+      if(at>=0&&keys.includes("bank:"+at))twin="bank:"+at;
     }
     diffRender.wantA=hasStored?"stored":twin||keys.find(k=>k!=="cur")||keys[0];
     diffRender.wantB=keys.includes("cur")?"cur":keys[1];
@@ -1341,11 +1293,9 @@ function arrange(){
   const say=m=>{if(typeof banner==="function")banner(m);};
   const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(_){return d;}};
   const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(_){say("This browser didn't keep it: its storage is off or full.");return false;}};
-  const validBlock=b=>!!b&&Number.isFinite(b.id)&&b.id>0&&Array.isArray(b.values);
   const clipGet=()=>{const b=lsGet(CLIP_KEY,null);return validBlock(b)?b:null;};
   const favList=()=>{const l=lsGet(FAV_KEY,[]);return Array.isArray(l)?l.filter(b=>validBlock(b)&&typeof b.name==="string"):[];};
   const blockFxName=b=>(typeof BYID!=="undefined"&&BYID[b.id]?BYID[b.id].name:b.fx)||"Unknown effect";
-  const sameBlock=(a,b)=>!!a&&!!b&&a.id===b.id&&(a.on?1:0)===(b.on?1:0)&&a.values.length===b.values.length&&a.values.every((v,k)=>v===b.values[k]);
   const curBlock=s=>typeof slotBlock==="function"&&typeof patch!=="undefined"&&patch?slotBlock(s):null;
   const editLocked=()=>typeof editingBlocked==="function"&&editingBlocked();
   function copySlot(s){
@@ -2123,14 +2073,7 @@ function arrange(){
   // Pedal color themes
   const PEDAL_THEME_KEY="pe-pedal-theme-v1";
   const THEME_META={ms70cdr:"#90b5dc",ms50g:"#b3b7bb",ms60b:"#871624"};
-  const resolvePedalTheme=pref=>{
-    if(pref==="ms70cdr"||pref==="ms50g"||pref==="ms60b")return pref;
-    const pid=(typeof PEDAL_ID!=="undefined"&&PEDAL_ID)?PEDAL_ID.id:0;
-    if(pid===0x61)return "ms70cdr";
-    if(pid===0x58)return "ms50g";
-    if(pid===0x5f)return "ms60b";
-    return "ms70cdr";
-  };
+  const resolvePedalTheme=pref=>themeFor(pref,(typeof PEDAL_ID!=="undefined"&&PEDAL_ID)?PEDAL_ID.id:0);
   let appliedTheme="";
   const applyPedalTheme=(redraw=true)=>{
     const stored=(typeof localStorage!=="undefined"&&localStorage.getItem(PEDAL_THEME_KEY))||"auto";
