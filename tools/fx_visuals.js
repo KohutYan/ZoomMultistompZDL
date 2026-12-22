@@ -123,6 +123,13 @@
   }
 
 
+  const hash = n => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };   // 0..1, the same for the same n
+  function plot(g, n, at, width, alpha) {    // a curve: at(0..1) gives its points
+    g.globalAlpha = clamp(alpha); g.lineWidth = width; g.lineJoin = "round"; g.beginPath();
+    for (let i = 0; i <= n; i++) { const [x, y] = at(i / n); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke(); g.globalAlpha = 1;
+  }
+
   /* ---- pixel scenes: a noise texture and colours as numbers ------------ */
   const NS = 256;
   let NOISE = null;
@@ -2973,6 +2980,141 @@
       g.globalAlpha = bright; dot(hx, hy, -2, P + 4);
       g.globalAlpha = 1; g.fillStyle = C.bg; dot(hx, hy, 2, 3); g.fillStyle = C.fg;
     },
+    // Marc Fuentes' other effects, drawn from what the pack's guide says each one does to the sound.
+    // 424mkI: the signal in grey, what the cassette mixer's stages leave of it in full, and two level meters.
+    portastudio(g, q, v, t) {
+      const trim = q(/^trim$/i, 0.5), chan = q(/^chan$/i, 0.85), mstr = q(/^mstr$/i, 0.85);
+      const bass = q(/^bass$/i, 0.5) - 0.5, treb = q(/^treb/i, 0.5) - 0.5, out = 10 + 24 * Math.sqrt(q(/^level$/i, 0.35));
+      const push = 0.5 + trim * trim * 9 * (0.25 + chan) + trim * 1.5;
+      const env = u => 0.6 + 0.4 * Math.sin(u * 5 + t * 0.9);
+      const sig = u => Math.sin(u * TAU * 3 + t * 2) * env(u);
+      const tape = u => Math.tanh((sig(u) + bass * 0.7 * Math.sin(u * TAU * 1.5 + t) + treb * 0.5 * Math.sin(u * TAU * 12 + t * 8)) * push) / Math.tanh(Math.max(1, push));
+      plot(g, 128, u => [u * LW, 46 - sig(u) * 26], 1.2, 0.38);
+      plot(g, 256, u => [u * LW, 46 - tape(u) * out * (0.45 + 0.55 * mstr)], 2.4, 1);
+      const beat = 0.75 + 0.25 * Math.abs(Math.sin(t * 2.3));
+      [chan * (0.45 + 0.55 * trim), mstr * (0.35 + 0.65 * chan)].forEach((level, row) => {
+        for (let i = 0; i < 30; i++) { g.globalAlpha = i < level * beat * 30 ? 1 : 0.18; g.fillRect(9 + i * 8, 97 + row * 12, 5, 8); }
+      });
+      g.globalAlpha = 1;
+    },
+    // Dustfall: one hit and its tail. Decay is how far it reaches, Sag and Drive (as far as Mix lets them in) break it into dust.
+    dustfall(g, q, v, t, C, dt) {
+      const s = v.s, N = 41, mode = q(/^mode$/i, 0), decay = q(/^decay$/i, 0.6), mix = q(/^mix$/i, 0.5), amp = q(/^amp$/i, 0);
+      const drive = q(/^drive$/i, 0.4) * mix, sag = q(/^sag$/i, 0.35) * (0.35 + 0.65 * mix);
+      const tall = (0.35 + 0.65 * q(/^level$/i, 0.5)) * (0.45 + 0.55 * Math.sqrt(q(/^vol/i, 0.5))) * 21;
+      if (s.at === undefined) s.at = 1.6;        // held still, the picture shows a whole tail
+      if (v.live) s.at = (s.at + dt) % 4.5;
+      const front = s.at / 1.1, fade = clamp((4.5 - s.at) / 0.7), tick = Math.floor(s.at * 7);
+      for (let i = 0; i < N; i++) {
+        const u = i / N;
+        if (u > front) break;
+        let e = Math.exp(-u / (0.08 + decay * decay * 0.75));
+        if (mode > 0.67) e *= i % 7 < 3 ? 1 : 0.12;                        // BBD: separate repeats
+        else if (mode > 0.33) e *= 0.62 + 0.38 * Math.cos(i * 1.6);        // Spring: it rings
+        e = Math.pow(e, 1 / (1 + drive * 1.6));
+        const h = Math.round(e * tall), torn = clamp(sag * (0.15 + u * 1.5));
+        for (let k = 0; k < h; k++) {
+          if (hash(i * 131 + k * 17 + (sag > 0.02 ? tick : 0)) < torn * 0.9) continue;
+          const top = k / Math.max(1, h), tone = amp > 0.67 ? 0.7 + 0.3 * top : amp > 0.33 ? 1 - 0.6 * top : 1;
+          g.globalAlpha = fade * tone * (1 - torn * 0.35);
+          g.fillRect(5 + i * 6, 106 - k * 5, 4, 4);
+        }
+        for (let k = 0; k < 3; k++) {            // dust, falling just ahead of the column it came from
+          if (hash(i * 7 + k * 53) > torn * 1.2 || h < 1) continue;
+          const fall = (s.at * 0.7 + hash(i * 11 + k)) % 1;
+          g.globalAlpha = fade * 0.55 * (1 - fall);
+          g.fillRect(5 + i * 6 + Math.round(fall * 3), 106 - h * 5 + fall * h * 5, 2, 2);
+        }
+      }
+      g.globalAlpha = 0.6; g.fillRect(4, 113, 248, 2); g.globalAlpha = 1;
+    },
+    // Gatsby: two tape decks playing the same thing, the gap between them, and their sum below. Lag parts them,
+    // Wobble makes the gap wander; where it crosses the middle the decks pass through each other. Width, which the
+    // pedal's version has in place of the guide's Mix, moves the two apart.
+    gatsby(g, q, v, t) {
+      const type = q(/^type$/i, 0), blend = q(/^blend$/i, 0.5), mix = q(/^mix$/i, 1), sat = q(/^sat$/i, 0.3);
+      const wob = q(/^wobble$/i, 0.2), bright = q(/^tone$/i, 0.5), tape = q(/^voice$/i, 0) >= 0.5 ? 1.7 : 1;
+      let lag = -0.12 + Math.pow(q(/^lag$/i, 0.15), 1.3) * 2.6 + wob * (0.5 * Math.sin(t * 1.1) + 0.25 * Math.sin(t * 2.7 + 1));
+      if (type > 0.755) lag = Math.sin(t * 0.7) * 1.4;                     // Auto-Sweep
+      const apart = q(/^width$/i, 0) * 9;
+      const flip = type > 0.255 && type <= 0.505 ? -1 : 1, bounce = type > 0.505 && type <= 0.755;
+      const wave = (u, d) => Math.sin(u * TAU * 2.5 + t * 1.5 + d) * 0.7 + Math.sin(u * TAU * 5 + t * 3 + d * 2) * (0.08 + 0.44 * bright);
+      const left = u => (bounce ? 1.25 - u : 1), right = u => (bounce ? 0.25 + u : 1);
+      const ref = u => wave(u, 0) * left(u), late = u => flip * wave(u, lag) * right(u);
+      plot(g, 128, u => [u * LW, 34 - ref(u) * 19 - apart], 2, 0.3 + 0.7 * (1 - blend));
+      plot(g, 128, u => [u * LW, 34 - late(u) * 19 + apart], 2, 0.15 + 0.6 * blend);
+      const k = (0.4 + sat * 5) * tape, out = 14 + 14 * q(/^level$/i, 0.5);
+      const sum = u => wave(u, 0) * (1 - mix) + (ref(u) * (1 - blend) + late(u) * blend) * mix;
+      plot(g, 192, u => [u * LW, 98 - Math.tanh(sum(u) * k) / Math.tanh(Math.max(1, k)) * out], 2.6, 1);
+      g.globalAlpha = 0.4; g.fillRect(0, 66, LW, 1); g.fillRect(127.5, 62, 1, 9);
+      g.globalAlpha = 1; g.fillRect(125 + clamp(lag / 2.6, -1, 1) * 110, 63, 6, 7);
+    },
+    // Nimbus: the last three seconds along the bottom, a head reading them, and up to six grains lifted out of it.
+    nimbus(g, q, v, t, C, dt) {
+      const s = v.s, N = 120, size = q(/^size$/i, 0.55), pitch = q(/^pitch$/i, 0.5) - 0.5, dens = q(/^dens/i, 0.6);
+      const frozen = q(/^freeze$/i, 0) >= 0.5, wah = q(/^wah$/i, 0), mix = q(/^mix$/i, 0.6), tone = q(/^tone$/i, 0.75);
+      const voices = 1 + Math.round(dens * 5), wide = 14 + size * 58;
+      if (!s.voice) { s.head = 0.4; s.rec = 0; s.n = 0; s.voice = Array.from({ length: 6 }, (_, i) => ({ age: i / 6, ...lift(i) })); }
+      function lift(i) { s.n++; return { x: clamp(s.head + (hash(s.n * 13 + i) - 0.5) * (0.15 + dens * 0.7), 0, 1) }; }
+      if (v.live) {
+        s.head = (((s.head + dt * (q(/^speed$/i, 0.75) - 0.5) * 0.4) % 1) + 1) % 1;
+        if (!frozen) s.rec += dt * 9;
+        s.voice.forEach((p, i) => { p.age += dt / (0.5 + size * 2.2 + i * 0.12); if (p.age >= 1) Object.assign(p, { age: p.age % 1 }, lift(i)); });
+      }
+      const shift = Math.floor(s.rec);
+      g.globalAlpha = frozen ? 0.8 : 0.42;
+      for (let i = 0; i < N; i++) {
+        const j = i + shift, h = 3 + 15 * Math.abs(Math.sin(j * 0.13) * Math.sin(j * 0.041 + 1)) * (0.6 + 0.4 * hash(j % 997));
+        g.fillRect(8 + i * 2, 106 - h, 1.3, h * 2);
+      }
+      if (frozen) { g.globalAlpha = 1; g.fillRect(4, 86, 2, 40); g.fillRect(250, 86, 2, 40); }
+      g.globalAlpha = 1; g.fillRect(8 + s.head * 238, 86, 2, 40);
+      for (let i = 0; i < voices; i++) {
+        const p = s.voice[i], a = 4 * p.age * (1 - p.age), x = clamp(8 + p.x * 240 - wide / 2, 4, 252 - wide);
+        const y = 26 + i * 9.5 - pitch * 34 * (p.age - 0.5), tall = (6 + 8 * tone) * (1 + wah * 0.6 * Math.sin(t * 6 + i));
+        plot(g, 24, u => [x + u * wide, Math.max(3, y - Math.sin(u * Math.PI) * tall + pitch * 14 * (0.5 - u))], 2, a * (0.35 + 0.65 * mix));
+        g.globalAlpha = a * 0.3; g.fillRect(x + wide / 2, y + 3, 1, Math.max(0, 84 - y - 3));
+      }
+      g.globalAlpha = 1;
+    },
+    // Shields: 19 reflections that get louder, then stop. Size spreads them, PreDly holds them back, Live fills in the quiet ones.
+    shields(g, q, v, t, C, dt) {
+      const s = v.s, N = 19, live = q(/^live$/i, 0.7), mix = q(/^mix$/i, 1), tone = q(/^tone$/i, 1);
+      const x0 = 24 + q(/^pre/i, 0) * 50, span = (0.2 + 0.8 * q(/^size$/i, 1)) * 166, bend = 2.4 - live * 1.4;
+      if (s.at === undefined) s.at = 1;
+      if (v.live) s.at = (s.at + dt / 1.7) % 1.5;
+      const now = (s.at * 166) / span, lit = q => (q < 0 ? 0.16 : Math.max(0.24, 1 - q * 1.2));
+      g.globalAlpha = 0.12 + 0.88 * (1 - mix) * lit(s.at); g.fillRect(10, 24, 5, 88);   // the note itself
+      const w = Math.min(5, span / N - 1);
+      const level = i => 6 + 90 * Math.pow((i + 1) / N, bend) * (0.55 + 0.45 * tone);
+      for (let i = 0; i < N; i++) {
+        const h = level(i), x = x0 + (i + (hash(i) - 0.5) * 0.35) / (N - 1) * span;
+        g.globalAlpha = lit(now - i / N) * (0.2 + 0.8 * mix); g.fillRect(x, 112 - h, w, h);
+      }
+      plot(g, 40, u => [x0 + u * span + w / 2, 108 - level(u * (N - 1))], 1.2, 0.5 * (0.2 + 0.8 * mix));
+      g.globalAlpha = 1; g.fillRect(8, 114, 240, 2);
+    },
+    // SilverSt: the amp and cabinet as a tone curve, heard by a left and a right microphone; Width parts the two.
+    silverst(g, q, v, t) {
+      const mic = q(/^mic$/i, 0.35), wide = q(/^width$/i, 0.3), gain = q(/^gain$/i, 0.25), bump = (x, at, w) => Math.exp(-((x - at) ** 2) / w);
+      const bass = q(/^bass$/i, 0.5), mid = q(/^mid/i, 0.5), treb = q(/^treb/i, 0.5), res = q(/^reson/i, 0.45), pres = q(/^pres/i, 0.5);
+      const lift = (q(/^level$/i, 0.6) - 0.5) * 20;
+      const curve = (u, edge) => { const x = u * 10;
+        const y = 4 + lift + (bass * 36 - 6) * bump(x, 2.2, 2) + res * 16 * bump(x, 1.2, 0.35) + (mid * 40 - 32) * bump(x, 4.7, 1.8)
+          + (treb * 34 - 4) * bump(x, 7.2, 1.6) + pres * 14 * bump(x, 6.2, 0.5) - edge * 18 * bump(x, 7.6, 3)
+          - 1000 * Math.max(0, u - 0.78) ** 2 - 1800 * Math.max(0, 0.16 - u) ** 2;
+        return clamp(62 - y, 5, 123); };
+      g.globalAlpha = 0.14; for (let i = 1; i < 8; i++) g.fillRect(i * 32, 6, 1, 116);
+      g.globalAlpha = 0.28; g.fillRect(0, 62, LW, 1);
+      const beat = Math.floor(t * 9);
+      for (let i = 0; i < 32; i++) {             // what is playing, coloured by the curve; Gain fills it with harmonics
+        const u = (i + 0.5) / 32, body = clamp((100 - curve(u, mic)) / 80), n = hash(i * 3 + beat * 41);
+        const h = body * (12 + 26 * n * (1 - gain * 0.6) + gain * 20);
+        g.globalAlpha = 0.26 + gain * 0.2; g.fillRect(i * 8 + 1.5, 124 - h, 5, h);
+      }
+      plot(g, 128, u => [u * LW, curve(u, clamp(mic + wide * 0.8, 0, 1.6))], 1.7, 0.45);
+      plot(g, 128, u => [u * LW, curve(u, mic - wide * 0.8)], 2.6, 1);
+    },
   };
 
   // Carillon's scales: which of 32 bands survive the snap (build.py's SCALES).
@@ -3010,7 +3152,9 @@
     Flower: ["flower"], Taffy: ["taffy"], GenLoss: ["genloss"], Scope: ["scope"], Sweep: ["sweep"],
     Arrakis: ["arrakis"], DualShft: ["dualshft"], Microlm: ["microlm"], Choral: ["choral"],
     EuGate: ["eugate"], Dissolve: ["dissolve"], Shatter: ["shatter"], "S.GN_L": ["sgnl"],
-    Uroboros: ["ouroboros"],          // Marc Fuentes 8FX's, drawn here
+    // Marc Fuentes 8FX's, drawn here
+    Uroboros: ["ouroboros"], "424mkI": ["portastudio"], Dustfall: ["dustfall"], Gatsby: ["gatsby"], Nimbus: ["nimbus"],
+    Shields: ["shields"], SilverSt: ["silverst"],
   };
   const BY_CATEGORY = { Modulation: ["lfo"], Reverb: ["space", "reverb"], Delay: ["space", "delay"], Filter: ["filter"],
     Amp: ["hatch"], Drive: ["hatch"], Dynamics: ["dyn"], SFX: ["steps"], Pedal: ["filter"] };
