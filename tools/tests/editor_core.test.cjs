@@ -949,3 +949,22 @@ test("effect use: which stored patches hold each effect, the edited patch counte
   );
   assert.equal(core.effectUse(null, null).size, 0);
 });
+
+test("sizes come from the scale: no new odd type size, space, corner or letter spacing in editor.css", () => {
+  const fs = require("node:fs"),
+    path = require("node:path");
+  const css = fs
+    .readFileSync(path.join(__dirname, "..", "editor", "editor.css"), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const odd = [];
+  for (const [, prop, value] of css.matchAll(
+    /(?<![-\w])(font-size|gap|row-gap|column-gap|border-radius|letter-spacing):\s*([^;}]+)/g
+  ))
+    for (const [, px] of value.matchAll(/(?<![\w-])([\d.]+)px/g)) {
+      const n = +px;
+      // Under 4px is a hairline or a mark; 999px is a pill; the phone layout's miniature captions are under 9px
+      const fine = prop === "font-size" ? n < 9 : prop === "letter-spacing" ? n === 1 : n <= 4 || n === 999;
+      if (!fine) odd.push(`${prop}: ${value.trim()}`);
+    }
+  assert.deepEqual(odd, [], "use the variables at the top of editor.css");
+});
