@@ -34,7 +34,7 @@ Also landed with Phase 1:
 ## Phase 2 — Guitarist Workflow Essentials
 - [x] **[S · 2–3h]** Favorite Blocks + Copy/Paste Slot: Copy / Paste / Favorite in the slot header (⌘C / ⌘V on the selected slot), a Favorites group at the top of the effects list (click or drag onto a slot), kept in `localStorage`. Checked offline and on an MS-70CDR with MIDISTOMP 2.0.5 (2026-12-22): the pedal's own dump read back the pasted effect and all nine values; nothing was stored
 - [ ] **[S · 2–3h]** Stereo / Mono Summing Badges (`ST` / `M`) on chain blocks & browser items — blocked: `effects_db.json` has no stereo/mono field yet
-- [ ] **[S · 2–3h]** Drop Anything (window drag-and-drop for `.syx/.70cdr/.50g/.60b`, `.zdl`, `.nam`, `.wav`)
+- [x] **[S · 2–3h]** Drop Anything: a file dropped anywhere on the window goes to the import that handles it. A patch (`.syx/.70cdr/.50g/.60b`) loads at once; `.zdl`, `.nam` and `.wav` are chosen on their page, where Install still has to be pressed. Checked in the browser with made-up files; no real `.70cdr/.50g/.60b` file was at hand, and nothing was tried with a pedal connected
 - [ ] **[M · 3–4h]** Shoegaze / Chain Randomizer (`🎲 Dice`, vibes, per-slot `🔒` Lock, DSP-safe, Undoable)
 - [ ] **[S · 2–3h]** Visual Patch Diff (compare two patches or current patch vs backup `.syx`)
 
