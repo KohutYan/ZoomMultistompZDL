@@ -131,8 +131,27 @@ test("PWA manifest.json and sw.js are valid and reference existing files", () =>
   assert.ok(sw.includes("editor.html") && sw.includes("patch_editor.html"));
 });
 
-test("editor.html defines all pedal color themes and Auto pedal mapping", () => {
+// The shell is editor.html plus its own files in editor/ (scripts and styles).
+function shellSource() {
+  const dir = path.join(TOOLS, "editor");
+  const parts = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /\.(js|css)$/.test(f)).sort().map(f => fs.readFileSync(path.join(dir, f), "utf8")) : [];
+  return [fs.readFileSync(path.join(TOOLS, "editor.html"), "utf8"), ...parts].join("\n");
+}
+
+test("the page loads every shell module, and the offline cache holds each file it needs", () => {
   const html = fs.readFileSync(path.join(TOOLS, "editor.html"), "utf8");
+  const sw = fs.readFileSync(path.join(TOOLS, "sw.js"), "utf8");
+  const listed = JSON.parse(html.match(/const SHELL_MODULES=(\[[^\]]*\])/)[1]);
+  const onDisk = fs.readdirSync(path.join(TOOLS, "editor")).filter(f => f.endsWith(".js")).map(f => f.slice(0, -3)).sort();
+  assert.deepEqual([...listed].sort(), onDisk, "SHELL_MODULES and tools/editor/*.js differ");
+  assert.equal(listed[0], "core");
+  assert.equal(listed.indexOf("main") > listed.indexOf("theme"), true, "main runs the parts, so it loads after them");
+  for (const name of listed.filter(n => n !== "dev")) assert.ok(sw.includes(`"./editor/${name}.js"`), `sw.js does not cache editor/${name}.js`);
+  assert.ok(html.includes('href="editor/editor.css"') && sw.includes('"./editor/editor.css"'));
+});
+
+test("the editor shell defines all pedal color themes and Auto pedal mapping", () => {
+  const html = shellSource();
   for (const t of ["ms70cdr", "ms50g", "ms60b"]) {
     assert.ok(html.includes(`data-pedal-theme="${t}"`), `missing CSS theme ${t}`);
   }
@@ -169,7 +188,7 @@ test("loadDemoPatch() and setPatchTempo() work offline and editor.html has Corte
   assert.equal(info.name, "Shoegaze");
   assert.equal(info.tempo, 132);
   assert.ok(info.activeSlots >= 3);
-  const html = fs.readFileSync(path.join(TOOLS, "editor.html"), "utf8");
+  const html = shellSource();
   for (const id of ["presetBar", "bpmPill", "lcdChain", "fxBrowserBody", "bankDialog", "toggleSideBtn"]) {
     assert.ok(html.includes(id), `missing Cortex/LCD element ${id}`);
   }

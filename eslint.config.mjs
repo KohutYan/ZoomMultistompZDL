@@ -1,0 +1,37 @@
+// Lint rules for the editor shell (tools/editor) and its tests. The engine, patch_editor.html, comes from
+// upstream and is left as it is.
+import js from "@eslint/js";
+import globals from "globals";
+
+const rules = {
+  ...js.configs.recommended.rules,
+  eqeqeq: ["error", "always", { null: "ignore" }],
+  "no-var": "error",
+  "prefer-const": ["error", { destructuring: "all" }],
+  "no-unused-vars": ["error", { args: "none", caughtErrors: "none" }],
+  "no-empty": ["error", { allowEmptyCatch: true }]
+};
+
+export default [
+  {
+    // Browser scripts: each file is one function that hangs its API on the global object
+    files: ["tools/editor/**/*.js"],
+    languageOptions: { ecmaVersion: 2023, sourceType: "script", globals: { ...globals.browser, module: "readonly" } },
+    rules
+  },
+  {
+    files: ["tools/tests/editor_core.test.cjs"],
+    languageOptions: { ecmaVersion: 2023, sourceType: "commonjs", globals: globals.node },
+    rules
+  },
+  {
+    // Runs in the page, where the engine's variables are in scope
+    files: ["tools/tests/editor_shell.smoke.mjs"],
+    languageOptions: {
+      ecmaVersion: 2023,
+      sourceType: "module",
+      globals: { ...globals.browser, patch: "readonly", BYID: "readonly", midiOut: "readonly", encodePatch: "readonly" }
+    },
+    rules
+  }
+];

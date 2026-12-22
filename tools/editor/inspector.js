@@ -1,0 +1,275 @@
+/* The slot inspector (fader rows, status strip, 6-Grid view) and the routing node inspector. */
+(function (root) {
+  "use strict";
+  const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
+  const E = root.EditorEngine;
+  Shell.parts.inspector = function (S) {
+    const { $ } = S;
+    const { CAT_META, catKeyFor } = root.EditorCategories;
+
+    const slotsEl = $("slots");
+    const VIEW_KEY = "pe-layout-view-v1";
+    const applyViewMode = mode => {
+      slotsEl.dataset.view = mode;
+      S.viewBtn.textContent = mode === "inspector" ? "6-Grid" : "Inspector";
+      try {
+        localStorage.setItem(VIEW_KEY, mode);
+      } catch (_) {}
+      syncInspectorCards();
+    };
+    S.viewBtn.onclick = () => applyViewMode(slotsEl.dataset.view === "inspector" ? "grid" : "inspector");
+    slotsEl.dataset.view = (typeof localStorage !== "undefined" && localStorage.getItem(VIEW_KEY)) || "inspector";
+    S.viewBtn.textContent = slotsEl.dataset.view === "inspector" ? "6-Grid" : "Inspector";
+
+    // Inspector shows each parameter as a slider row. The knob stays the model: the slider drives the
+    // knob's own _setNorm/_release (the path a drag takes) and mirrors the value the knob reports.
+    function mountSliders(card) {
+      card.querySelectorAll(".knob").forEach(w => {
+        if (w.classList.contains("mode-selector") || w.querySelector(".kslider")) return;
+        const cv = w.querySelector("canvas"),
+          kv = w.querySelector(".kv");
+        if (!cv || !kv || typeof w._setNorm !== "function") return;
+        const sl = document.createElement("div");
+        sl.className = "kslider";
+        sl.tabIndex = 0;
+        sl.setAttribute("role", "slider");
+        sl.setAttribute("aria-label", cv.getAttribute("aria-label") || "");
+        sl.setAttribute("aria-valuemin", "0");
+        sl.append(document.createElement("i"), document.createElement("b"));
+        const maxOf = () => +cv.getAttribute("aria-valuemax") || 1,
+          nowOf = () => +cv.getAttribute("aria-valuenow") || 0;
+        const sync = () => {
+          sl.style.setProperty("--p", String(Math.max(0, Math.min(1, nowOf() / maxOf()))));
+          sl.setAttribute("aria-valuemax", String(maxOf()));
+          sl.setAttribute("aria-valuenow", String(nowOf()));
+          sl.setAttribute("aria-valuetext", cv.getAttribute("aria-valuetext") || String(nowOf()));
+        };
+        new MutationObserver(sync).observe(cv, {
+          attributes: true,
+          attributeFilter: ["aria-valuenow", "aria-valuetext"]
+        });
+        sync();
+        let drag = false;
+        const at = e => {
+          const r = sl.getBoundingClientRect();
+          w._setNorm((e.clientX - r.left - 8) / Math.max(1, r.width - 16));
+        };
+        const end = () => {
+          if (!drag) return;
+          drag = false;
+          if (typeof w._release === "function") w._release();
+        };
+        sl.addEventListener("pointerdown", e => {
+          if (e.button !== 0) return;
+          drag = true;
+          try {
+            sl.setPointerCapture(e.pointerId);
+          } catch (_) {}
+          sl.focus();
+          at(e);
+          e.preventDefault();
+        });
+        sl.addEventListener("pointermove", e => {
+          if (!drag) return;
+          if (e.buttons === 0) {
+            end();
+            return;
+          }
+          at(e);
+        });
+        sl.addEventListener("pointerup", end);
+        sl.addEventListener("pointercancel", end);
+        sl.addEventListener("lostpointercapture", end);
+        sl.addEventListener("keydown", e => {
+          const step = e.shiftKey ? 10 : 1;
+          let next = nowOf();
+          if (e.key === "ArrowUp" || e.key === "ArrowRight") next += step;
+          else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next -= step;
+          else if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = maxOf();
+          else return;
+          e.preventDefault();
+          w._setNorm(next / maxOf());
+          if (typeof w._release === "function") w._release();
+        });
+        w.insertBefore(sl, kv);
+      });
+    }
+
+    // Status strip above the faders: what kind of effect this is, whether the pedal has it, and its share
+    // of the DSP budget. It pairs with the "SLOT n / On" header of the left column.
+    function mountStrip(card, idx) {
+      const kn = card.querySelector(".knobs");
+      if (!kn || !E.patch || !E.patch.fx[idx]) return;
+      const eid = E.patch.fx[idx][1],
+        e = eid && E.BYID !== undefined ? E.BYID[eid] : null;
+      let strip = kn.querySelector(":scope>.slot-strip");
+      if (!e) {
+        if (strip) strip.remove();
+        return;
+      }
+      const isCust = E.DB !== undefined && E.DB.custom && E.DB.custom.some(x => x.id === e.id);
+      const ck = catKeyFor({ ...e, _custom: isCust }),
+        meta = CAT_META[ck] || CAT_META.SFX;
+      const installed = E.fsInstalled;
+      const budget = E.dspBudget ? E.dspBudget() : 228;
+      const cost = Number.isFinite(e.cost) ? Math.round(e.cost) : null;
+      const sig = [e.id, ck, installed ? installed.has(e.id) : "?", budget, cost, !!e.lfoTarget].join("|");
+      if (strip && strip.dataset.sig === sig) return;
+      if (!strip) {
+        strip = document.createElement("div");
+        strip.className = "slot-strip";
+        kn.prepend(strip);
+      }
+      strip.dataset.sig = sig;
+      strip.textContent = "";
+      const chip = (txt, ttl, cls) => {
+        const c = document.createElement("span");
+        c.className = "strip-chip" + (cls ? " " + cls : "");
+        c.textContent = txt;
+        if (ttl) c.title = ttl;
+        strip.appendChild(c);
+      };
+      chip(meta.label, "Effect category");
+      if (installed)
+        chip(
+          installed.has(e.id) ? "On pedal" : "Not on pedal",
+          installed.has(e.id) ? "Installed on the connected pedal" : "Not installed: add it in the Effects tab",
+          installed.has(e.id) ? "" : "warn"
+        );
+      if (e.lfoTarget) chip("LFO", "Its knobs can be driven by the editor's modulation sources");
+      const sp = document.createElement("span");
+      sp.style.flex = "1";
+      strip.appendChild(sp);
+      if (cost != null) {
+        const d = document.createElement("span");
+        d.className = "strip-dsp";
+        d.textContent = `DSP ${cost} / ${budget}`;
+        d.title = `This effect takes ${cost} of the pedal's ~${budget} DSP budget`;
+        const bar = document.createElement("span");
+        bar.className = "strip-bar";
+        const fill = document.createElement("i");
+        fill.style.width = Math.min(100, (cost / budget) * 100) + "%";
+        bar.appendChild(fill);
+        strip.append(d, bar);
+      }
+    }
+
+    // Which edges of the fader list hide more rows (drives the fade at that edge)
+    function syncScrollFade(sc) {
+      if (!sc) return;
+      sc.classList.toggle("can-up", sc.scrollTop > 1);
+      sc.classList.toggle("can-down", sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1);
+    }
+
+    function syncInspectorCards() {
+      const hasP = E.patch !== undefined && !!E.patch;
+      slotsEl.hidden = !hasP || !!S.selectedMstNode;
+      S.routeInsp.hidden = !hasP || !S.selectedMstNode;
+      const cards = [...slotsEl.querySelectorAll(".slot")];
+      if (S.selectedSlot >= cards.length) S.selectedSlot = Math.max(0, cards.length - 1);
+      cards.forEach((card, idx) => {
+        card.classList.toggle("mw-selected", idx === S.selectedSlot);
+        if (!card.querySelector(".slot-left")) {
+          const left = document.createElement("div");
+          left.className = "slot-left";
+          const knobs = card.querySelector(".knobs");
+          for (const ch of [...card.children]) {
+            if (ch !== knobs) left.appendChild(ch);
+          }
+          card.prepend(left);
+        }
+        mountSliders(card);
+        mountStrip(card, idx);
+        S.mountBlockTools(card, idx);
+        // Row pitch from the parameter count alone (242px is the left column without any hint line), so a
+        // bypass hint appearing under the preview cannot change the spacing between faders.
+        const kn = card.querySelector(".knobs");
+        if (kn) {
+          kn.style.setProperty("--pitch", "46px"); // test: constant pitch, the list scrolls when it is longer than the left column
+          if (!kn.querySelector(":scope>.knob-scroll")) {
+            const sc = document.createElement("div");
+            sc.className = "knob-scroll";
+            for (const ch of [...kn.children]) if (ch.classList.contains("knob")) sc.appendChild(ch);
+            kn.appendChild(sc);
+            sc.addEventListener("scroll", () => syncScrollFade(sc), { passive: true });
+          }
+          syncScrollFade(kn.querySelector(":scope>.knob-scroll"));
+        }
+      });
+    }
+
+    function renderRouteInspector() {
+      if (!S.selectedMstNode) {
+        S.routeInsp.hidden = true;
+        return;
+      }
+      const mv = S.curMstVal();
+      const NODE_MAP = {
+        in: { title: "Input Level", keys: ["in", "inR"] },
+        route: { title: "ROUTE · Signal Split", keys: ["mode", "send", "ra", "rb"] },
+        mix: { title: "MIX · Bus Combine", keys: ["xf", "curve", "ma", "mb", "phase", "out"] },
+        out: { title: "Master Output", keys: ["master", "mR"] }
+      };
+      const spec = NODE_MAP[S.selectedMstNode] || NODE_MAP.route;
+      S.routeInsp.hidden = false;
+      S.routeInsp.innerHTML = "";
+      const head = document.createElement("div");
+      head.className = "ri-head";
+      const h3 = document.createElement("h3");
+      h3.textContent = spec.title + (S.isLiveMst() ? " · MIDISTOMP" : " · Preview");
+      const back = document.createElement("button");
+      back.type = "button";
+      back.textContent = "← Back to Effect";
+      back.onclick = () => {
+        S.selectedMstNode = null;
+        syncInspectorCards();
+        S.renderLcdChain();
+      };
+      head.append(h3, back);
+      const grid = document.createElement("div");
+      grid.className = "ri-grid";
+      const defs = E.MST !== undefined ? E.MST : {};
+      for (const k of spec.keys) {
+        const d = defs[k];
+        if (!d) continue;
+        const row = document.createElement("label");
+        row.className = "ri-row";
+        const lbl = document.createElement("span");
+        lbl.textContent = d.label;
+        row.appendChild(lbl);
+        if (d.options) {
+          const sel = document.createElement("select");
+          const nOpt = S.isLiveMst() && E.mstMax ? E.mstMax(k) + 1 : d.options.length;
+          d.options.slice(0, nOpt).forEach((opt, idx) => {
+            const o = document.createElement("option");
+            o.value = String(idx);
+            o.textContent = opt;
+            sel.appendChild(o);
+          });
+          sel.value = String(mv[k] | 0);
+          sel.onchange = () => S.setRoutingParam(k, +sel.value, false);
+          row.appendChild(sel);
+        } else {
+          const inp = document.createElement("input");
+          inp.type = "range";
+          inp.min = "0";
+          inp.max = String(d.max || 100);
+          inp.value = String(mv[k] | 0);
+          const out = document.createElement("output");
+          const fmt = v => (d.pan ? (E.mstPan ? E.mstPan(v) : v + "%") : v + "%");
+          out.textContent = fmt(+inp.value);
+          inp.oninput = () => {
+            out.textContent = fmt(+inp.value);
+            S.setRoutingParam(k, +inp.value, true);
+          };
+          row.append(inp, out);
+        }
+        grid.appendChild(row);
+      }
+      S.routeInsp.append(head, grid);
+    }
+
+    Object.assign(S, { renderRouteInspector, slotsEl, syncInspectorCards });
+  };
+})(globalThis);

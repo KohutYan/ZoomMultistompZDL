@@ -1,0 +1,315 @@
+/* Browser smoke test for the editor shell. It needs the real page (DOM, the engine, localStorage), so it
+   is not part of the node:test suite. Open tools/editor.html offline (the demo patch), then in the console:
+
+     (await import("./tests/editor_shell.smoke.mjs?"+Date.now())).default()
+
+   It drives the page the way a hand would and returns {pass, fail, failed[]}. It edits the demo patch,
+   the clipboard block and the favorites, and puts storage back the way it found it; reload afterwards.
+   Never run it with a pedal connected: several steps write to the edit buffer. */
+export default async function smoke() {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const q = s => document.querySelector(s),
+    qa = s => [...document.querySelectorAll(s)];
+  const failed = [];
+  let pass = 0;
+  const check = (name, ok, detail) => {
+    if (ok) pass++;
+    else failed.push(detail === undefined ? name : `${name}: ${JSON.stringify(detail)}`);
+  };
+  const note = () => q("#noticeText").textContent;
+  const tab = () => q(".mw-nav button.active").textContent;
+  const drop = async (target, files, ms = 700) => {
+    const dt = new DataTransfer();
+    for (const f of files) dt.items.add(f);
+    target.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    await wait(ms);
+  };
+  if (typeof midiOut !== "undefined" && midiOut)
+    return { pass: 0, fail: 1, failed: ["a pedal is connected: this test only runs offline"] };
+
+  const KEYS = ["pe-slot-clip-v1", "pe-fav-blocks-v1", "pe-pedal-theme-v1", "pe-layout-view-v1"];
+  const saved = KEYS.map(k => [k, localStorage.getItem(k)]);
+  const realPrompt = window.prompt,
+    realConfirm = window.confirm;
+  try {
+    localStorage.removeItem("pe-slot-clip-v1");
+    localStorage.removeItem("pe-fav-blocks-v1");
+    window.loadDemoPatch();
+    await wait(300);
+    q("#navGrid").click();
+    await wait(50);
+
+    // Layout
+    check(
+      "four tabs",
+      qa(".mw-nav button")
+        .map(b => b.textContent)
+        .join() === "Grid,Patches,Effects,NAM / Cab",
+      qa(".mw-nav button").map(b => b.textContent)
+    );
+    check("six chain nodes", qa(".chain-node").length === 6, qa(".chain-node").length);
+    check("one inspector card selected", qa(".slot.mw-selected").length === 1);
+    check(
+      "fader rows match the effect's parameters",
+      qa(".slot.mw-selected .kslider").length ===
+        BYID[patch.fx[0][1]].params.filter(p => !(p.choices && p.choices.length > 1)).length,
+      qa(".slot.mw-selected .kslider").length
+    );
+    check(
+      "status strip names the DSP cost",
+      /DSP \d+ \/ \d+/.test((q(".slot.mw-selected .strip-dsp") || {}).textContent || "")
+    );
+
+    // Themes
+    for (const t of ["ms50g", "ms60b", "ms70cdr"]) {
+      q(`.pedal-mini[data-theme=${t}]`).click();
+      await wait(30);
+      check(
+        "theme " + t,
+        document.documentElement.dataset.pedalTheme === t,
+        document.documentElement.dataset.pedalTheme
+      );
+    }
+    q(".pedal-auto").click();
+    await wait(30);
+    check("auto theme falls back to MS-70CDR offline", document.documentElement.dataset.pedalTheme === "ms70cdr");
+
+    // Chain selection
+    q('.chain-node[data-slot="2"]').click();
+    await wait(60);
+    check(
+      "clicking a node selects its slot",
+      q(".chain-node.sel").dataset.slot === "2" && qa(".slot")[2].classList.contains("mw-selected")
+    );
+    const routeNode = q('[data-node="route"]') || q('[data-node="in"]');
+    if (routeNode) {
+      routeNode.click();
+      await wait(60);
+      check("a routing node opens the routing inspector", !q("#routeInspector").hidden && q("#slots").hidden);
+    }
+    q('.chain-node[data-slot="0"]').click();
+    await wait(60);
+    check("back to a slot hides the routing inspector", q("#routeInspector").hidden && !q("#slots").hidden);
+
+    // Fader drives the knob
+    const sl = q(".slot.mw-selected .kslider");
+    sl.focus();
+    const before = patch.fx[0][2];
+    sl.dispatchEvent(new KeyboardEvent("keydown", { key: before > 0 ? "ArrowLeft" : "ArrowRight", bubbles: true }));
+    await wait(60);
+    check("a fader key moves the parameter by one", Math.abs(patch.fx[0][2] - before) === 1, [before, patch.fx[0][2]]);
+
+    // Copy / paste / undo
+    q(".slot.mw-selected .blk-btn[data-kind=copy]").click();
+    await wait(60);
+    check("copy enables paste", !q(".slot.mw-selected .blk-btn[data-kind=paste]").classList.contains("na"));
+    q('.chain-node[data-slot="4"]').click();
+    await wait(80);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "v", ctrlKey: true, bubbles: true }));
+    await wait(500);
+    check("paste copies the slot exactly", patch.fx[4].join() === patch.fx[0].join(), [
+      patch.fx[0].join(),
+      patch.fx[4].join()
+    ]);
+    q("#undoBtn").click();
+    await wait(400);
+    check("undo empties the pasted slot", patch.fx[4][1] === 0, patch.fx[4][1]);
+
+    // Favorites
+    window.prompt = () => "Smoke block";
+    window.confirm = () => true;
+    q('.chain-node[data-slot="0"]').click();
+    await wait(80);
+    q(".slot.mw-selected .blk-btn[data-kind=fav]").click();
+    await wait(120);
+    check(
+      "favorite is listed",
+      qa(".fav-item").length === 1 && q(".fav-item .nm").textContent === "Smoke block",
+      qa(".fav-item").map(x => x.textContent)
+    );
+    check("star is filled for a kept slot", q(".slot.mw-selected .blk-btn[data-kind=fav]").classList.contains("is-on"));
+    q('.chain-node[data-slot="5"]').click();
+    await wait(80);
+    q(".fav-item").click();
+    await wait(500);
+    check("a favorite lands in the selected slot", patch.fx[5].join() === patch.fx[0].join());
+    q(".fav-x").click();
+    await wait(120);
+    check("favorite removed", qa(".fav-item").length === 0);
+
+    // Effects browser
+    q('.chain-node[data-slot="3"]').click();
+    await wait(80);
+    const group = qa(".cat-group:not(.fav-group)")[1];
+    group.querySelector(".cat-tile").click();
+    await wait(80);
+    const item = q(".cat-group.open:not(.fav-group) .fxb-item");
+    const wantId = +item.dataset.id;
+    item.click();
+    await wait(500);
+    check("an effect from the list loads into the selected slot", patch.fx[3][1] === wantId, [wantId, patch.fx[3][1]]);
+    q("#fxBrowserSearch").value = "zzzz-no-such";
+    q("#fxBrowserSearch").oninput();
+    await wait(60);
+    check("search with no hits says so", /No matching effects/.test(q("#fxBrowserBody").textContent));
+    q("#fxBrowserSearch").value = "";
+    q("#fxBrowserSearch").oninput();
+    await wait(60);
+
+    // Views and tabs
+    const view = q("#slots").dataset.view;
+    q("#toggleViewBtn").click();
+    await wait(60);
+    check("view toggles between inspector and grid", q("#slots").dataset.view !== view);
+    q("#toggleViewBtn").click();
+    await wait(60);
+    for (const [id, name] of [
+      ["navPatches", "Patches"],
+      ["navEffects", "Effects"],
+      ["navNam", "NAM / Cab"],
+      ["navGrid", "Grid"]
+    ]) {
+      q("#" + id).click();
+      await wait(40);
+      check("tab " + name, tab() === name, tab());
+    }
+    const side = q("#mwShell").className;
+    q("#toggleSideBtn").click();
+    await wait(40);
+    check("the sidebar button toggles the sidebar", q("#mwShell").className !== side);
+    q("#toggleSideBtn").click();
+    await wait(40);
+
+    // Drop Anything
+    const edited = JSON.parse(JSON.stringify(patch));
+    edited.name = "SmokeDrop";
+    const bytes = Uint8Array.from(encodePatch(edited, null));
+    const hex = new TextEncoder().encode(Array.from(bytes, x => x.toString(16).padStart(2, "0")).join(" "));
+    await drop(q(".mw-main"), [new File([hex], "SmokeDrop.70cdr")]);
+    check("a dropped hex-text patch loads", patch.name === "SmokeDrop" && tab() === "Grid", [
+      patch.name,
+      tab(),
+      note()
+    ]);
+    await drop(q(".mw-main"), [new File([new Uint8Array(64)], "X.ZDL")]);
+    check(
+      "a dropped .ZDL is chosen on Effects, not installed",
+      tab() === "Effects" && q("#fxFile").files.length === 1,
+      [tab(), note()]
+    );
+    await drop(q(".mw-main"), [new File(["x"], "notes.pdf")]);
+    check("an unknown file is named in the notice", /notes\.pdf/.test(note()), note());
+    q("#navGrid").click();
+    await wait(40);
+
+    // Patch diff
+    const base = Uint8Array.from(encodePatch(patch, null));
+    patch.fx[0][2] = patch.fx[0][2] > 0 ? patch.fx[0][2] - 1 : 1;
+    q("#diffBtn").click();
+    await wait(120);
+    check("compare opens", q("#diffDialog").open);
+    await drop(q("#diffDialog"), [new File([base], "before.syx")], 400);
+    check(
+      "compare shows the one changed knob",
+      q("#diffSum").textContent === "1 slot differs · 1 knob",
+      q("#diffSum").textContent
+    );
+    check("the changed slot lists its knob", qa(".diff-slot.changed .diff-knob").length === 1);
+    q("#diffSwap").click();
+    await wait(60);
+    check("swap keeps the same difference", q("#diffSum").textContent === "1 slot differs · 1 knob");
+    q("#diffDialogClose").click();
+    await wait(40);
+    check("compare closes", !q("#diffDialog").open);
+  } catch (err) {
+    failed.push("threw: " + ((err && err.stack) || err));
+  } finally {
+    window.prompt = realPrompt;
+    window.confirm = realConfirm;
+    for (const [k, v] of saved) {
+      if (v == null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    }
+  }
+  return { pass, fail: failed.length, failed };
+}
+
+/* A fingerprint of how the shell looks, for restyling without changing anything: the computed style of
+   every element (and its ::before / ::after) in each theme and both slot views, at the current window
+   size. Take one before a stylesheet change and one after, then compare:
+
+     const m=await import("./tests/editor_shell.smoke.mjs?"+Date.now());
+     localStorage.setItem("style-before",JSON.stringify(await m.styleSnapshot()));   // before
+     m.styleDiff(JSON.parse(localStorage.getItem("style-before")),await m.styleSnapshot());   // after
+
+   styleDiff returns the elements whose look changed, by state; an empty list means none did. */
+export async function styleSnapshot() {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const hash = s => {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+  // Custom properties are left out: a renamed or added token is not a change in looks, its effect on the
+  // real properties is, and those are all here
+  const text = cs => {
+    let t = "";
+    for (let i = 0; i < cs.length; i++)
+      if (!cs[i].startsWith("--")) t += cs[i] + ":" + cs.getPropertyValue(cs[i]) + ";";
+    return t;
+  };
+  const name = el =>
+    el.tagName.toLowerCase() +
+    (el.id ? "#" + el.id : "") +
+    (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).join(".") : "");
+  const out = {};
+  // Transitions would leave values caught mid-way (and a hidden tab freezes them): hold everything still
+  const still = document.createElement("style");
+  still.textContent = "*,*::before,*::after{transition:none!important;animation:none!important}";
+  document.head.appendChild(still);
+  const view = document.querySelector("#slots").dataset.view;
+  const theme = localStorage.getItem("pe-pedal-theme-v1");
+  for (const t of ["ms70cdr", "ms50g", "ms60b"]) {
+    document.querySelector(`.pedal-mini[data-theme=${t}]`).click();
+    for (const v of ["inspector", "grid"]) {
+      if (document.querySelector("#slots").dataset.view !== v) document.querySelector("#toggleViewBtn").click();
+      await wait(500);
+      const rows = [];
+      for (const el of document.querySelectorAll("#mwShell *, dialog, dialog *")) {
+        let h = hash(text(getComputedStyle(el)));
+        for (const pseudo of ["::before", "::after"]) {
+          const cs = getComputedStyle(el, pseudo);
+          if (cs.content && cs.content !== "none" && cs.content !== "normal") h += "/" + hash(text(cs));
+        }
+        rows.push([name(el), h]);
+      }
+      out[`${t} ${v} ${innerWidth}px`] = rows;
+    }
+  }
+  if (document.querySelector("#slots").dataset.view !== view) document.querySelector("#toggleViewBtn").click();
+  if (theme == null) {
+    localStorage.removeItem("pe-pedal-theme-v1");
+    document.querySelector(".pedal-auto").click();
+  } else document.querySelector(theme === "auto" ? ".pedal-auto" : `.pedal-mini[data-theme=${theme}]`).click();
+  still.remove();
+  return out;
+}
+export function styleDiff(before, after) {
+  const changed = [];
+  for (const state of Object.keys(before)) {
+    const a = before[state],
+      b = after[state];
+    if (!b) {
+      changed.push(`${state}: missing after`);
+      continue;
+    }
+    if (a.length !== b.length) {
+      changed.push(`${state}: ${a.length} elements before, ${b.length} after`);
+      continue;
+    }
+    a.forEach((row, i) => {
+      if (row[1] !== b[i][1]) changed.push(`${state}: ${row[0]}${row[0] !== b[i][0] ? " (now " + b[i][0] + ")" : ""}`);
+    });
+  }
+  return changed;
+}
