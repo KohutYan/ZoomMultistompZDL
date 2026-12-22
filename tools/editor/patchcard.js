@@ -5,7 +5,7 @@
   const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
   const E = root.EditorEngine;
   // Where the code leads when this copy of the editor is one only this computer can open
-  const PUBLIC_EDITOR = "https://kohutyan.github.io/ZoomMultistompZDL/tools/editor.html";
+  const PUBLIC_EDITOR = "https://kohutyan.github.io/multistomp-studio/tools/editor.html";
   const PEDALS = { 0x61: "MS-70CDR", 0x58: "MS-50G", 0x5f: "MS-60B" };
 
   Shell.parts.patchcard = function (S) {

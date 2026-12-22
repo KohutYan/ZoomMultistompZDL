@@ -4,11 +4,11 @@
 USB, build a chain, turn the knobs, install new effects, and share what you made as a picture with a QR code.
 It is one web page: nothing to install, no account, and your patches stay in your own browser.
 
-**[▶ Open MultiStomp Studio](https://kohutyan.github.io/ZoomMultistompZDL/tools/editor.html)** ·
+**[▶ Open MultiStomp Studio](https://kohutyan.github.io/multistomp-studio/tools/editor.html)** ·
 [See the 52 effects](EFFECTS.md) ·
 [Roadmap](ROADMAP.md) ·
 [Changelog](CHANGELOG.md) ·
-[Report a problem](https://github.com/KohutYan/ZoomMultistompZDL/issues/new/choose)
+[Report a problem](https://github.com/KohutYan/multistomp-studio/issues/new/choose)
 
 <p align="center"><img src="graphics/studio/grid.webp" width="900" alt="MultiStomp Studio in the blue of the MS-70CDR: the effects list on the left, the signal chain on an LCD at the top, and the selected effect's sliders and moving picture below"></p>
 
@@ -18,7 +18,7 @@ You can look around without a pedal: it opens on a demo patch.
 
 1. Close Zoom Effect Manager if it is running; it holds the pedal's MIDI port.
 2. Plug the pedal in over USB and open
-   **[MultiStomp Studio](https://kohutyan.github.io/ZoomMultistompZDL/tools/editor.html)** in **Opera or
+   **[MultiStomp Studio](https://kohutyan.github.io/multistomp-studio/tools/editor.html)** in **Opera or
    Edge**. Safari and Firefox have no Web MIDI, and Chrome 152 can send to the pedal but not hear it back.
 3. Click **Connect** and allow MIDI.
 4. **Before you change anything, make two backups:** the patches (**Patches > Back up**) and the
@@ -158,7 +158,7 @@ Not yet checked on a real pedal:
 
 ## Found a problem?
 
-[Open an issue](https://github.com/KohutYan/ZoomMultistompZDL/issues/new/choose). If a pedal was
+[Open an issue](https://github.com/KohutYan/multistomp-studio/issues/new/choose). If a pedal was
 connected, add what **Settings > Diagnostics > Copy diag** gives you. Reports from an MS-50G or an MS-60B are
 especially welcome, also when everything works.
 
