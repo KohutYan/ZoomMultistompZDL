@@ -94,7 +94,7 @@
       if (!box) continue;
       box.classList.add("fxp-tool");
       box.name = "fxp-tool";
-      const text = el("span", "fxp-tool-txt");
+      const text = el("span", "pp-tool-txt");
       text.append(el("b", "", title), el("small", "", note));
       const head = box.querySelector("summary");
       head.innerHTML = svgIcon(icon);
@@ -254,14 +254,8 @@
       const list = $("fxpList"),
         scroll = list.scrollTop;
       list.textContent = "";
-      if (!E.midiOut) {
-        const none = el("div", "fxp-none");
-        const go = el("button", "primary", "Connect");
-        go.type = "button";
-        go.onclick = () => $("connect") && $("connect").click();
-        none.append(el("p", "", "Connect a pedal to see its effects and free space."), go);
-        list.appendChild(none);
-      } else if (!shown.length)
+      if (!E.midiOut) list.appendChild(S.connectNote("Connect a pedal to see its effects and free space."));
+      else if (!shown.length)
         list.appendChild(
           el(
             "p",

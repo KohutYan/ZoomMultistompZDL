@@ -409,7 +409,23 @@
       syncNotice();
     }
 
+    // A list that needs the pedal, without one: what connecting would show, and the button for it
+    const connectNote = text => {
+      const box = document.createElement("div");
+      box.className = "pp-connect";
+      const p = document.createElement("p");
+      p.textContent = text;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "primary";
+      b.textContent = "Connect";
+      b.onclick = () => $("connect") && $("connect").click();
+      box.append(p, b);
+      return box;
+    };
+
     Object.assign(S, {
+      connectNote,
       lcdChain,
       routeInsp,
       setTab,
