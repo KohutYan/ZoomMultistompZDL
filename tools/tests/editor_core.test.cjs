@@ -330,6 +330,196 @@ test("the split wires leave ROUTE, pass through each bus at its own height and m
   assert.match(tight, /M 188\.0 100\.0 C 202\.0 100\.0, 182\.0 60\.0, 196\.0 60\.0/);
 });
 
+/* ---------- Chain Randomizer ---------- */
+
+const POOL = [
+  ["Fuzz", "drive", 30],
+  ["Scorch", "drive", 20],
+  ["Chorus", "mod", 20],
+  ["Shift", "pitch", 20],
+  ["Echo", "delay", 25],
+  ["Tape", "delay", 20],
+  ["Hall", "reverb", 60],
+  ["Room", "reverb", 30],
+  ["Fog", "reverb", 45],
+  ["Grain", "texture", 20],
+  ["Crush", "lofi", 20],
+  ["Wow", "lofi", 20],
+  ["Step", "filter", 20],
+  ["Skip", "glitch", 20],
+  ["Tuner", "utility", 5]
+].map(([name, role, cost], i) => ({ id: i + 1, name, role, cost }));
+const byId = id => POOL.find(e => e.id === id) || null;
+const roll = (over = {}) =>
+  core.randomChain({
+    vibe: "shoegaze",
+    effects: POOL,
+    current: Array(6).fill(null),
+    locked: [],
+    nSlots: 6,
+    budget: 300,
+    random: core.seededRandom(7),
+    ...over
+  });
+
+test("a recipe puts the right kind of effect in each slot it fills, in order", () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const r = roll({ random: core.seededRandom(seed) });
+    r.slots.forEach((id, i) => {
+      if (!id) return;
+      assert.ok(
+        i < 5 && core.VIBES.shoegaze.slots[i].includes(byId(id).role),
+        `seed ${seed} slot ${i + 1}: ${byId(id).role}`
+      );
+    });
+  }
+  // With no chance of an empty slot the whole recipe is filled
+  const full = roll({ emptyChance: 0 });
+  assert.deepEqual(
+    full.slots.map(id => !!id),
+    [true, true, true, true, true, false]
+  );
+});
+
+test("a recipe leaves some slots empty: chains of two to five effects, all lengths turning up", () => {
+  const lengths = {};
+  let gaps = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const r = roll({ random: core.seededRandom(seed) });
+    const n = r.slots.filter(Boolean).length;
+    assert.ok(n >= 2 && n <= 5, `seed ${seed}: ${n} effects`);
+    lengths[n] = (lengths[n] || 0) + 1;
+    const first = r.slots.findIndex(Boolean),
+      last = r.slots.length - 1 - [...r.slots].reverse().findIndex(Boolean);
+    if (r.slots.slice(first, last).some(id => !id)) gaps++;
+  }
+  assert.deepEqual(Object.keys(lengths).sort(), ["2", "3", "4", "5"]);
+  assert.ok(lengths[5] < 150, "a full recipe is not the usual roll: " + JSON.stringify(lengths));
+  assert.ok(lengths[3] + lengths[4] > lengths[2], "mostly three or four: " + JSON.stringify(lengths));
+  assert.ok(gaps > 30, "an empty slot can fall in the middle of the chain: " + gaps);
+});
+
+test("the fewest effects count what the locked slots hold", () => {
+  // Two locked effects already make a chain: the rest may all come out empty
+  const current = [{ id: 1, cost: 30 }, { id: 5, cost: 25 }, null, null, null, null];
+  let none = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const r = roll({ current, locked: [true, true], emptyChance: 0.9, random: core.seededRandom(seed) });
+    if (r.slots.filter(Boolean).length === 2) none++;
+  }
+  assert.ok(none > 100, "with a high chance most rolls add nothing: " + none);
+  // Nothing locked: even a certain "empty" gives two
+  for (let seed = 1; seed <= 50; seed++)
+    assert.equal(roll({ emptyChance: 1, random: core.seededRandom(seed) }).slots.filter(Boolean).length, 2);
+  // A locked empty slot is not an effect
+  for (let seed = 1; seed <= 50; seed++) {
+    const r = roll({ locked: [true, true, true], emptyChance: 1, random: core.seededRandom(seed) });
+    assert.equal(r.slots.filter(Boolean).length, 2);
+    assert.deepEqual(r.slots.slice(0, 3), [0, 0, 0]);
+  }
+});
+
+test("the same seed rolls the same chain; another seed, another", () => {
+  assert.deepEqual(roll().slots, roll().slots);
+  const seen = new Set();
+  for (let seed = 1; seed <= 30; seed++) seen.add(roll({ random: core.seededRandom(seed) }).slots.join());
+  assert.ok(seen.size > 5, "only " + seen.size + " different chains in 30 rolls");
+});
+
+test("no effect twice, nothing from the tools, and the reported cost is the sum", () => {
+  for (const vibe of Object.keys(core.VIBES))
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = roll({ vibe, random: core.seededRandom(seed) });
+      const ids = r.slots.filter(Boolean);
+      assert.equal(new Set(ids).size, ids.length, vibe + " " + seed);
+      assert.ok(ids.every(id => byId(id).role !== "utility"));
+      assert.equal(
+        r.cost,
+        ids.reduce((t, id) => t + byId(id).cost, 0)
+      );
+      assert.equal(r.slots.length, 6);
+    }
+});
+
+test("the chain never costs more than the budget, and a slot nothing fits is left empty", () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    for (const budget of [300, 120, 70, 25, 0]) {
+      const r = roll({ budget, random: core.seededRandom(seed) });
+      assert.ok(r.cost <= budget, `seed ${seed} budget ${budget}: ${r.cost}`);
+    }
+  }
+  assert.deepEqual(roll({ budget: 0 }).slots, [0, 0, 0, 0, 0, 0]);
+  // With little to spend, later slots still get something: an early pick may not take it all
+  const tight = roll({ budget: 110, emptyChance: 0 });
+  assert.ok(tight.slots.filter(Boolean).length >= 4, tight.slots.join());
+});
+
+test("locked slots stay as they are and count against the budget", () => {
+  const current = [null, { id: 7, cost: 60 }, null, { id: 5, cost: 25 }, null, null];
+  for (let seed = 1; seed <= 40; seed++) {
+    const r = roll({
+      current,
+      locked: [false, true, false, true, false, true],
+      budget: 200,
+      random: core.seededRandom(seed)
+    });
+    assert.equal(r.slots[1], 7);
+    assert.equal(r.slots[3], 5);
+    assert.equal(r.slots[5], 0, "a locked empty slot stays empty");
+    assert.ok(r.cost <= 200);
+    assert.equal(r.slots.filter(id => id === 7 || id === 5).length, 2, "a locked effect is not rolled again elsewhere");
+    assert.equal(
+      r.cost,
+      r.slots.filter(Boolean).reduce((t, id) => t + byId(id).cost, 0)
+    );
+  }
+});
+
+test("a five-slot pedal gets five slots", () => {
+  assert.equal(roll({ nSlots: 5, current: Array(5).fill(null) }).slots.length, 5);
+});
+
+test("Chaos fills three to six slots with anything", () => {
+  const counts = new Set();
+  for (let seed = 1; seed <= 80; seed++) {
+    const n = roll({ vibe: "chaos", random: core.seededRandom(seed) }).slots.filter(Boolean).length;
+    assert.ok(n >= 3 && n <= 6, "seed " + seed + ": " + n);
+    counts.add(n);
+  }
+  assert.ok(counts.size >= 3);
+});
+
+test("an unknown vibe falls back to Shoegaze", () => {
+  assert.deepEqual(roll({ vibe: "nope" }).slots, roll().slots);
+});
+
+test("effectRole: by name for this project's effects, by category for Zoom's, tools never", () => {
+  assert.equal(core.effectRole({ name: "Cloud", category: "Delay", custom: true }), "reverb");
+  assert.equal(core.effectRole({ name: "Spool", category: "Delay", custom: true }), "delay");
+  assert.equal(core.effectRole({ name: "GenLoss", category: "Delay", custom: true }), "lofi");
+  assert.equal(core.effectRole({ name: "LFO", category: "Delay", custom: true }), "utility");
+  assert.equal(core.effectRole({ name: "Brand new", category: "Delay", custom: true }), "other");
+  assert.equal(core.effectRole({ name: "HD Hall", category: "Reverb" }), "reverb");
+  assert.equal(core.effectRole({ name: "MS 800", category: "Amp" }), "amp");
+  assert.equal(core.effectRole({ name: "X", category: "gid12" }), "other");
+  assert.equal(core.effectRole({ name: "NAMLite", category: "Delay", custom: true, namSlot: 3 }), "utility");
+  assert.equal(core.effectRole(null), "utility");
+});
+
+test("every name in the role table is a real effect of this project", () => {
+  const db = JSON.parse(
+    require("node:fs").readFileSync(require("node:path").join(__dirname, "../effects_db.json"), "utf8")
+  );
+  const names = new Set(db.custom.map(e => e.name));
+  const roles = {};
+  for (const e of db.custom) if (!e.namSlot && !e.cabSlot) roles[e.name] = core.effectRole({ ...e, custom: true });
+  const unplaced = Object.entries(roles)
+    .filter(([, r]) => r === "other")
+    .map(([n]) => n);
+  assert.deepEqual(unplaced, [], "effects with no role: add them to ROLE_BY_NAME in core.js");
+  assert.ok(names.has("Cloud") && names.has("Spool"));
+});
+
 const cats = require("../editor/categories.js");
 
 test("effects are filed under a category the sidebar knows", () => {

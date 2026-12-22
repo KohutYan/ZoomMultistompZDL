@@ -17,7 +17,7 @@
       selectedMstNode: null,
       showMod: false
     };
-    for (const part of ["layout", "drop", "diff", "blocks", "routing", "inspector", "chain", "fxbrowser"])
+    for (const part of ["layout", "drop", "diff", "blocks", "routing", "inspector", "chain", "fxbrowser", "randomizer"])
       Shell.parts[part](S);
 
     // Keep drawers/dialogs visible outside #pe

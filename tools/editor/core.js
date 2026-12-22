@@ -254,6 +254,170 @@
     );
   }
 
+  /* ---------- Chain Randomizer ---------- */
+
+  // What an effect does in a chain. Zoom's own effects say it with their category. This project's effects all
+  // sit in one group on the pedal, so their category says nothing: they are listed here by name.
+  const ROLE_BY_CATEGORY = {
+    Delay: "delay",
+    Reverb: "reverb",
+    Modulation: "mod",
+    Drive: "drive",
+    Dynamics: "dynamics",
+    Filter: "filter",
+    SFX: "sfx",
+    Amp: "amp",
+    Pedal: "amp"
+  };
+  const ROLE_BY_NAME = {
+    delay: ["Spiral", "Hydra", "Mangle", "Spool", "Chopdly", "GridDly"],
+    reverb: ["Galactic", "Rooms", "Horizon", "HorizonL", "Cloud", "Aurora"],
+    texture: ["Microlm", "Gyre", "Stasis", "Droplets"],
+    pitch: ["Arrakis", "DualShft", "Choral"],
+    glitch: ["Dissolve", "Taffy", "Shatter", "S.GN_L", "Scrub"],
+    lofi: ["GenLoss", "Oxide", "Deform", "Rewire", "Tonic"],
+    drive: ["Scorch", "Dustbox", "Corrupt", "WaveFold", "DirtBox", "Howl"],
+    filter: ["Flower", "Carillon", "Chimera", "SyncEQ"],
+    mod: ["Sweep", "Breather", "EuGate", "Klang"],
+    // Tools, screens and things played from the footswitch: never rolled into a chain
+    utility: ["ADSR", "LFO", "Osc", "Loop", "Scope", "Spectrum", "Ring", "Skull", "DubSiren", "LineSel"]
+  };
+  const NAME_ROLE = {};
+  for (const [role, names] of Object.entries(ROLE_BY_NAME)) for (const n of names) NAME_ROLE[n] = role;
+
+  // "utility" is never picked; "other" (an effect this table does not know) only by Chaos.
+  function effectRole(e) {
+    if (!e) return "utility";
+    if (e.namSlot || e.cabSlot) return "utility"; // a capture or a cabinet is chosen, not rolled
+    if (NAME_ROLE[e.name]) return NAME_ROLE[e.name];
+    if (e.custom) return "other";
+    return ROLE_BY_CATEGORY[e.category] || "other";
+  }
+
+  // A vibe is a chain recipe: what each slot, in order, may hold. Gain first, space last.
+  const VIBES = {
+    shoegaze: { label: "Shoegaze", slots: [["drive"], ["mod", "pitch"], ["delay"], ["reverb"], ["reverb", "texture"]] },
+    ambient: {
+      label: "Ambient",
+      slots: [["pitch", "texture"], ["mod", "filter"], ["delay"], ["reverb"], ["texture", "reverb"]]
+    },
+    lofi: {
+      label: "Lo-Fi",
+      slots: [["lofi"], ["filter", "mod"], ["delay"], ["lofi", "glitch"], ["reverb"]]
+    },
+    // Anything anywhere, three to six of them
+    chaos: { label: "Chaos", slots: null }
+  };
+  const CHAOS_ROLES = [
+    "delay",
+    "reverb",
+    "texture",
+    "pitch",
+    "glitch",
+    "lofi",
+    "drive",
+    "filter",
+    "mod",
+    "sfx",
+    "dynamics",
+    "amp",
+    "other"
+  ];
+
+  // How often a recipe leaves one of its slots empty, and the fewest effects a rolled chain may have
+  const EMPTY_CHANCE = 0.3,
+    MIN_EFFECTS = 2;
+
+  // A small seedable generator, so a roll can be repeated in a test: returns 0 <= x < 1
+  function seededRandom(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Roll a chain. `effects` is what may be used: [{id, name, cost, role}]. `current` is the slots as they
+  // are, [{id, cost} | null], and `locked` marks the ones to keep. The result is an effect id (or 0 for
+  // empty) per slot, the same id as now where a slot is locked. The total cost never passes `budget`: a
+  // slot that nothing affordable fits is left empty, and no effect appears twice. A recipe also leaves
+  // some of its slots empty by chance (`emptyChance`, 0 to fill them all).
+  function randomChain({
+    vibe,
+    effects,
+    current,
+    locked,
+    nSlots,
+    budget,
+    random = Math.random,
+    emptyChance = EMPTY_CHANCE
+  }) {
+    const recipe = (VIBES[vibe] || VIBES.shoegaze).slots;
+    const isLocked = i => !!(locked && locked[i]);
+    const out = [],
+      used = new Set();
+    let left = budget,
+      lockedEmpty = 0;
+    for (let i = 0; i < nSlots; i++) {
+      const cur = current[i];
+      if (!isLocked(i)) continue;
+      if (cur && cur.id) {
+        used.add(cur.id);
+        left -= cur.cost || 0;
+      } else lockedEmpty++;
+    }
+    const pick = list => list[Math.floor(random() * list.length)];
+    const pool = effects.filter(e => e.role !== "utility" && Number.isFinite(e.cost));
+    const cheapest = pool.reduce((m, e) => Math.min(m, e.cost), Infinity);
+    const open = [];
+    for (let i = 0; i < nSlots; i++) if (!isLocked(i)) open.push(i);
+    let wanted;
+    if (recipe) {
+      // A recipe says what may go where, not that every place is taken: each of its slots stays empty with
+      // chance `emptyChance`, so rolls come out as chains of two, three, four or five effects. Never fewer
+      // than MIN_EFFECTS in the whole chain, counting what the locked slots hold.
+      const places = open.filter(i => i < recipe.length);
+      wanted = places.filter(() => random() >= emptyChance);
+      const need = Math.min(places.length, Math.max(0, MIN_EFFECTS - (nSlots - open.length - lockedEmpty)));
+      while (wanted.length < need) {
+        const rest = places.filter(i => !wanted.includes(i));
+        wanted.push(rest[Math.floor(random() * rest.length)]);
+      }
+    } else {
+      // Chaos decides how many slots to fill
+      wanted = open.slice(0, Math.max(0, 3 + Math.floor(random() * 4) - (nSlots - open.length)));
+    }
+    let toFill = wanted.length;
+    for (let i = 0; i < nSlots; i++) {
+      if (isLocked(i)) {
+        out.push(current[i] && current[i].id ? current[i].id : 0);
+        continue;
+      }
+      if (!wanted.includes(i)) {
+        out.push(0);
+        continue;
+      }
+      toFill--;
+      const roles = recipe ? recipe[i] : CHAOS_ROLES;
+      // Leave room for the slots still to come: each must be able to afford at least the cheapest effect
+      const cap = left - (Number.isFinite(cheapest) ? cheapest * toFill : 0);
+      let list = pool.filter(e => roles.includes(e.role) && !used.has(e.id) && e.cost <= cap);
+      if (!list.length) list = pool.filter(e => roles.includes(e.role) && !used.has(e.id) && e.cost <= left);
+      if (!list.length) {
+        out.push(0);
+        continue;
+      }
+      const e = pick(list);
+      used.add(e.id);
+      left -= e.cost;
+      out.push(e.id);
+    }
+    return { slots: out, cost: budget - left };
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -275,7 +439,11 @@
     parseDrop,
     chainStructure,
     serialWire,
-    splitWires
+    splitWires,
+    VIBES,
+    effectRole,
+    seededRandom,
+    randomChain
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;

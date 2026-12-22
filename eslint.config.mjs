@@ -30,7 +30,7 @@ export default [
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: "module",
-      globals: { ...globals.browser, patch: "readonly", BYID: "readonly", midiOut: "readonly", encodePatch: "readonly" }
+      globals: { ...globals.browser, patch: "readonly", BYID: "readonly", midiOut: "readonly", encodePatch: "readonly", undoStack: "readonly", dspBudget: "readonly" }
     },
     rules
   }

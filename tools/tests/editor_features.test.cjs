@@ -360,3 +360,27 @@ test("Unsaved changes compares the buffer with the stored patch when that patch 
   assert.equal(run(ctx, "bufferDiffersFromStored()"), null);
   assert.equal(label(), "");
 });
+
+test("setSlotBlocks changes several slots as one edit, and a null block empties a slot", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const sent = fakePedal(ctx);
+  const before = run(ctx, "JSON.stringify(patch.fx)");
+  const id = run(ctx, "patch.fx[1][1]"),
+    params = run(ctx, "BYID[patch.fx[1][1]].params.length");
+  assert.equal(await run(ctx, `setSlotBlocks([[0,{id:${id},on:1,values:[3,99999]}],[3,null],[2,{id:${id},on:0,values:[]}]])`), true);
+  const fx = JSON.parse(run(ctx, "JSON.stringify(patch.fx)"));
+  assert.equal(fx[0][1], id);
+  assert.equal(fx[0][2], 3);
+  assert.equal(fx[0][3], run(ctx, `BYID[${id}].params[1].max||100`), "values are held to the effect's range");
+  assert.deepEqual(fx[3], Array(11).fill(0));
+  assert.deepEqual(fx[2].slice(0, 2), [0, id]);
+  assert.equal(fx[2][2], run(ctx, `BYID[${id}].params[0].default||0`), "a missing value is the effect's default");
+  assert.equal(run(ctx, "undoStack.length"), 1, "one undo step for all three");
+  assert.equal(sent.filter(m => m[4] === 0x31).length, params * 2, "live values for the two slots that hold an effect");
+  assert.ok(sent.filter(m => m[4] === 0x31).every(m => m[5] === 0 || m[5] === 2));
+  await run(ctx, "doUndo()");
+  assert.equal(run(ctx, "JSON.stringify(patch.fx)"), before);
+  assert.equal(await run(ctx, "setSlotBlocks([])"), false);
+  assert.equal(await run(ctx, "setSlotBlock(0,null)"), false, "one block still needs to be a block");
+});

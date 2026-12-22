@@ -3280,19 +3280,27 @@ function slotBlock(s){
   const e=BYID[f[1]];
   return {id:f[1]>>>0,fx:e?e.name:"",on:f[0]?1:0,values:Array.from({length:9},(_,k)=>f[k+2]|0)};
 }
-async function setSlotBlock(s,blk){
-  if(!patch||!patch.fx[s]||!blk||!blk.id)return false;
-  if(patch.g1&&s>4)return false;
-  const ne=BYID[blk.id], vals=Array.isArray(blk.values)?blk.values:[];
+// Put a block in each listed slot, as one edit: one undo step, one patch write. `list` is [[slot, block]];
+// a null block empties the slot.
+async function setSlotBlocks(list){
+  if(!patch||!Array.isArray(list))return false;
+  const todo=list.filter(([s,blk])=>patch.fx[s]&&!(patch.g1&&s>4)&&(blk==null||blk.id));
+  if(!todo.length)return false;
   pushUndo();
-  const f=patch.fx[s];
-  f[1]=blk.id>>>0;f[0]=blk.on===0?0:1;
-  for(let k=0;k<9;k++){
-    const pd=ne?ne.params[k]:{max:2047,default:0}, v=vals[k];
-    f[k+2]=!pd?0:Math.max(0,Math.min(pd.max||100,typeof v==="number"&&isFinite(v)?Math.round(v):(pd.default||0)));
+  for(const [s,blk] of todo){
+    const f=patch.fx[s];
+    if(blk==null){for(let k=0;k<11;k++)f[k]=0;}
+    else{
+      const ne=BYID[blk.id], vals=Array.isArray(blk.values)?blk.values:[];
+      f[1]=blk.id>>>0;f[0]=blk.on===0?0:1;
+      for(let k=0;k<9;k++){
+        const pd=ne?ne.params[k]:{max:2047,default:0}, v=vals[k];
+        f[k+2]=!pd?0:Math.max(0,Math.min(pd.max||100,typeof v==="number"&&isFinite(v)?Math.round(v):(pd.default||0)));
+      }
+    }
+    for(let k=0;k<11;k++) markDirty(s,k);
+    offWarned[s]=false;
   }
-  for(let k=0;k<11;k++) markDirty(s,k);
-  offWarned[s]=false;
   render();
   if(midiOut&&!READ_ONLY){
     send(zx([0x50])); lastEnable=performance.now(); editModeActive=true;
@@ -3300,11 +3308,15 @@ async function setSlotBlock(s,blk){
     sendFullPatch();
     await sleep(60);
     await materialize();
-    // The patch write moves the effect; its knob values only reach a running effect as live edits
-    replayParams([s],"after placing a block");
+    // The patch write moves the effects; their knob values only reach a running effect as live edits
+    replayParams(todo.filter(([,blk])=>blk).map(([s])=>s),"after placing a block");
   }
-  log(`placed ${ne?ne.name:"effect 0x"+(blk.id>>>0).toString(16)} with its settings in slot ${s+1}`);
+  for(const [s,blk] of todo)log(blk?`placed ${BYID[blk.id]?BYID[blk.id].name:"effect 0x"+(blk.id>>>0).toString(16)} with its settings in slot ${s+1}`:`emptied slot ${s+1}`);
   return true;
+}
+function setSlotBlock(s,blk){
+  if(!blk||!blk.id)return Promise.resolve(false);
+  return setSlotBlocks([[s,blk]]);
 }
 // Variants: the slot's pack mates (packs made in NAM / Cab), in variant order;
 // once the pedal has been read, only those installed on it.
