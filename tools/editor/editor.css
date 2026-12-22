@@ -5916,8 +5916,8 @@ input[type="file"]::file-selector-button:hover {
 .shop-head select {
   height: var(--ctl);
 }
-#slots[data-view="inspector"] .slot.mw-selected .kl,
-#slots[data-view="inspector"] .slot.mw-selected .kv,
+#slots[data-view="inspector"] .slot.mw-selected .knob .kl,
+#slots[data-view="inspector"] .slot.mw-selected .knob .kv,
 #slots[data-view="inspector"] .slot.mw-selected .preset-bar button {
   font-size: var(--fs-body);
 }
@@ -5929,4 +5929,33 @@ input[type="file"]::file-selector-button:hover {
 }
 .pp-count {
   min-width: 0;
+}
+/* The openers of Perform and Modulation are closed cards: the slot card's frame, the height of its header,
+   its title and text */
+.mod-disclosure {
+  min-height: 48px;
+  padding: 0 var(--card-x);
+  gap: var(--sp-3);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 1px 0 rgba(0, 0, 0, 0.18),
+    0 3px 8px rgba(0, 0, 0, 0.14);
+}
+.mod-disclosure b {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  font-size: var(--fs-body);
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.mod-disclosure span,
+#performStatus,
+#modPanel .mod-head .hint {
+  font-size: var(--fs-body);
+}
+/* The slot header's small capitals (ON, the tags, the DSP count) are one size */
+#slots[data-view="inspector"] .slot.mw-selected .slot-state,
+#slots[data-view="inspector"] .slot.mw-selected .slot-strip span {
+  font-size: var(--fs-small);
 }
