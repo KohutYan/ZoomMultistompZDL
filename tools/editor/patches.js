@@ -26,6 +26,10 @@
       toPedal: '<path d="M12 15V5M8 9l4-4 4 4M5 19h14"/>',
       more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
       plus: '<path d="M12 5v14M5 12h14"/>',
+      link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
+      copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+      openFile: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M12 17v-6M9 14l3-3 3 3"/>',
+      paste: '<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 12h6M9 16h4"/>',
       search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
       hideEmpty:
         '<path d="M3 3l18 18"/><path d="M10.5 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.5.9-1.4 2.100-2.700 3.200M6.400 7.700C4.500 9 3.100 10.800 2.500 12c1 1.800 4.500 6 9.500 6 1.300 0 2.500-.3 3.500-.7"/><path d="M9.900 9.900a3 3 0 0 0 4.200 4.200"/>'
@@ -40,9 +44,9 @@
       '<input type="search" id="ppFilter" placeholder="Find a patch…" aria-label="Find a patch by its name or number" autocomplete="off" hidden>' +
       '<button type="button" class="pp-headbtn" id="ppHideEmpty"></button>' +
       '<button type="button" class="pp-headbtn" id="ppSearch"></button>' +
+      '<span class="pp-tools" id="ppPedalTools"></span>' +
       '<details class="pp-menu" id="ppPedalMenu"><summary aria-label="More pedal actions" title="More pedal actions"></summary>' +
       '<div class="pp-menu-items" id="ppPedalMenuItems"></div></details></div>' +
-      '<div class="pp-tools" id="ppPedalTools"></div>' +
       '<div class="pp-list" id="ppPedalList"></div>' +
       "</section>" +
       '<section class="pp-col" id="ppLib" aria-labelledby="ppLibTitle">' +
@@ -72,39 +76,57 @@
         file.hidden = true;
         const b = document.createElement("button");
         b.type = "button";
-        b.textContent = "Open a file…";
+        b.id = "ppOpenFile";
         b.title = "Load a patch file into the editor: .syx, .70cdr, .50g or .60b. Nothing is stored on the pedal";
         b.onclick = () => file.click();
         file.after(b);
       }
-      // Say what each button does, not which format it uses, and whose patch goes out
-      for (const [id, text, title] of [
+      // Rows like the tools of Effects > On the pedal. Each says what it does, not which format it uses
+      const rows = $("shareTools");
+      for (const [id, icon, text, note, title] of [
+        ["shareurl", "link", "Copy a link", "Opens this editor with your patch", ""],
         [
           "copyhex",
+          "copy",
           "Copy as text",
-          "Copy the patch being edited to the clipboard, as text that can be pasted into a message"
+          "To paste into a message",
+          "Copy the patch being edited to the clipboard, as text"
         ],
-        ["shareurl", "Copy a link", "Copy a link that opens this editor with the patch being edited"],
-        ["expsyx", "Save as a file", "Download the patch being edited as a .syx file"],
-        ["pastehex", "Paste from clipboard", "Load a patch that was copied as text. Nothing is stored on the pedal"]
+        ["expsyx", "fromPedal", "Save as a file", "A .syx on your computer", "Download the patch being edited"],
+        ["ppOpenFile", "openFile", "Open a file", "A .syx, .70cdr, .50g or .60b", null],
+        ["pastehex", "paste", "Paste from clipboard", "A patch that was copied as text", null]
       ]) {
         const b = $(id);
         if (!b) continue;
-        b.textContent = text;
-        b.title = title;
+        b.classList.add("pp-tool");
+        b.innerHTML = svgIcon(ICONS[icon]);
+        const txt = el0("span", "pp-tool-txt");
+        txt.append(
+          Object.assign(document.createElement("b"), { textContent: text }),
+          Object.assign(document.createElement("small"), { textContent: note })
+        );
+        b.append(txt);
+        b.title =
+          title === null
+            ? "Loads it into the editor. Nothing is stored on the pedal"
+            : title || "Copy a link that opens this editor with the patch being edited";
+        rows.appendChild(b);
       }
       const h = share.querySelector("h3"),
         hint = share.querySelector(".hint");
-      if (h) h.textContent = "Share";
-      if (hint) hint.id = "ppShareNote";
+      if (h && hint) {
+        h.textContent = "Share";
+        hint.id = "ppShareNote";
+        hint.className = "pp-count";
+        const bar = el0("div", "pp-head");
+        h.before(bar);
+        bar.append(h, hint);
+      }
     }
+    // Whose patch goes out
     const shareNote = () => {
       const n = $("ppShareNote");
-      if (!n) return;
-      const name = E.patch && E.patch.name ? `"${String(E.patch.name).trim()}"` : null;
-      n.textContent = name
-        ? `Sends out the patch being edited, ${name}, or takes one in. Taking one in stores nothing on the pedal.`
-        : "No patch is loaded yet: there is nothing to send out. One can be taken in.";
+      if (n) n.textContent = E.patch && E.patch.name ? String(E.patch.name).trim() : "no patch loaded";
     };
 
     /* ---------- Small helpers ---------- */
@@ -314,8 +336,9 @@
       const read = lib.slice(0, n).filter(Boolean).length;
       list.textContent = "";
       const used = lib.slice(0, n).filter(p => p && !patchGlance(p).empty).length;
+      $("ppPedal").classList.toggle("offline", !online());
       $("ppPedalCount").textContent = !online()
-        ? "not connected"
+        ? ""
         : !read
           ? "not read yet"
           : read < n
@@ -332,24 +355,24 @@
           "Read all",
           "Read every patch from the pedal. It plays each one for a moment: turn the amp down"
         ),
-        engineButton("backup", "Back up", "Save all the pedal's patches to a file"),
-        engineButton("restoreBtn", "Restore…", "Write a backup file to the pedal. This replaces its patches")
+        engineButton("backup", "Back up", "Save all the pedal's patches to a file")
       );
       for (const b of tools.children) b.disabled = !!($(b.dataset.engine) && $(b.dataset.engine).disabled);
-      // What empties the whole pedal is kept out of the row of everyday buttons
+      // What replaces or empties the whole pedal is kept out of the row of everyday buttons
       menuItems("ppPedalMenu", [
+        ["Restore a backup…", "Write a backup file to the pedal. This replaces its patches", "restoreBtn"],
         ["Clear all patches…", "Write an empty patch into every slot of the pedal", "clearBank", true]
       ]);
 
       if (!read) {
         list.appendChild(
-          el(
-            "p",
-            "pp-empty",
-            online()
-              ? "The pedal's patches have not been read. Read all lists them (the pedal plays each one for a moment)."
-              : "Connect a pedal to see its patches."
-          )
+          online()
+            ? el(
+                "p",
+                "pp-empty",
+                "The pedal's patches have not been read. Read all lists them (the pedal plays each one for a moment)."
+              )
+            : S.connectNote("Connect a pedal to see its patches.")
         );
         return;
       }

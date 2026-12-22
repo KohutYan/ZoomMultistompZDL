@@ -4549,25 +4549,6 @@ input[type="file"]::file-selector-button:hover {
   gap: var(--sp-4);
   min-width: 0;
 }
-.tab-page .pp-share h3 {
-  margin: 0;
-  min-height: var(--ctl-s);
-  display: flex;
-  align-items: center;
-}
-.pp-share .hint {
-  margin: 0;
-  font-size: var(--fs-small);
-}
-.pp-share .bar {
-  padding: 0;
-  gap: var(--sp-2);
-}
-.pp-share .bar button {
-  min-height: var(--ctl-s);
-  padding: 0 var(--sp-3);
-  font-size: var(--fs-small);
-}
 .pp-share [hidden] {
   display: none;
 }
@@ -5473,11 +5454,11 @@ input[type="file"]::file-selector-button:hover {
   font-size: var(--fs-body);
 }
 .pp-list {
-  max-height: calc(100vh - 290px);
+  max-height: calc(100vh - 206px);
   padding-top: var(--sp-2);
 }
 #ppLib .pp-list {
-  max-height: calc(100vh - 500px);
+  max-height: calc(100vh - 580px);
 }
 .pp-row {
   min-height: 46px;
@@ -5538,21 +5519,6 @@ input[type="file"]::file-selector-button:hover {
 .pp-menu-items button {
   min-height: var(--ctl);
   padding: 0 var(--sp-3);
-  font-size: var(--fs-body);
-}
-.tab-page .pp-share h3 {
-  min-height: var(--ctl);
-}
-.pp-share .hint {
-  font-size: var(--fs-body);
-  line-height: 1.45;
-}
-.pp-share .bar {
-  gap: var(--sp-2);
-}
-.pp-share .bar button {
-  min-height: var(--ctl);
-  padding: 0 var(--sp-4);
   font-size: var(--fs-body);
 }
 /* Effects */
@@ -5638,12 +5604,6 @@ input[type="file"]::file-selector-button:hover {
   text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap; /* "Slot 4" broke in two where the header is tight */
-}
-
-/* The Share card gets the line the other two have under their head */
-.pp-share .hint {
-  border-top: 1px solid var(--line);
-  padding-top: var(--sp-3);
 }
 
 /* The top tabs are one segmented control, as Serial / Parallel / Split is on the chain: the four in one
@@ -5839,14 +5799,14 @@ input[type="file"]::file-selector-button:hover {
   max-height: calc(100vh - 420px);
   min-height: 240px;
 }
-#fxPedal.offline .pp-list {
+.pp-col.offline .pp-list {
   min-height: 0;
 }
-#fxPedal.offline .pp-tools,
+.pp-col.offline .pp-head > :not(h3, .pp-count),
 #fxStatus.idle {
   display: none;
 }
-.fxp-none {
+.pp-connect {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5855,10 +5815,10 @@ input[type="file"]::file-selector-button:hover {
   text-align: center;
   color: var(--text-secondary);
 }
-.fxp-none p {
+.pp-connect p {
   margin: 0;
 }
-.fxp-none button {
+.pp-connect button {
   padding: 0 var(--sp-4);
 }
 .fxp-row b {
@@ -6030,7 +5990,6 @@ input[type="file"]::file-selector-button:hover {
 }
 .tab-page .pp-head,
 .tab-page .shop-head,
-.tab-page .pp-share > h3,
 .tab-page #fxNamBox .t3k-row {
   box-sizing: content-box;
   min-height: 48px;
@@ -6052,8 +6011,7 @@ input[type="file"]::file-selector-button:hover {
   margin: var(--sp-4) 0 var(--sp-2);
 }
 /* The column's own 12px gap makes it 20 */
-.tab-page .pp-col > .pp-head,
-.tab-page .pp-share > h3 {
+.tab-page .pp-col > .pp-head {
   margin-bottom: var(--sp-2);
 }
 .tab-page .shop-grid,
@@ -6062,10 +6020,6 @@ input[type="file"]::file-selector-button:hover {
   margin-top: 20px;
 }
 .tab-page .pp-list {
-  border-top: 0;
-  padding-top: 0;
-}
-.pp-share .hint {
   border-top: 0;
   padding-top: 0;
 }
@@ -6711,16 +6665,16 @@ html:not(.phone) .mw-nav svg {
   box-shadow: 0 0 0 2px var(--text);
 }
 
-/* ================= Effects, On the pedal: the list, and the column of tools beside it ================= */
+/* ================= Patches, and Effects > On the pedal: the list, and a column beside it ================= */
 @media (min-width: 821px) {
-  .fxp-page {
+  .tab-page > .pp {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
 }
-.tab-page .fxp-tools {
+.tab-page :is(.fxp-tools, .pp-share) {
   gap: 0;
 }
-.tab-page .fxp-tools > .pp-head {
+.tab-page :is(.fxp-tools, .pp-share) > .pp-head {
   margin-bottom: 0;
 }
 /* Each tool is a row of the card, not a card of its own */
@@ -6739,12 +6693,69 @@ html:not(.phone) .mw-nav svg {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  min-height: 60px;
+  min-height: 52px;
   list-style: none;
 }
 .fxp-tool > summary::-webkit-details-marker {
   display: none;
 }
+/* Share: the same rows, each a button */
+.tab-page .pp-share .bar {
+  display: block;
+  padding: 0;
+}
+.tab-page .pp-share .pp-tool {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  text-align: left;
+}
+.tab-page .pp-share .pp-tool:last-child {
+  border-bottom: 0;
+}
+.pp-share .pp-tool:hover:not(:disabled) b {
+  text-decoration: underline;
+}
+.pp-head .pp-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-head > :is(h3, button, details) {
+  flex: none;
+}
+/* Where one line cannot hold them, the buttons with words take a row of their own under the title */
+@media (max-width: 1100px) {
+  .tab-page :is(#ppPedal, #fxPedal) > .pp-head {
+    flex-wrap: wrap;
+    padding: var(--sp-2) 0;
+    min-height: var(--ctl);
+  }
+  :is(#ppPedal, #fxPedal) > .pp-head .pp-tools {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .pp-head input[type="search"] {
+    flex: 1 1 90px;
+    width: 90px;
+  }
+}
+@media (min-width: 821px) and (max-width: 1100px) {
+  #ppPedal .pp-list {
+    max-height: calc(100vh - 290px);
+  }
+}
+.pp-tool > svg,
 .fxp-tool > summary svg {
   flex: none;
   fill: none;
@@ -6763,19 +6774,19 @@ html:not(.phone) .mw-nav svg {
 .fxp-tool[open] > summary svg:last-child {
   transform: rotate(90deg);
 }
-.fxp-tool-txt {
+.pp-tool-txt {
   flex: 1;
   min-width: 0;
 }
-.fxp-tool-txt b,
-.fxp-tool-txt small {
+.pp-tool-txt b,
+.pp-tool-txt small {
   display: block;
 }
-.fxp-tool-txt b {
+.pp-tool-txt b {
   font-size: var(--fs-body);
   font-weight: 600;
 }
-.fxp-tool-txt small {
+.pp-tool-txt small {
   font-size: var(--fs-small);
   font-weight: 400;
   color: var(--text-secondary);

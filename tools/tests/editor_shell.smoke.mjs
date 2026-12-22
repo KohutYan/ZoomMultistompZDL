@@ -257,6 +257,17 @@ export default async function smoke() {
         /Connect a pedal/.test(q("#ppPedalList").textContent),
         q("#ppPedalList").textContent
       );
+      q("#navPatches").click();
+      await wait(40);
+      check(
+        "with the same button as Effects, and no tools that cannot work",
+        !!q("#ppPedalList .pp-connect button").offsetParent && !q("#ppPedalTools").offsetParent
+      );
+      check(
+        "Share is five rows, each with an icon",
+        qa("#shareTools > .pp-tool").length === 5 && qa("#shareTools > .pp-tool > svg").length === 5
+      );
+      check("and says whose patch goes out", q("#ppShareNote").textContent === patch.name.trim());
       check(
         "the library always has a folder, and a way to add one",
         qa(".pp-frow").length >= 1 && /New folder/.test(q("#ppLibMenuItems").textContent)
@@ -286,7 +297,7 @@ export default async function smoke() {
       check("offline it says to connect", /Connect a pedal/.test(q("#fxpList").textContent));
       check(
         "once, with a button to do it",
-        !!q("#fxpList .fxp-none button").offsetParent && !q("#fxStatus").offsetParent && !q("#fxpTools").offsetParent
+        !!q("#fxpList .pp-connect button").offsetParent && !q("#fxStatus").offsetParent && !q("#fxpTools").offsetParent
       );
       {
         const rows = qa("#fxTools .fxp-tool");
