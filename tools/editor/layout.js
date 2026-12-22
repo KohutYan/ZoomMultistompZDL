@@ -24,8 +24,7 @@
     const navTabs = { grid: $("navGrid") };
     for (const [key, label] of [
       ["patches", "Patches"],
-      ["effects", "Effects"],
-      ["nam", "NAM / Cab"]
+      ["effects", "Effects"]
     ]) {
       const b = document.createElement("button");
       b.type = "button";
@@ -168,7 +167,7 @@
       $("browserTab").hidden = true;
     }
 
-    // Main Workspace: 4 true full-page tab views (#viewGrid, #viewPatches, #viewEffects, #viewNamCab)
+    // Main Workspace: 3 true full-page tab views (#viewGrid, #viewPatches, #viewEffects)
     const m = $("mwMain");
     m.textContent = "";
     const viewGrid = document.createElement("div");
@@ -285,7 +284,7 @@
     for (const id of ["emptyEditor", "slots", "modPanel", "mstRouting"]) if ($(id)) viewGrid.appendChild($(id));
     m.appendChild(viewGrid);
 
-    // Mount the contents of the 3 drawers as true full-page workspace views
+    // Mount the contents of the drawers as true full-page workspace views
     const mountDrawerToTab = (viewId, title, sub, drawerId) => {
       const wrap = document.createElement("div");
       wrap.id = viewId;
@@ -321,14 +320,10 @@
         "Effects on the Pedal",
         "Install, update, and remove custom & stock .ZDL effects over USB",
         "effectsDrawer"
-      ),
-      nam: mountDrawerToTab(
-        "viewNamCab",
-        "NAM / Cab IR Loader",
-        "Load neural amp captures (.nam) and cabinet impulse responses (.wav)",
-        "namCabDrawer"
       )
     };
+    // Captures and cabinets are effects too: their card is a view of the Effects page (storage.js switches)
+    if ($("fxNamBox")) tabViews.effects.querySelector(".tab-page").appendChild($("fxNamBox"));
     const setTab = key => {
       if (!tabViews[key]) return;
       for (const [k, v] of Object.entries(tabViews)) v.hidden = k !== key;

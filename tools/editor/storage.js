@@ -1,7 +1,8 @@
-/* The Effects page's two views. "Library" is shop.js: what can be put on the pedal. "On the pedal" is here:
+/* The Effects page's three views. "Library" is shop.js: what can be put on the pedal. "NAM / Cab" is the
+   engine's card for amp captures and cabinets. "On the pedal" is here:
    how full the pedal is, every effect on it with its size and the stored patches that use it, and removing
-   several at once. Reading, writing and every check are the engine's; the engine's rarer tools (Zoom's
-   updater, a file, the clash check, a restore) stay below the list as it made them. */
+   several at once. Reading, writing and every check are the engine's; its rarer tools (Zoom's updater, a
+   file, the clash check, a restore) are the column beside the list, as Share is on the Patches page. */
 (function (root) {
   "use strict";
   const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
@@ -9,7 +10,7 @@
   Shell.parts.storage = function (S) {
     const { $ } = S;
     const { effectUse } = root.EditorCore;
-    const { CAT_META, catKeyFor } = root.EditorCategories;
+    const { CAT_META, catKeyFor, svgIcon } = root.EditorCategories;
     const view = $("viewEffects"),
       page = view && view.querySelector(".tab-page"),
       shop = $("shopPanel");
@@ -23,7 +24,8 @@
     seg.setAttribute("role", "group");
     seg.setAttribute("aria-label", "Effects page");
     seg.innerHTML =
-      '<button type="button" data-mode="library">Library</button><button type="button" data-mode="pedal">On the pedal</button>';
+      '<button type="button" data-mode="library">Library</button><button type="button" data-mode="pedal">On the pedal</button>' +
+      '<button type="button" data-mode="nam">NAM / Cab</button>';
     shop.before(seg);
     const setMode = mode => {
       view.dataset.mode = mode;
@@ -50,7 +52,11 @@
       '<div class="fxp-filters" id="fxpFilters" role="group" aria-label="Show"></div>' +
       '<div class="fxp-sel" id="fxpSel"></div>' +
       '<div class="pp-list" id="fxpList"></div>';
-    shop.after(card);
+    const cols = document.createElement("div");
+    cols.id = "fxPedalPage";
+    cols.className = "pp fxp-page";
+    cols.appendChild(card);
+    shop.after(cols);
     // The engine's save link and status line belong to this view; its progress bar shows in both
     for (const id of ["fxSave", "fxStatus"]) if ($(id)) card.appendChild($(id));
 
@@ -60,6 +66,44 @@
       if (text != null) n.textContent = text;
       return n;
     };
+
+    /* ---------- The column of tools: the engine's own boxes, one open at a time ---------- */
+
+    const tools = el("section", "pp-col fxp-tools");
+    tools.id = "fxTools";
+    const toolsHead = el("div", "pp-head");
+    toolsHead.appendChild(el("h3", "", "Add and restore"));
+    tools.appendChild(toolsHead);
+    for (const [inside, title, note, icon] of [
+      [
+        "fxUpdater",
+        "Zoom's own effects",
+        "Put them back from Zoom's updater",
+        '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'
+      ],
+      ["fxFile", "Install a file", "A .zdl from your computer", '<path d="M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6"/>'],
+      [
+        "fxCheckFiles",
+        "Check files",
+        "See clashes before installing",
+        '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/>'
+      ],
+      ["fxRestoreFile", "Restore a backup", "Put back the effects you saved", '<path d="M4 12a8 8 0 1 0 3-6M4 4v4h4"/>']
+    ]) {
+      const box = $(inside) && $(inside).closest("details");
+      if (!box) continue;
+      box.classList.add("fxp-tool");
+      box.name = "fxp-tool";
+      const text = el("span", "fxp-tool-txt");
+      text.append(el("b", "", title), el("small", "", note));
+      const head = box.querySelector("summary");
+      head.innerHTML = svgIcon(icon);
+      head.append(text);
+      head.insertAdjacentHTML("beforeend", svgIcon('<path d="M9 6l6 6-6 6"/>'));
+      tools.appendChild(box);
+    }
+    cols.appendChild(el("div", "pp-side")).appendChild(tools);
+
     const proxy = (id, text, title) => {
       const b = el("button", "", text);
       b.type = "button";
@@ -134,11 +178,15 @@
         b.disabled = !E.midiOut || !!(src && src.disabled);
         if (b.dataset.engine === "fxUpdateAll") b.hidden = !src || src.hidden;
       }
+      // Without a pedal the list says so itself: no tools that cannot work, and not the same words twice
+      card.classList.toggle("offline", !E.midiOut);
+      const line = $("fxStatus");
+      if (line) line.classList.toggle("idle", !E.midiOut && /^Connect, then read/.test(line.textContent));
       const sig = JSON.stringify([all, writable, room, filter, [...selected], !!E.midiOut]);
       if (sig === drawn) return;
       drawn = sig;
 
-      $("fxpCount").textContent = !E.midiOut ? "not connected" : all.length ? `${all.length} effects` : "not read yet";
+      $("fxpCount").textContent = !E.midiOut ? "" : all.length ? `${all.length} effects` : "not read yet";
       $("fxpRoom").hidden = !room;
       if (room) {
         $("fxpBlocks").textContent = `${room.used} of ${room.blocks} blocks used`;
@@ -206,20 +254,25 @@
       const list = $("fxpList"),
         scroll = list.scrollTop;
       list.textContent = "";
-      if (!shown.length)
+      if (!E.midiOut) {
+        const none = el("div", "fxp-none");
+        const go = el("button", "primary", "Connect");
+        go.type = "button";
+        go.onclick = () => $("connect") && $("connect").click();
+        none.append(el("p", "", "Connect a pedal to see its effects and free space."), go);
+        list.appendChild(none);
+      } else if (!shown.length)
         list.appendChild(
           el(
             "p",
             "pp-empty",
-            !E.midiOut
-              ? "Connect a pedal to see what is on it."
-              : !all.length
-                ? "The pedal's files have not been read yet."
-                : filter === "unused"
-                  ? all.some(r => r.known)
-                    ? "Every effect on the pedal is used by a patch."
-                    : "Read all the pedal's patches first (Patches page): until then nothing can be called unused."
-                  : "None."
+            !all.length
+              ? "The pedal's files have not been read yet."
+              : filter === "unused"
+                ? all.some(r => r.known)
+                  ? "Every effect on the pedal is used by a patch."
+                  : "Read all the pedal's patches first (Patches page): until then nothing can be called unused."
+                : "None."
           )
         );
       for (const r of shown) {
@@ -252,7 +305,8 @@
 
     let saved = "library";
     try {
-      saved = localStorage.getItem(MODE_KEY) === "pedal" ? "pedal" : "library";
+      const last = localStorage.getItem(MODE_KEY);
+      if (last === "pedal" || last === "nam") saved = last;
     } catch (_) {}
     view.classList.add("fxp-on");
     setMode(saved);

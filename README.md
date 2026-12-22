@@ -99,7 +99,7 @@ for synths and drum machines on this toolchain (MIT). They're
 
 **Beta: testers wanted.** Your own amp captures
 ([NAM](https://www.neuralampmodeler.com/)) and cabinet IRs as effects on the
-pedal. In the editor's **NAM / Cab** panel, pick a capture from
+pedal. In the editor, open **Effects > NAM / Cab**, pick a capture from
 [TONE3000](https://www.tone3000.com/) or a file, give it a name and an icon,
 and install it. It's converted in your browser; nothing is uploaded.
 

@@ -12,8 +12,8 @@
   const DROP_KINDS = [
     { key: "patch", re: /\.(syx|70cdr|50g|60b)$/i, input: "impsyx", tab: "grid", label: "patch" },
     { key: "zdl", re: /\.zdl$/i, input: "fxFile", tab: "effects", label: ".ZDL effect" },
-    { key: "nam", re: /\.nam$/i, input: "fxNamFile", tab: "nam", label: "NAM capture" },
-    { key: "cab", re: /\.wav$/i, input: "fxCabFile", tab: "nam", label: "cabinet" }
+    { key: "nam", re: /\.nam$/i, input: "fxNamFile", tab: "effects", mode: "nam", label: "NAM capture" },
+    { key: "cab", re: /\.wav$/i, input: "fxCabFile", tab: "effects", mode: "nam", label: "cabinet" }
   ];
 
   const isHexByte = c =>

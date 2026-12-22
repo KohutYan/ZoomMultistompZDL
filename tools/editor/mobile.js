@@ -22,9 +22,7 @@
       navGrid:
         '<rect x="3" y="8.500" width="7" height="7" rx="1.500"/><rect x="14" y="8.500" width="7" height="7" rx="1.500"/><path d="M10 12h4"/>',
       navPatches: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
-      navEffects: '<path d="M12 3.500l2 6.500 6.500 2-6.500 2-2 6.500-2-6.500-6.500-2 6.500-2z"/>',
-      navNam:
-        '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="14" r="4"/><path d="M8.500 6.500h7"/>'
+      navEffects: '<path d="M12 3.500l2 6.500 6.500 2-6.500 2-2 6.500-2-6.500-6.500-2 6.500-2z"/>'
     };
     for (const [id, icon] of Object.entries(TAB_ICONS))
       if ($(id)) $(id).insertAdjacentHTML("afterbegin", svgIcon(icon));

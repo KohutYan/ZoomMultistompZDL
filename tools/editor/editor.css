@@ -3098,7 +3098,7 @@ button.primary,
   border-radius: 3px;
   background: var(--rubber);
 }
-/* ---- Patches / Effects / NAM-Cab pages in the pedal look ---- */
+/* ---- Patches / Effects pages in the pedal look ---- */
 .tab-page > .bar:empty {
   display: none;
 }
@@ -5724,9 +5724,10 @@ input[type="file"]::file-selector-button:hover {
   color: var(--text-secondary);
 }
 
-/* ================= Effects page: Library / On the pedal ================= */
+/* ================= Effects page: Library / On the pedal / NAM / Cab ================= */
 #viewEffects[data-mode="library"] .tab-page > :not(.fxp-modes, #shopPanel, #fxProgress, #fwNote),
-#viewEffects[data-mode="pedal"] #shopPanel,
+#viewEffects[data-mode="pedal"] :is(#shopPanel, #fxNamBox),
+#viewEffects[data-mode="nam"] .tab-page > :not(.fxp-modes, #fxNamBox, #fxProgress, #fwNote),
 /* replaced by the list above them: the engine's intro, its buttons, its two tables */
 #viewEffects.fxp-on .tab-page > .hint:not(#fwNote),
 #viewEffects.fxp-on .tab-page > .bar,
@@ -5837,6 +5838,28 @@ input[type="file"]::file-selector-button:hover {
 #fxPedal .pp-list {
   max-height: calc(100vh - 420px);
   min-height: 240px;
+}
+#fxPedal.offline .pp-list {
+  min-height: 0;
+}
+#fxPedal.offline .pp-tools,
+#fxStatus.idle {
+  display: none;
+}
+.fxp-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5) 0;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.fxp-none p {
+  margin: 0;
+}
+.fxp-none button {
+  padding: 0 var(--sp-4);
 }
 .fxp-row b {
   font-size: var(--fs-name);
@@ -6015,8 +6038,18 @@ input[type="file"]::file-selector-button:hover {
   padding: 0;
   border-bottom: 1px solid var(--line);
 }
+/* Equal air above and below, also when signing in wraps it or a phone makes its button taller */
 .tab-page #fxNamBox .t3k-row {
   align-items: center;
+  box-sizing: border-box;
+  padding: var(--sp-2) 0;
+}
+/* The installed captures sit above that row: no gap while there are none */
+#fxNamRows:empty {
+  display: none;
+}
+.tab-page #fxNamRows {
+  margin: var(--sp-4) 0 var(--sp-2);
 }
 /* The column's own 12px gap makes it 20 */
 .tab-page .pp-col > .pp-head,
@@ -6676,4 +6709,88 @@ html:not(.phone) .mw-nav svg {
 /* The red light on the red pedal's bar */
 :root[data-pedal-theme="ms60b"].phone .mw-online #connect::before {
   box-shadow: 0 0 0 2px var(--text);
+}
+
+/* ================= Effects, On the pedal: the list, and the column of tools beside it ================= */
+@media (min-width: 821px) {
+  .fxp-page {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  }
+}
+.tab-page .fxp-tools {
+  gap: 0;
+}
+.tab-page .fxp-tools > .pp-head {
+  margin-bottom: 0;
+}
+/* Each tool is a row of the card, not a card of its own */
+.tab-page details.fxp-tool {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.tab-page details.fxp-tool:last-child {
+  border-bottom: 0;
+}
+.tab-page .fxp-tool > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 60px;
+  list-style: none;
+}
+.fxp-tool > summary::-webkit-details-marker {
+  display: none;
+}
+.fxp-tool > summary svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 20px;
+  height: 20px;
+}
+.fxp-tool > summary svg:last-child {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.fxp-tool[open] > summary svg:last-child {
+  transform: rotate(90deg);
+}
+.fxp-tool-txt {
+  flex: 1;
+  min-width: 0;
+}
+.fxp-tool-txt b,
+.fxp-tool-txt small {
+  display: block;
+}
+.fxp-tool-txt b {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.fxp-tool-txt small {
+  font-size: var(--fs-small);
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.fxp-tool > .hint {
+  margin: 0;
+}
+.fxp-tool > .hint:empty,
+.fxp-tool > [role="table"]:empty {
+  display: none;
+}
+.fxp-tool > .bar {
+  padding: var(--sp-3) 0 var(--sp-4);
+}
+.fxp-tool > [role="table"] {
+  max-height: 50vh;
+  overflow: auto;
 }

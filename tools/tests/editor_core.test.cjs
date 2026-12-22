@@ -76,12 +76,12 @@ test("dropped files are sorted by kind, case ignored, unknown ones reported", ()
 });
 
 test("each kind names the import it goes to", () => {
-  const by = Object.fromEntries(core.DROP_KINDS.map(k => [k.key, [k.input, k.tab]]));
+  const by = Object.fromEntries(core.DROP_KINDS.map(k => [k.key, [k.input, k.tab, k.mode]]));
   assert.deepEqual(by, {
-    patch: ["impsyx", "grid"],
-    zdl: ["fxFile", "effects"],
-    nam: ["fxNamFile", "nam"],
-    cab: ["fxCabFile", "nam"]
+    patch: ["impsyx", "grid", undefined],
+    zdl: ["fxFile", "effects", undefined],
+    nam: ["fxNamFile", "effects", "nam"],
+    cab: ["fxCabFile", "effects", "nam"]
   });
 });
 
