@@ -392,6 +392,7 @@
       const roller = document.createElement("span");
       roller.className = "chain-roller";
       roller.append(vibe, dice);
+      if (S.allOffBtn) right.appendChild(S.allOffBtn); // the one button: moved here, not copied
       right.append(roller, Object.assign(document.createElement("span"), { className: "chain-head-status" }));
       head.append(left, right);
       return head;

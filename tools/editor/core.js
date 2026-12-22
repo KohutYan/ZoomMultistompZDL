@@ -783,6 +783,23 @@
     });
   }
 
+  /* ---------- A patch at a glance (the Patches page's rows) ---------- */
+
+  // The effects of a patch in slot order, how much DSP they take, and whether it is an empty one.
+  // info(id) gives {name, cost, cat} for an effect ID, or null for one nothing here knows.
+  function patchGlance(patch, info = () => null) {
+    const effects = [];
+    let cost = 0;
+    for (const f of (patch && patch.fx) || []) {
+      const id = f && f[1] ? f[1] >>> 0 : 0;
+      if (!id) continue;
+      const e = info(id) || {};
+      effects.push({ id, name: e.name || "0x" + id.toString(16), cat: e.cat || null, on: !!f[0] });
+      if (Number.isFinite(e.cost)) cost += e.cost;
+    }
+    return { effects, cost, empty: !effects.length };
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -844,7 +861,8 @@
     missingInBank,
     installPlan,
     shopStatus,
-    shopFilter
+    shopFilter,
+    patchGlance
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;

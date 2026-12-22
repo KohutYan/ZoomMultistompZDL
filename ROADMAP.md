@@ -60,6 +60,7 @@ Also landed with Phase 1:
 - [x] **[L · 1–1.5d]** Dynamic NAM / CabIR Zero-Collision ID Allocator (read truth from pedal `.ZDL`s, auto-pick free `fxid`): the choice was already in the engine (`fsNewSlots`, from upstream: every effect ID on the pedal is read at install and a slot whose ID another effect has is passed over, with a test). Added here: the choice is shown before anything is written. Under the NAM and cab forms a line names the slot and effect ID a new one will get, how many slots are free, and which slots were passed over and for which file. Checked against a stand-in file list in the browser; not on a pedal
 
 ## Backlog / Later
+- [x] **Patches page rebuilt** (2026-12-22, not on the original plan): the tab now shows the pedal's fifty patches on the left and the browser library on the right, with dragging between them. Each row shows the patch's effects as dots in their categories' colours and its DSP share; actions have names and tooltips instead of symbols. Every action is the engine's own. Checked against a stand-in bank in the browser; not on a pedal
 - [ ] **[S · 2–3h]** Perform Mode 1-Click Templates (*Auto-Swell*, *Momentary Glitch*, *Bar-Synced On/Off*, *Bus Crossfade*)
 - [ ] **[M · 3–4h]** Shareable Patch Card (PNG export with LCD chain, knob values, and `#patch=` QR code)
 - [ ] **[S · 2–3h]** Integrated 1-bit Cover Art Painter (wire `cover_editor.html` into NAM/Cab/Custom ZDL)

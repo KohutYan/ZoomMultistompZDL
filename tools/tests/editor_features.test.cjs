@@ -458,6 +458,35 @@ test("a quick reconnect believes the pedal's patch number only when the stored p
   assert.equal(pick([5, 6], "Empty", lib(names), null, { cur: null }, 50), null, "no answer, twins: unknown, as before");
 });
 
+test("the kept copy of the bank follows every change to it", () => {
+  const src = PE_HTML;
+  const body = (name, to) => src.slice(src.indexOf(name), src.indexOf(to, src.indexOf(name)));
+  // Every bank change redraws the list, and the list's redraw brings the quick-reconnect snapshot up to date
+  assert.match(body("function renderLibrary(){", "library.slice"), /snapSoon\(\);/);
+  assert.match(src, /function snapSoon\(\)\{[^}]*snapSave\(\)/);
+  // An erase leaves the raw copy an empty patch too, not the patch that was erased
+  const erase = body("async function libDelete(i){", "log(`erased");
+  assert.match(erase, /libraryRaw\[i\]=back/);
+  assert.match(erase, /else libraryRaw\[i\]=/);
+  // A store makes the bank's copy of that patch what was stored
+  const store = body('$("storebtn").onclick', "banner(fresh?");
+  assert.match(store, /libraryRaw\[curProg\]=fresh\.slice\(\)/);
+});
+
+test("a damaged file list is not kept for the quick reconnect, nor believed from it", () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, 'fsIndex=[{file:"Hydra.ZDL",gid:8,fxid:1},{file:"Spool.ZDL",gid:8,fxid:2}]');
+  const sound = files => run(ctx, `fsFilesSound(${JSON.stringify(files)})`);
+  const info = { gid: 8, fxid: 1, version: "1.00" };
+  assert.equal(sound([{ name: "HYDRA.ZDL", info }, { name: "STOCK.ZDL", info: null }, { name: "FLST_SEQ.ZDT" }]), true);
+  assert.equal(sound([{ name: "HYDRA.ZDL", info }, { name: "HYDRA.ZDL", info }]), false, "a file named twice");
+  assert.equal(sound([{ name: "HYDRA.ZDL", info: null }]), false, "one of this project's effects with no header");
+  assert.equal(sound(null), false);
+  const src = PE_HTML;
+  assert.match(src, /if\(!fsFilesSound\(snap\.files\)\)throw/);
+  assert.match(src, /fsFilesSound\(fsFiles\.files\)\?fsFiles\.files\.map/);
+});
+
 test("a guess never decides where Store writes: it only fills in the question", () => {
   const src = PE_HTML;
   const store = src.slice(src.indexOf('$("storebtn").onclick'), src.indexOf("await waitIdle(3000)", src.indexOf('$("storebtn").onclick')));

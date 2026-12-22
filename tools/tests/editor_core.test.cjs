@@ -895,3 +895,26 @@ test("effect library: shop.json matches what it is built from", () => {
         assert.ok(c.text.toLowerCase().includes(w.toLowerCase()), c.name + ": " + w);
   }
 });
+
+test("a patch at a glance: its effects in order, their DSP, and whether it is empty", () => {
+  const info = id =>
+    ({ 10: { name: "Spool", cost: 20, cat: "Delay" }, 20: { name: "Rooms", cost: 30.5, cat: "Reverb" } })[id] || null;
+  const g = core.patchGlance({ fx: [[1, 10], [0, 0], [0, 20], [1, 999], null, [1, 0]] }, info);
+  assert.deepEqual(g.effects, [
+    { id: 10, name: "Spool", cat: "Delay", on: true },
+    { id: 20, name: "Rooms", cat: "Reverb", on: false },
+    { id: 999, name: "0x3e7", cat: null, on: true }
+  ]);
+  assert.equal(g.cost, 50.5, "an effect nothing knows adds no cost");
+  assert.equal(g.empty, false);
+  assert.deepEqual(
+    core.patchGlance({
+      fx: [
+        [1, 0],
+        [0, 0]
+      ]
+    }),
+    { effects: [], cost: 0, empty: true }
+  );
+  assert.deepEqual(core.patchGlance(null), { effects: [], cost: 0, empty: true });
+});

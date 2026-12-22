@@ -1445,12 +1445,20 @@ function loaderDraw(t){
    closed show their old contents until the next full read. */
 const SNAP_KEY=()=>"pe-snapshot-v1:"+DEVID, AUTO_KEY="pe-autoconnect-v1";
 let snapRestoredAt=0;                          // when the restored snapshot was taken (0: this session read the pedal)
+// Whether a file list can be trusted as what the pedal holds: every name once, and a header for each of
+// this project's effects.
+function fsFilesSound(files){
+  if(!Array.isArray(files))return false;
+  const names=files.map(f=>String(f.name||"").toUpperCase());
+  if(new Set(names).size!==names.length)return false;
+  return !files.some(f=>/\.ZDL$/i.test(f.name)&&f.info==null&&fsIndex&&fsIndex.some(e=>e.file.toUpperCase()===String(f.name).toUpperCase()));
+}
 function snapSave(){
   try{
     if(!midiOut||!PEDAL_ID||g1fam())return;
     const N=bankSize(), raws=libraryRaw.slice(0,N);
     if(!raws.every(d=>d&&d.length>=patchLen()))return;          // only a complete bank is worth restoring
-    const files=fsFiles&&fsFiles.files?fsFiles.files.map(f=>({name:f.name,size:f.size,info:f.info})):null;
+    const files=fsFiles&&fsFiles.files&&fsFilesSound(fsFiles.files)?fsFiles.files.map(f=>({name:f.name,size:f.size,info:f.info})):null;
     localStorage.setItem(SNAP_KEY(),JSON.stringify({t:snapRestoredAt||Date.now(),dev:DEVID,fw:String(PEDAL_ID.fw||""),cur:curProg,
       raws:raws.map(d=>btoa(String.fromCharCode(...d))),files}));
   }catch(e){}
@@ -1488,7 +1496,12 @@ async function snapRestore(snap,probed){
       loaderStep("effects","active");
       if(snap.files&&snap.files.length){
         busy=true;busySince=performance.now();
-        try{await fsLoadIndex();fsHeadsLoad();fsInstalled=null;await fsShowFiles(snap.files.map(f=>({...f})));}
+        try{await fsLoadIndex();fsHeadsLoad();fsInstalled=null;
+          // A list taken while a read was failing is not kept: a file named twice, or one of this project's
+          // effects with no header read (it then counts as not on the pedal). Seen after two browser tabs
+          // talked to the pedal at once. The pedal is read instead.
+          if(!fsFilesSound(snap.files))throw new Error("the kept file list is damaged");
+          await fsShowFiles(snap.files.map(f=>({...f})));}
         catch(e){fsInstalled=null;}
         finally{busy=false;}
       }
@@ -2522,6 +2535,11 @@ async function libDelete(i){
   busy=true; busySince=performance.now();
   library[i]=emptyPatch();
   await writeSlot(i,library[i]);
+  // Keep the raw copy in step: it is what the quick-reconnect snapshot and "Unsaved changes" read.
+  // Left as it was, a reload showed the erased patch's effects again.
+  const back=midiOut?await readOnce(i,60,1200):null;
+  if(back){ libraryRaw[i]=back; library[i]=decodePatch(back); }
+  else libraryRaw[i]=Array.from(encodePatch(library[i],EMPTY146));
   busy=false; renderLibrary(); await refreshCurrent();
   log(`erased #${i+1}`);
 }
@@ -2734,7 +2752,22 @@ function replayParams(slots, why){
   if(skipped) log(`slot(s) 4-6 not replayed ${why}: the pedal ignores live 0x31 there, `
                 + `so those keep their old sound until a knob is moved ON THE PEDAL`, "warn");
 }
+// Switch the pedal to stored patch i and show it (the bank list's click; the shell's Patches page too)
+async function loadStoredPatch(i){
+  if(!midiOut){banner("Connect MIDI first.");return;}
+  await waitIdle(2500); curProg=i;
+  send([0xc0,i]); await sleep(80);
+  await reread();                    // load + read the stored patch
+  await materialize();               // push it back so it PLAYS (not silent-on-load)
+  renderLibrary();
+}
+// The bank as last known is kept for a quick reconnect (snapSave). Every change to it redraws this
+// list, so this is where the kept copy is brought up to date; without it a reload after an erase, a
+// rename, a swap or a store showed the bank as it was at the last full read.
+let snapTimer=0;
+function snapSoon(){ clearTimeout(snapTimer); snapTimer=setTimeout(()=>{ if(!busy&&!syncing)snapSave(); else snapSoon(); },400); }
 function renderLibrary(){
+  snapSoon();
   const root=$("librows"); root.innerHTML=""; root.classList.remove("hint");
   const q=(($("bankFilter")&&$("bankFilter").value)||"").trim().toLowerCase();
   library.slice(0,bankSize()).forEach((p,i)=>{
@@ -2762,12 +2795,7 @@ function renderLibrary(){
     if(p&&p.unmapped)nm.title="Name read from the pedal; its effects aren't mapped for this model yet (read-only).";
     nm.tabIndex=0;nm.setAttribute("role","button");nm.setAttribute("aria-label",`Load patch ${i+1}: ${p?p.name:"unread"}`);
     nm.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();nm.click();}};
-    nm.onclick=midiAction(async()=>{ if(!midiOut){banner("Connect MIDI first.");return;} await waitIdle(2500); curProg=i;
-      send([0xc0,i]); await sleep(80);
-      await reread();                    // load + read the stored patch
-      await materialize();               // push it back so it PLAYS (not silent-on-load)
-      renderLibrary();
-    });
+    nm.onclick=midiAction(()=>loadStoredPatch(i));
     row.append(num,nm);
     if(p){
       const up=document.createElement("button");up.textContent="↑";up.title="swap with previous";
@@ -2793,6 +2821,8 @@ let LLIB=(()=>{try{const v=JSON.parse(localStorage.getItem(LLKEY));
   if(v&&Array.isArray(v.folders)&&v.folders.length)return v;}catch(_){}
   return {folders:[{name:"Default",patches:[]}]};})();
 let curFolder=0;
+// The folder the library's actions work on (the shell's Patches page picks it from its own list)
+function llFolder(i){ if(i!==undefined&&LLIB.folders[i]){curFolder=i;renderLocalLib();} return curFolder; }
 function llSave(){ try{localStorage.setItem(LLKEY,JSON.stringify(LLIB));}
   catch(e){ banner("Couldn't save library: "+e.message); } }
 const b64FromBytes=a=>btoa(String.fromCharCode.apply(null,a));
@@ -3683,7 +3713,9 @@ $("storebtn").onclick=midiAction(async()=>{
   await sleep(300);
   }finally{ busy=false; }
   const fresh=await readCurrent(80,1600);
-  if(fresh){ rawFromPedal=fresh.slice(); rawPatch=fresh.slice(); patch=decodePatch(fresh); render(); }
+  if(fresh){ rawFromPedal=fresh.slice(); rawPatch=fresh.slice(); patch=decodePatch(fresh); render();
+    // The bank list holds what is stored: this patch is now that (it kept the old one until a full read)
+    if(libraryRaw[curProg]){ libraryRaw[curProg]=fresh.slice(); library[curProg]=decodePatch(fresh); renderLibrary(); updateActionState(); } }
   banner(fresh?"Saved and reloaded pedal patch "+n+".":"Save sent, but the pedal did not confirm the reload. Re-read to check.");
 });
 $("bwtest").onclick=midiAction(async()=>{
