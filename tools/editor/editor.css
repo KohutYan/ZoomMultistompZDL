@@ -4337,6 +4337,95 @@ input[type="file"]::file-selector-button:hover {
   }
 }
 
+/* ================= Missing effects ================= */
+.health-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 11px 16px;
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
+  border-left-width: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 9%, var(--surface));
+  color: var(--text);
+}
+.health-strip[hidden] {
+  display: none;
+}
+.health-strip[data-tone="quiet"],
+.health-strip[data-tone="busy"],
+.health-strip[data-tone="done"] {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.health-strip[data-tone="done"] {
+  border-left-color: var(--ok, #2e7d32);
+}
+.health-text {
+  flex: 1;
+  min-width: 0;
+}
+.health-text b {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--warn);
+}
+.health-strip[data-tone="quiet"] .health-text b,
+.health-strip[data-tone="busy"] .health-text b,
+.health-strip[data-tone="done"] .health-text b {
+  color: var(--text-secondary);
+}
+.health-text p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.health-text p.sub {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.health-acts {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.health-acts button {
+  white-space: nowrap;
+}
+/* The slot itself, on the chain */
+.chain-node.missing .chain-box {
+  border-style: dashed;
+  border-color: var(--warn);
+}
+.chain-node.missing .chain-box::after {
+  content: "!";
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--warn);
+  color: var(--surface);
+  font: 700 11px/16px var(--ui, system-ui, sans-serif);
+  text-align: center;
+}
+.chain-node.missing .chain-node-sub {
+  color: var(--warn);
+}
+@media (max-width: 700px) {
+  .health-strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .health-acts {
+    flex-wrap: wrap;
+  }
+}
+
 /* Keyboard focus on the chain's nodes */
 .chain-node:focus {
   outline: none;

@@ -764,3 +764,67 @@ test("effects are filed under a category the sidebar knows", () => {
   }
   assert.match(cats.svgIcon('<path d="M0 0"/>'), /^<svg viewBox="0 0 24 24" aria-hidden="true"><path/);
 });
+
+test("missing effects: the slots of a patch whose effect the pedal lacks", () => {
+  const fx = [[1, 100], [1, 0], [0, 200], [1, 300], null, [1, 100]];
+  assert.deepEqual(core.missingInPatch(fx, new Set([100])), [
+    { slot: 2, id: 200 },
+    { slot: 3, id: 300 }
+  ]);
+  assert.deepEqual(core.missingInPatch(fx, new Set([100, 200, 300])), []);
+  assert.deepEqual(core.missingInPatch(fx, null), [], "an unread pedal lacks nothing that can be named");
+  assert.deepEqual(core.missingInPatch(null, new Set()), []);
+});
+
+test("missing effects: across the bank, which patches use each", () => {
+  const bank = [
+    {
+      fx: [
+        [1, 100],
+        [1, 200]
+      ]
+    },
+    null,
+    {
+      fx: [
+        [1, 200],
+        [1, 200]
+      ]
+    },
+    { fx: [[1, 300]] }
+  ];
+  const m = core.missingInBank(bank, new Set([100]));
+  assert.deepEqual(
+    [...m],
+    [
+      [200, [0, 2]],
+      [300, [3]]
+    ]
+  );
+  assert.equal(core.missingInBank(bank, null).size, 0);
+});
+
+test("missing effects: the ID a patch stores for a ZDL's group and number", () => {
+  assert.equal(core.zdlPatchId(8, 426), 5505808, "ADSR, as effects_db.json has it");
+});
+
+test("missing effects: where each one can be installed from", () => {
+  const index = [{ file: "ADSR.ZDL", name: "ADSR", gid: 8, fxid: 426 }];
+  const stock = { 77: true, 78: true };
+  const plan = core.installPlan([5505808, 77, 78, 999, 77], {
+    index,
+    stock,
+    updater: new Set([78]),
+    nameOf: id => ({ 77: "Chorus", 78: "Hall" })[id]
+  });
+  assert.deepEqual(
+    plan.map(p => [p.name, p.how]),
+    [
+      ["ADSR", "project"],
+      ["Chorus", "updater"],
+      ["Hall", "zoom"],
+      ["0x3e7", "unknown"]
+    ]
+  );
+  assert.equal(plan[0].entry, index[0]);
+});

@@ -238,6 +238,41 @@ export default async function smoke() {
     await wait(60);
     check("and says what it needs", /MIDISTOMP/.test(note()) && !clock.classList.contains("on"), note());
 
+    // Missing effects: said only for a pedal whose effects were read
+    {
+      const strip = q("#healthStrip");
+      const marked = () => qa(".chain-node.missing").length;
+      check("offline nothing is called missing", !!strip && strip.hidden && marked() === 0);
+      const wasOut = midiOut,
+        wasInstalled = fsInstalled;
+      try {
+        const used = patch.fx.map(f => f[1] >>> 0).filter(Boolean);
+        midiOut = { state: "connected", send() {} };
+        fsInstalled = new Set(used);
+        render();
+        await wait(60);
+        check("a pedal that holds every effect of the patch gets no notice", strip.hidden && marked() === 0);
+        const at = patch.fx.findIndex(f => f[1]);
+        fsInstalled = new Set(used.filter(id => id !== patch.fx[at][1] >>> 0));
+        render();
+        await wait(60);
+        check(
+          "an effect the pedal lacks is named with its slot",
+          !strip.hidden &&
+            /Not on the pedal/i.test(strip.textContent) &&
+            strip.textContent.includes(`(slot ${at + 1})`),
+          strip.textContent
+        );
+        check("and its node on the chain is marked", marked() >= 1 && !!q(`.chain-node.missing[data-slot="${at}"]`));
+      } finally {
+        midiOut = wasOut;
+        fsInstalled = wasInstalled;
+        render();
+        await wait(60);
+      }
+      check("gone again without the pedal", strip.hidden && marked() === 0);
+    }
+
     // PERFORM is an optional block: no row without a pedal whose firmware has it
     const perfRow = q("#performDisclosure");
     check("PERFORM is not in the chain head", !q(".chain-perform-btn"));

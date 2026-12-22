@@ -17,6 +17,7 @@ const CORE = [
   "./editor/randomizer.js",
   "./editor/clock.js",
   "./editor/perform.js",
+  "./editor/health.js",
   "./editor/modulation.js",
   "./editor/theme.js",
   "./editor/main.js",
