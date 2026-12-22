@@ -27,14 +27,14 @@
     /* patch_editor.html compat tokens */
     --ink:var(--text); --ink-soft:var(--line); --panel:var(--surface); --dim:var(--faint); --b:1px;
   }
-  /* MS-70CDR: pale blue enamel, blue backlit LCD. Also the look before a pedal is known. */
+  /* MS-70CDR: pale blue enamel, grey reflective LCD. Also the look before a pedal is known. */
   :root,:root[data-pedal-theme="ms70cdr"]{
     --background:#a8c8e8; --sidebar:#9cbee1; --top-bg:#90b5dc; --surface:#b8d4ef; --surface-raised:#cde2f6;
     --surface-hover:#e0eefb; --field:#93b6da; --preview:#93b6da; --line:#7ba0c7; --line-hover:#4f7399;
     --control-border:#6489b1; --text:#0f171f; --text-secondary:#1f2c39; --muted:#384c60; --faint:#516a84;
     --accent:#14181d; --accent-hover:#2e353d; --accent-ink:#ffffff; --accent-soft:rgba(15,23,31,.13); --accent-line:rgba(15,23,31,.5);
     --ok:#0f7f3f; --warn:#8a5200; --err:#b81d28;
-    --screen-bg:#3346c4; --screen-fg:#e8efff;
+    --screen-bg:#c2c8c8; --screen-fg:#2a353a;   /* test: the same grey LCD as the other two (was #3346c4 / #e8efff) */
     color-scheme:light;
   }
   /* MS-50G: brushed silver, grey reflective LCD */
@@ -500,7 +500,7 @@
   .pedal-mini:hover:not(:disabled){background:var(--body);border-color:rgba(0,0,0,.75);transform:translateY(-1px)}
   .pedal-mini::before{content:"";position:absolute;left:50%;top:3px;width:12px;height:8px;margin-left:-6px;border-radius:1.5px;background:var(--lcd);box-shadow:0 0 0 1px #17181b}
   .pedal-mini::after{content:"";position:absolute;left:50%;bottom:3.5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#17181b;box-shadow:inset 0 0 0 2px #17181b,inset 0 0 0 4px #9a9ea4}
-  .pedal-mini[data-theme="ms70cdr"]{--body:#a8c8e8;--lcd:#3346c4}
+  .pedal-mini[data-theme="ms70cdr"]{--body:#a8c8e8;--lcd:#a9b0b0}
   .pedal-mini[data-theme="ms50g"]{--body:#c9cccf;--lcd:#a9b0b0}
   .pedal-mini[data-theme="ms60b"]{--body:#a21d2c;--lcd:#a9b0b0}
   .pedal-mini[aria-checked="true"]{outline:2px solid var(--text);outline-offset:2px}
