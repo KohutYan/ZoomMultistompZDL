@@ -27,9 +27,10 @@
       "fxbrowser",
       "randomizer",
       "clock",
-      "perform"
+      "perform",
+      "health"
     ])
-      Shell.parts[part](S);
+      if (Shell.parts[part]) Shell.parts[part](S); // a page older than its scripts may not have loaded a new part
 
     // Keep drawers/dialogs visible outside #pe
     const pe = $("pe");
@@ -92,6 +93,7 @@
         S.applyPedalTheme(true);
         if (S.syncClock) S.syncClock();
         if (S.syncPerform) S.syncPerform();
+        if (S.syncHealth) S.syncHealth();
       } catch (e) {}
     };
     syncModel();
