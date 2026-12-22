@@ -727,6 +727,45 @@ test("targets read as the pedal's CC chart names them", () => {
   assert.equal(core.performTarget(0xf0).kind, "unknown");
 });
 
+test("templates: what each fills in, and why one does not fit", () => {
+  const fx = (name, on, ...params) => ({ name, on, params: params.map(([n, value, max = 100]) => ({ name: n, value, max })) });
+  const get = (ctx, control = "down") => Object.fromEntries(core.performTemplates(ctx, control).map(t => [t.key, t]));
+  const uro = fx("Uroboros", true, ["Mode", 44], ["Repeat", 36], ["Intens", 21], ["Echo", 35], ["Reverb", 6]);
+  let t = get({ slots: [uro, null, null, null, null, null] });
+  assert.equal(t.swell.target, 18); // FX1's fourth knob, Echo
+  assert.deepEqual(t.swell.moves.pressAction, { value: 100, next: 0, lag: 10, even: false }); // now, over a bar
+  assert.deepEqual(t.swell.moves.pressFollow, { value: 35, next: 6, lag: 10, even: false }); // back after two
+  assert.equal(t.momentary.target, 14);
+  assert.deepEqual([t.momentary.moves.holdAction.value, t.momentary.moves.holdRelease.value], [1, 0]);
+  assert.match(t.momentary.note, /Uroboros is on/);
+  assert.deepEqual([t.bar.moves.pressAction.next, t.bar.moves.pressFollow.next, t.bar.moves.pressFollow.value], [5, 6, 0]);
+  assert.match(t.crossfade.why, /Parallel or Split/);
+  // The footswitch does Momentary by itself
+  assert.deepEqual(get({ slots: [uro] }, "footswitch").momentary.moves, {});
+
+  // A mix comes before a level, one already at the top is passed over, and never above 100 of 150
+  t = get({ slots: [fx("Drive", true, ["Level", 80, 150]), fx("Verb", true, ["Mix", 100]), fx("Dly", false, ["Time", 1], ["Mix", 30])], mode: 1 });
+  assert.equal(t.swell.target, 36);
+  assert.equal(t.bar.target, 34, "the effect that is off is the one to play in");
+  assert.equal(t.bar.note, "");
+  assert.deepEqual([t.crossfade.target, t.crossfade.moves.pressAction.value, t.crossfade.moves.holdAction.value], [86, 100, 0]);
+  t = get({ slots: [fx("Drive", true, ["Level", 80, 150])], mode: 2, out: 2 });
+  assert.equal(t.swell.moves.pressAction.value, 100);
+  assert.match(t.crossfade.why, /Split output/);
+  assert.ok(get({ slots: [fx("Fuzz", true, ["Gain", 20], ["F.B", 10])] }).swell.why, "gain and feedback are not raised");
+  t = get({ slots: [null, null] });
+  assert.ok(t.swell.why && t.momentary.why && t.bar.why && t.crossfade.why);
+
+  // What a template fills in survives the pedal's format
+  const e = core.emptyPerform();
+  const made = get({ slots: [uro] }).swell;
+  e.controls[4].target = made.target;
+  Object.assign(e.controls[4].moves, made.moves);
+  const back = core.decodePerform(core.encodePerform(e)).controls[4];
+  assert.equal(back.target, 18);
+  assert.deepEqual([back.moves.pressAction, back.moves.pressFollow], [made.moves.pressAction, made.moves.pressFollow]);
+});
+
 test("the entry travels in fifteen chunks of fourteen bytes, the last padded with two zeros", () => {
   const bytes = Array.from({ length: 208 }, (_, i) => (i * 5 + 1) & 0xff);
   const chunks = Array.from({ length: core.PERFORM_CHUNKS }, (_, k) => core.performChunk(bytes, k));

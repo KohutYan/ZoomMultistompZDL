@@ -691,6 +691,93 @@
   const performInUse = e =>
     !!e && e.valid && (e.controls.some(c => c.target !== TARGET_NONE) || e.looper.some(l => l.target !== TARGET_NONE));
 
+  /* Ready-made assignments for one control. `slots`: the patch's effects as {name, on, params: [{name, max,
+     value}]}, null where empty; `mode` and `out` as MIDISTOMP numbers them. Each template is {key, name, hint}
+     with a `target` and `moves`, or with `why` it does not fit this patch. A press sets a fixed value, it
+     does not toggle: that is why Bar on / off also says when the effect goes off again.
+     A Follow lands its NEXT after the Action, so a swell of one bar up starts back after two. */
+  const SWELL_TOP = 100;
+  // What a swell may raise, best first. Feedback and gain are left out: raised to the top they run away.
+  const SWELL_KNOBS = [
+    /^(mix|blend|bal|balance|wet|fxlvl|e\.lvl)$/i,
+    /^(echo|reverb|verb|swell)$/i,
+    /^(level|out|output|vol|volume)$/i
+  ];
+  function performTemplates({ slots, mode = 0, out = 0 }, controlKey) {
+    const next = name => PERFORM_NEXT.indexOf(name),
+      lag = name => PERFORM_LAG.indexOf(name),
+      move = (value, when = "Now", ramp = "Off") => ({ value, next: next(when), lag: lag(ramp), even: false });
+    const used = slots.map((s, slot) => (s ? { ...s, slot } : null)).filter(Boolean);
+
+    let swell = null;
+    for (const names of SWELL_KNOBS) {
+      for (const s of used) {
+        const knob = s.params.slice(0, 9).findIndex(p => {
+          const top = Math.min(p.max, SWELL_TOP);
+          return names.test(p.name) && top > 1 && p.value <= top * 0.9;
+        });
+        if (knob >= 0) swell = { s, knob, p: s.params[knob] };
+        if (swell) break;
+      }
+      if (swell) break;
+    }
+    // An effect that is off now is the one waiting to be switched on; else the last in the chain
+    const burst = used.find(s => !s.on) || used[used.length - 1] || null;
+    const onOff = burst && {
+      target: 14 + burst.slot * 10,
+      note: burst.on
+        ? `FX${burst.slot + 1} ${burst.name} is on in this patch. Turn it off and save the patch, so it is heard only when you play it in.`
+        : ""
+    };
+    const list = [
+      swell
+        ? {
+            key: "swell",
+            name: "Swell",
+            hint: `Press: ${swell.p.name} up, then back`,
+            target: 15 + swell.s.slot * 10 + swell.knob,
+            moves: {
+              pressAction: move(Math.min(swell.p.max, SWELL_TOP), "Now", "1 bar"),
+              pressFollow: move(swell.p.value, "2 bars", "1 bar")
+            }
+          }
+        : { key: "swell", name: "Swell", why: "No mix, echo or level with room to rise" },
+      onOff
+        ? {
+            key: "momentary",
+            name: "Momentary",
+            hint: `${burst.name} on while held`,
+            ...onOff,
+            // Held, the footswitch flips an effect's on/off by itself
+            moves: controlKey === "footswitch" ? {} : { holdAction: move(1), holdRelease: move(0) }
+          }
+        : { key: "momentary", name: "Momentary", why: "No effect in this patch" },
+      onOff
+        ? {
+            key: "bar",
+            name: "Bar on / off",
+            hint: `${burst.name} on at the bar, for 2 bars`,
+            ...onOff,
+            moves: { pressAction: move(1, "1 bar"), pressFollow: move(0, "2 bars") }
+          }
+        : { key: "bar", name: "Bar on / off", why: "No effect in this patch" },
+      (mode === 1 || mode === 2) && out !== 2
+        ? {
+            key: "crossfade",
+            name: "Bus crossfade",
+            hint: "Press: to bus B. Hold: to A",
+            target: 86,
+            moves: { pressAction: move(100, "Now", "1 bar"), holdAction: move(0, "Now", "1 bar") }
+          }
+        : {
+            key: "crossfade",
+            name: "Bus crossfade",
+            why: out === 2 && mode ? "Not with a Split output" : "Needs Parallel or Split"
+          }
+    ];
+    return list;
+  }
+
   // The entry travels fourteen bytes at a time, in fifteen chunks; the last holds its final twelve bytes
   // and two zeros.
   const performChunk = (bytes, k) => {
@@ -866,6 +953,7 @@
     PERFORM_NEXT,
     PERFORM_LAG,
     performTarget,
+    performTemplates,
     decodePerform,
     encodePerform,
     emptyPerform,

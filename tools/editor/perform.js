@@ -255,7 +255,57 @@
 
     // Which control the detail panel shows: 0-6 a control, 7 the looper
     const LOOPER = 7;
-    let selected = 0;
+    let selected = 0,
+      advice = null; // what a template just used still needs from the patch: {index, target, text}
+
+    /* ---------- Templates: in the place of a control's moves while it has no target ---------- */
+
+    const TEMPLATE_CURVES = {
+      swell: "M2 26L40 4H72L118 26",
+      momentary: "M2 26H40V4H76V26H118",
+      bar: "M2 26H30V4H90V26H118",
+      crossfade: "M2 4C50 4 70 26 118 26M2 26C50 26 70 4 118 4"
+    };
+    function templates() {
+      const mix = S.curMstVal ? S.curMstVal() : E.mstVal || {};
+      const slots = ((E.patch && E.patch.fx) || []).map((f, slot) => {
+        const e = effectAt(slot);
+        return e
+          ? {
+              name: e.name,
+              on: !!f[0],
+              params: e.params.map((p, k) => ({ name: p.name, max: p.max || 0, value: f[k + 2] | 0 }))
+            }
+          : null;
+      });
+      return C.performTemplates({ slots, mode: mix.mode, out: mix.out }, C.PERFORM_CONTROLS[selected].key);
+    }
+    function applyTemplate(key) {
+      const t = templates().find(x => x.key === key);
+      if (!t || t.why) return;
+      const ctl = entry.controls[selected];
+      ctl.target = t.target;
+      for (const m of C.PERFORM_MOVES) ctl.moves[m.key] = t.moves[m.key] || null;
+      advice = t.note ? { index: selected, target: t.target, text: t.note } : null;
+      render();
+    }
+    function buildTemplates() {
+      const grid = el("div", "pf-templates");
+      for (const t of templates()) {
+        const b = el("button", "pf-template");
+        b.type = "button";
+        b.disabled = !!t.why;
+        b.dataset.template = t.key;
+        b.title = t.why
+          ? `${t.name}: ${t.why}`
+          : `Fill this control in with ${t.name}. The pedal is not touched until Write`;
+        b.innerHTML = `<svg viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><path d="${TEMPLATE_CURVES[t.key]}"/></svg>`;
+        b.append(el("b", null, t.name), el("span", null, t.why || t.hint));
+        b.onclick = () => applyTemplate(t.key);
+        grid.appendChild(b);
+      }
+      return grid;
+    }
 
     // A target in two parts, as the pedal's Perform screen writes it: the module, then what in it
     function targetParts(byte) {
@@ -417,12 +467,13 @@
       );
       detail.appendChild(head);
       if (ctl.target === NONE) {
-        detail.appendChild(
+        detail.append(
           el(
             "p",
             "pf-hint",
-            `Pick what ${meta.label.toLowerCase()} moves in Perform mode. Its gestures appear here once it has a target.`
-          )
+            `Pick what ${meta.label.toLowerCase()} moves in Perform mode, or start from one of these.`
+          ),
+          buildTemplates()
         );
         return detail;
       }
@@ -437,6 +488,8 @@
           })
         );
       }
+      if (advice && advice.index === selected && advice.target === ctl.target)
+        detail.appendChild(el("p", "pf-hint", advice.text));
       return detail;
     }
 
