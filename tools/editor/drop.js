@@ -65,7 +65,8 @@
             );
           } else {
             giveFiles(inp, list);
-            tab = "nam";
+            tab = k.tab;
+            if (S.setEffectsMode) S.setEffectsMode(k.mode);
             show = $(k.input + "Btn") || inp;
             S.setTab(tab);
             reveal(show); // fitting a cabinet takes seconds: show the page that reports it now

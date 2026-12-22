@@ -41,10 +41,10 @@ export default async function smoke() {
 
     // Layout
     check(
-      "four tabs",
+      "three tabs",
       qa(".mw-nav button")
         .map(b => b.textContent)
-        .join() === "Grid,Patches,Effects,NAM / Cab",
+        .join() === "Grid,Patches,Effects",
       qa(".mw-nav button").map(b => b.textContent)
     );
     check("six chain nodes", qa(".chain-node").length === 6, qa(".chain-node").length);
@@ -169,7 +169,6 @@ export default async function smoke() {
     for (const [id, name] of [
       ["navPatches", "Patches"],
       ["navEffects", "Effects"],
-      ["navNam", "NAM / Cab"],
       ["navGrid", "Grid"]
     ]) {
       q("#" + id).click();
@@ -285,8 +284,30 @@ export default async function smoke() {
       mode("pedal");
       check("On the pedal hides the library", !q("#shopPanel").offsetParent && !!q("#fxPedal").offsetParent);
       check("offline it says to connect", /Connect a pedal/.test(q("#fxpList").textContent));
+      check(
+        "once, with a button to do it",
+        !!q("#fxpList .fxp-none button").offsetParent && !q("#fxStatus").offsetParent && !q("#fxpTools").offsetParent
+      );
+      {
+        const rows = qa("#fxTools .fxp-tool");
+        check("the four tools are one card", rows.length === 4 && rows.every(d => !!d.offsetParent), rows.length);
+        rows[0].querySelector("summary").click();
+        rows[1].querySelector("summary").click();
+        await wait(40);
+        check("one tool is open at a time", !rows[0].open && rows[1].open && !!q("#fxInstallFile").offsetParent);
+        rows[1].querySelector("summary").click();
+      }
+      mode("nam");
+      check(
+        "NAM / Cab is the page's third view, alone",
+        !!q("#fxNamBox").offsetParent && !q("#shopPanel").offsetParent && !q("#fxPedal").offsetParent
+      );
+      check("with both of its file buttons", !!q("#fxNamFileBtn").offsetParent && !!q("#fxCabFileBtn").offsetParent);
       mode("library");
-      check("and Library brings it back", !!q("#shopPanel").offsetParent && !q("#fxPedal").offsetParent);
+      check(
+        "and Library brings it back",
+        !!q("#shopPanel").offsetParent && !q("#fxPedal").offsetParent && !q("#fxNamBox").offsetParent
+      );
       const all = cards().length;
       check("the library's search starts closed", !q("#shopSearch").offsetParent && !!q("#shopFind").offsetParent);
       q("#shopFind").click();
