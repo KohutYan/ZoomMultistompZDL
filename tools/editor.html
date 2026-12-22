@@ -675,6 +675,9 @@
   .chain-node.off.sel:not(.empty) .chain-box{background:var(--line-hover);color:var(--screen-bg)}
   .chain-led{background:var(--line)}
   .chain-led.on{background:var(--led);box-shadow:0 0 7px var(--led)}
+  /* The generic button hover would repaint it in the surface color: a lit LED stays lit, and glows a little more */
+  .chain-led:hover:not(:disabled){background:var(--line-hover);border-color:transparent}
+  .chain-led.on:hover:not(:disabled){background:var(--led);box-shadow:0 0 11px var(--led)}
   .chain-io,.helix-diamond{background:var(--screen-bg);border-radius:6px}
   .chain-io.sel,.helix-diamond.sel{background:var(--screen-fg);color:var(--screen-bg);box-shadow:none}
   .helix-diamond.sel .helix-diamond-in,.helix-diamond.sel .helix-diamond-in small{color:var(--screen-bg)}
