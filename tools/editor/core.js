@@ -762,6 +762,27 @@
     });
   }
 
+  /* ---------- The effect library's cards (tools/shop.json) ---------- */
+
+  // Whether the pedal holds a card's effect: "on", "off", or "unknown" before its effects were read
+  const shopStatus = (card, installed) => (!installed ? "unknown" : installed.has(card.id >>> 0) ? "on" : "off");
+
+  /* The cards to show. query: every word must be in the name, the description, what it is modelled on,
+     its group or a knob name. group and pack: exact, or "" for all. only: "off" for those the pedal
+     lacks, "sample" for those with a sound sample. */
+  function shopFilter(cards, { query = "", group = "", pack = "", only = "", installed = null } = {}) {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return cards.filter(c => {
+      if (group && c.group !== group) return false;
+      if (pack && c.pack !== pack) return false;
+      if (only === "off" && shopStatus(c, installed) !== "off") return false;
+      if (only === "sample" && !c.sample) return false;
+      if (!terms.length) return true;
+      const hay = [c.name, c.text, c.inspired, c.group, ...(c.knobs || [])].filter(Boolean).join(" ").toLowerCase();
+      return terms.every(t => hay.includes(t));
+    });
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -821,7 +842,9 @@
     zdlPatchId,
     missingInPatch,
     missingInBank,
-    installPlan
+    installPlan,
+    shopStatus,
+    shopFilter
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;

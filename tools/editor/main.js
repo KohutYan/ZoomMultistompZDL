@@ -28,7 +28,8 @@
       "randomizer",
       "clock",
       "perform",
-      "health"
+      "health",
+      "shop"
     ])
       if (Shell.parts[part]) Shell.parts[part](S); // a page older than its scripts may not have loaded a new part
 
@@ -94,6 +95,7 @@
         if (S.syncClock) S.syncClock();
         if (S.syncPerform) S.syncPerform();
         if (S.syncHealth) S.syncHealth();
+        if (S.syncShop) S.syncShop();
       } catch (e) {}
     };
     syncModel();

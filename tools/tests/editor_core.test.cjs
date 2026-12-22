@@ -828,3 +828,70 @@ test("missing effects: where each one can be installed from", () => {
   );
   assert.equal(plan[0].entry, index[0]);
 });
+
+test("effect library: which cards show", () => {
+  const cards = [
+    {
+      name: "Spool",
+      id: 1,
+      group: "Delays",
+      pack: "a",
+      text: "A tape echo with flutter.",
+      knobs: ["Feed", "Wow"],
+      sample: {}
+    },
+    {
+      name: "Rooms",
+      id: 2,
+      group: "Reverbs",
+      pack: "a",
+      text: "A multi-mode reverb.",
+      inspired: "DBA Rooms",
+      knobs: ["Freq"]
+    },
+    { name: "Sweep", id: 3, group: "Matujuice pack", pack: "b", text: "A phaser.", knobs: ["Rate"] }
+  ];
+  const names = opts => core.shopFilter(cards, opts).map(c => c.name);
+  assert.deepEqual(names(), ["Spool", "Rooms", "Sweep"]);
+  assert.deepEqual(names({ query: "tape" }), ["Spool"]);
+  assert.deepEqual(names({ query: "DBA" }), ["Rooms"], "what it is modelled on counts");
+  assert.deepEqual(names({ query: "wow" }), ["Spool"], "so does a knob name");
+  assert.deepEqual(names({ query: "a reverb" }), ["Rooms"], "every word must be there");
+  assert.deepEqual(names({ group: "Reverbs" }), ["Rooms"]);
+  assert.deepEqual(names({ pack: "b" }), ["Sweep"]);
+  assert.deepEqual(names({ only: "sample" }), ["Spool"]);
+  assert.deepEqual(names({ only: "off", installed: new Set([1, 3]) }), ["Rooms"]);
+  assert.deepEqual(names({ only: "off" }), [], "an unread pedal lacks nothing that can be named");
+  assert.equal(core.shopStatus(cards[0], null), "unknown");
+  assert.equal(core.shopStatus(cards[0], new Set([1])), "on");
+  assert.equal(core.shopStatus(cards[0], new Set()), "off");
+});
+
+test("effect library: shop.json matches what it is built from", () => {
+  const fs = require("node:fs"),
+    path = require("node:path");
+  const ROOT = path.join(__dirname, "..", "..");
+  const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), "utf8"));
+  const shop = read("tools/shop.json"),
+    index = read("dist/index.json").effects,
+    packs = read("tools/packs.json").packs;
+  assert.deepEqual(shop.packs, packs);
+  assert.deepEqual(shop.effects.map(c => c.name).sort(), index.map(e => e.name).sort(), "one card per effect in dist/");
+  for (const c of shop.effects) {
+    const e = index.find(x => x.name === c.name);
+    assert.equal(c.file, e.file);
+    assert.equal(c.version, e.version, c.name + ": run python3 build/make_shop.py");
+    assert.equal(c.id, core.zdlPatchId(e.gid, e.fxid));
+    assert.ok(
+      packs.some(p => p.id === c.pack),
+      c.name + ": unknown pack"
+    );
+    assert.ok(shop.groups.includes(c.group));
+    if (c.picture) assert.ok(fs.existsSync(path.join(ROOT, c.picture)), c.picture);
+    if (c.sample) for (const f of [c.sample.wet, c.sample.dry]) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
+    // "Inspired by" may only repeat what the description says
+    if (c.inspired)
+      for (const w of c.inspired.split(" "))
+        assert.ok(c.text.toLowerCase().includes(w.toLowerCase()), c.name + ": " + w);
+  }
+});

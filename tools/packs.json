@@ -1,0 +1,22 @@
+{
+  "packs": [
+    {
+      "id": "themanro",
+      "title": "Custom effects",
+      "by": "Roman Rusinov (themanro)",
+      "licence": "MIT",
+      "url": "https://github.com/themanro/ZoomMultistompZDL",
+      "about": "This project's own effects, built from the sources in this repository.",
+      "installs": "dist"
+    },
+    {
+      "id": "matujuice",
+      "title": "Matujuice pack",
+      "by": "Luca Matturro (matujuice)",
+      "licence": "MIT",
+      "url": "https://github.com/matujuice/zoom-ms-zdl-effects-pack",
+      "about": "Twelve effects made for synths and drum machines as much as guitar, built on this project's toolchain. v1.5, included unmodified; his guide is in dist/matujuice/.",
+      "installs": "dist"
+    }
+  ]
+}
