@@ -1,0 +1,306 @@
+/* The effect library: the first section of the Effects page. One card per effect in dist/ (shop.json,
+   built by build/make_shop.py): its picture, what it does, what it is modelled on, its DSP cost, whether
+   the connected pedal holds it, an Install button when it does not, and for some a sound sample to
+   compare dry and wet. Nothing here writes to the pedal except Install, which is the engine's own. */
+(function (root) {
+  "use strict";
+  const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
+  const E = root.EditorEngine;
+  Shell.parts.shop = function (S) {
+    const { $ } = S;
+    const { shopFilter, shopStatus } = root.EditorCore;
+    const page = $("viewEffects") && $("viewEffects").querySelector(".tab-page");
+    if (!page) return;
+
+    const panel = document.createElement("section");
+    panel.id = "shopPanel";
+    panel.className = "shop";
+    panel.innerHTML =
+      '<div class="shop-head">' +
+      '<h3>Effect library</h3><span class="shop-count" id="shopCount"></span>' +
+      '<input type="search" id="shopSearch" placeholder="Search name, sound, knob…" aria-label="Search the effect library" autocomplete="off" spellcheck="false">' +
+      '<select id="shopGroup" aria-label="Show a group"></select>' +
+      '<select id="shopOnly" aria-label="Show only">' +
+      '<option value="">All</option><option value="off">Not on the pedal</option><option value="sample">With a sound sample</option>' +
+      "</select></div>" +
+      '<p class="shop-note" id="shopNote" role="status" hidden></p>' +
+      '<div class="shop-grid" id="shopGrid"></div>' +
+      '<button type="button" class="shop-more" id="shopMore" hidden></button>' +
+      '<p class="shop-credits" id="shopCredits"></p>';
+    const head = page.querySelector(".tab-page-head");
+    if (head) head.after(panel);
+    else page.prepend(panel);
+
+    let shop = null,
+      busy = false,
+      expanded = false, // unfiltered, the page shows two rows until asked for the rest
+      toCycle = null, // {output, names}: installed in this connection, loaded after a power-cycle
+      drawn = "";
+    const packOf = id => shop.packs.find(p => p.id === id) || { title: id, by: "" };
+    const installed = () => (E.midiOut ? E.fsInstalled || null : null);
+    const writable = () => !!E.midiOut && !E.READ_ONLY && !!E.fsInstallMany && !!E.midiAction;
+
+    /* ---------- Sound samples: dry and wet run together, one of them muted ---------- */
+
+    let playing = null; // {card, wet, dry, side, button, toggle}
+    function stop() {
+      if (!playing) return;
+      playing.wet.pause();
+      playing.dry.pause();
+      playing.button.textContent = "▶ Sample";
+      playing.button.setAttribute("aria-pressed", "false");
+      playing.toggle.hidden = true;
+      playing = null;
+    }
+    function setSide(side) {
+      if (!playing) return;
+      playing.side = side;
+      playing.wet.muted = side !== "wet";
+      playing.dry.muted = side !== "dry";
+      for (const b of playing.toggle.querySelectorAll("button"))
+        b.setAttribute("aria-pressed", String(b.dataset.side === side));
+    }
+    function play(card, button, toggle) {
+      const same = playing && playing.card === card;
+      stop();
+      if (same) return;
+      // The files are large: nothing is fetched until Play
+      const wet = new Audio("../" + card.sample.wet),
+        dry = new Audio("../" + card.sample.dry);
+      playing = { card, wet, dry, side: "wet", button, toggle };
+      const mine = playing;
+      wet.onended = () => playing === mine && stop();
+      wet.onerror = () => {
+        if (playing !== mine) return;
+        stop();
+        say("The sample for " + card.name + " could not be loaded.");
+      };
+      button.textContent = "■ Stop";
+      button.setAttribute("aria-pressed", "true");
+      toggle.hidden = false;
+      setSide("wet");
+      Promise.all([wet.play(), dry.play()]).catch(() => playing === mine && stop());
+    }
+
+    /* ---------- Install ---------- */
+
+    function say(text) {
+      const n = $("shopNote");
+      n.textContent = text || "";
+      n.hidden = !text;
+    }
+    async function install(card) {
+      if (busy || !writable()) return;
+      busy = true;
+      say("Installing " + card.name + "… Don't touch the pedal or the cable.");
+      render(true);
+      const output = E.midiOut;
+      let done = false;
+      try {
+        await E.fsLoadIndex();
+        const entry = (E.fsIndex || []).find(e => e.file === card.file);
+        if (!entry) throw new Error(card.file + " is not in dist/index.json.");
+        done = await E.midiAction(() => E.fsInstallMany([entry]))();
+      } catch (err) {
+        say(err.message || String(err));
+      } finally {
+        busy = false;
+      }
+      if (done) {
+        const names = toCycle && toCycle.output === output ? toCycle.names.concat(card.name) : [card.name];
+        toCycle = { output, names };
+      }
+      render(true);
+    }
+
+    /* ---------- Drawing ---------- */
+
+    const el = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+    function cardNode(card, have) {
+      const status = shopStatus(card, have);
+      const node = el("article", "shop-card");
+      node.dataset.name = card.name;
+      node.dataset.status = status;
+
+      const pic = el("div", "shop-pic");
+      const effect = E.BYID && E.BYID[card.id];
+      if (root.FxVis && effect) {
+        // The same live scene the slot inspector shows, knobs at their defaults, in the theme's screen
+        // colours. It is drawn only while it is on screen, and dropped when the card is redrawn.
+        const canvas = document.createElement("canvas");
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", card.name + ": animation of its knobs");
+        const knobs = [1, effect.id, ...(effect.params || []).map(p => p.default ?? 0)];
+        pic.appendChild(canvas);
+        root.FxVis.attach(canvas, effect, () => knobs);
+      } else if (card.picture) {
+        // Without the animation code: the picture rendered for EFFECTS.md
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.alt = card.name + " in the editor";
+        img.src = "../" + card.picture;
+        pic.appendChild(img);
+      } else pic.appendChild(el("span", "", card.name));
+      node.appendChild(pic);
+
+      const body = el("div", "shop-body");
+      const title = el("div", "shop-title");
+      title.append(el("b", "", card.name), el("small", "", "v" + card.version));
+      if (status !== "unknown")
+        title.appendChild(el("span", "shop-chip " + status, status === "on" ? "On pedal" : "Not on pedal"));
+      body.appendChild(title);
+      if (card.text) body.appendChild(el("p", "shop-text", card.text));
+      if (card.note) body.appendChild(el("p", "shop-warn", card.note));
+
+      const meta = el("div", "shop-meta");
+      if (card.inspired) meta.appendChild(el("span", "shop-chip", "Inspired by " + card.inspired));
+      if (Number.isFinite(card.cost)) {
+        const budget = E.dspBudget ? E.dspBudget() : 228;
+        const chip = el("span", "shop-chip", `DSP ${Math.round(card.cost)}`);
+        chip.title = `About ${Math.round((card.cost / budget) * 100)}% of the pedal's ${Math.round(budget)}`;
+        meta.appendChild(chip);
+      }
+      meta.appendChild(el("span", "shop-chip quiet", packOf(card.pack).title));
+      body.appendChild(meta);
+      body.appendChild(el("p", "shop-knobs", card.knobs.join(" · ")));
+
+      const acts = el("div", "shop-acts");
+      if (card.sample) {
+        const toggle = el("span", "shop-ab");
+        toggle.hidden = true;
+        for (const side of ["dry", "wet"]) {
+          const b = el("button", "", side === "dry" ? "Dry" : "Wet");
+          b.type = "button";
+          b.dataset.side = side;
+          b.title = side === "dry" ? "The same playing without the effect" : "With the effect";
+          b.onclick = () => setSide(side);
+          toggle.appendChild(b);
+        }
+        const b = el("button", "", "▶ Sample");
+        b.type = "button";
+        b.title =
+          shop.sampleNote +
+          " Knobs: " +
+          Object.entries(card.sample.knobs)
+            .map(([k, v]) => k + " " + v)
+            .join(", ");
+        b.setAttribute("aria-pressed", "false");
+        b.onclick = () => play(card, b, toggle);
+        acts.append(b, toggle);
+      }
+      if (status === "off") {
+        const b = el("button", "primary", "Install");
+        b.type = "button";
+        b.disabled = busy || !writable();
+        b.title = writable()
+          ? `Write ${card.file} to the pedal. It needs a power-cycle afterwards`
+          : "This pedal is read-only here";
+        b.onclick = () => install(card);
+        acts.appendChild(b);
+      }
+      if (acts.children.length) body.appendChild(acts);
+      node.appendChild(body);
+      return node;
+    }
+
+    function render(force) {
+      if (!shop) return;
+      const have = installed();
+      if (toCycle && toCycle.output !== E.midiOut) toCycle = null;
+      const opts = {
+        query: $("shopSearch").value,
+        group: $("shopGroup").value,
+        only: $("shopOnly").value,
+        installed: have
+      };
+      const cards = shopFilter(shop.effects, opts);
+      // The page below manages the pedal's files: unfiltered, the library keeps to a few cards
+      const FEW = 6,
+        filtered = !!(opts.query.trim() || opts.group || opts.only),
+        shown = filtered || expanded ? cards : cards.slice(0, FEW);
+      const sig = JSON.stringify([
+        expanded,
+        opts.query,
+        opts.group,
+        opts.only,
+        busy,
+        writable(),
+        cards.map(c => c.name + shopStatus(c, have))
+      ]);
+      if (toCycle && !busy)
+        say(
+          `Installed: ${toCycle.names.join(", ")}. Power-cycle the pedal to load ${toCycle.names.length > 1 ? "them" : "it"}, then Connect.`
+        );
+      if (sig === drawn && !force) return;
+      drawn = sig;
+      stop();
+      const on = have ? shop.effects.filter(c => have.has(c.id >>> 0)).length : null;
+      $("shopCount").textContent =
+        (cards.length === shop.effects.length
+          ? `${shop.effects.length} effects`
+          : `${cards.length} of ${shop.effects.length}`) + (on == null ? "" : ` · ${on} on the pedal`);
+      const grid = $("shopGrid");
+      grid.textContent = "";
+      if (!cards.length)
+        grid.appendChild(
+          el(
+            "p",
+            "shop-empty",
+            opts.only === "off" && !have
+              ? "Connect a pedal to see which effects it lacks."
+              : "No effect matches. Clear the search or pick another group."
+          )
+        );
+      for (const c of shown) grid.appendChild(cardNode(c, have));
+      const more = $("shopMore");
+      more.hidden = filtered || cards.length <= FEW;
+      more.textContent = expanded ? "Show fewer" : `Show all ${cards.length} effects`;
+    }
+
+    for (const id of ["shopSearch", "shopGroup", "shopOnly"]) $(id).addEventListener("input", () => render());
+    $("shopMore").onclick = () => {
+      expanded = !expanded;
+      render();
+      if (!expanded) panel.scrollIntoView({ block: "start" });
+    };
+
+    fetch("shop.json", { cache: "no-store" })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error("shop.json: " + r.status))))
+      .then(data => {
+        shop = data;
+        const group = $("shopGroup");
+        const all = document.createElement("option");
+        all.value = "";
+        all.textContent = "All groups";
+        group.appendChild(all);
+        for (const g of shop.groups) {
+          const o = document.createElement("option");
+          o.value = o.textContent = g;
+          group.appendChild(o);
+        }
+        const credits = $("shopCredits");
+        shop.packs.forEach((p, i) => {
+          if (i) credits.append(" · ");
+          const a = document.createElement("a");
+          a.href = p.url;
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.textContent = p.title;
+          a.title = p.about;
+          credits.append(a, ` by ${p.by} (${p.licence})`);
+        });
+        render();
+      })
+      .catch(err => {
+        say("The effect library could not be loaded (" + (err.message || err) + ").");
+        $("shopGrid").hidden = true;
+      });
+
+    Object.assign(S, { syncShop: () => render() });
+  };
+})(globalThis);

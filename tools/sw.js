@@ -18,6 +18,7 @@ const CORE = [
   "./editor/clock.js",
   "./editor/perform.js",
   "./editor/health.js",
+  "./editor/shop.js",
   "./editor/modulation.js",
   "./editor/theme.js",
   "./editor/main.js",
@@ -30,7 +31,8 @@ const CORE = [
   "./slot_identity.js",
   "./nam_loader.js",
   "./cab_loader.js",
-  "./effects_db.json"
+  "./effects_db.json",
+  "./shop.json"
 ];
 
 self.addEventListener("install", e => {

@@ -4360,6 +4360,10 @@ input[type="file"]::file-selector-button:hover {
 .preset-bar-top .preset-pick #currentPatch {
   padding-bottom: 2px;
 }
+/* Auto is a mode, the pedals are choices: the ring around the chosen pedal reached almost to it */
+.pedal-pick .pedal-auto {
+  margin-right: 8px;
+}
 /* The patch row's buttons are icons */
 .strip-actions button.icon-btn {
   display: grid;
@@ -4380,6 +4384,198 @@ input[type="file"]::file-selector-button:hover {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* ================= Effect library (the Effects page's first section) ================= */
+.shop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tab-page .shop-head h3 {
+  margin: 0;
+}
+.shop-count {
+  margin-right: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+.shop-head input[type="search"] {
+  width: 210px;
+  max-width: 100%;
+}
+.shop-head select {
+  width: auto;
+  max-width: 200px;
+}
+.shop-note {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  font-size: 13px;
+}
+.shop-note[hidden] {
+  display: none;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  overflow: hidden;
+}
+.shop-pic {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  background: var(--screen-bg, #111114);
+  border-bottom: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.shop-pic img,
+.shop-pic canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shop-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  padding: 12px 14px 14px;
+}
+.shop-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.shop-title b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.shop-title small {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.shop-title .shop-chip {
+  margin-left: auto;
+}
+.shop-text,
+.shop-warn,
+.shop-knobs {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.shop-warn {
+  color: var(--warn);
+  font-style: italic;
+}
+.shop-knobs {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.shop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.shop-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.shop-chip.quiet {
+  border-color: transparent;
+  padding-left: 0;
+  font-weight: 400;
+  color: var(--faint);
+}
+.shop-chip.on {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.shop-chip.off {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.shop-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.shop-acts > button.primary {
+  margin-left: auto;
+}
+.shop-ab {
+  display: inline-flex;
+}
+.shop-ab[hidden] {
+  display: none;
+}
+.shop-ab button {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 11px;
+  border-radius: 0;
+}
+.shop-ab button:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.shop-ab button:last-child {
+  border-radius: 0 7px 7px 0;
+  margin-left: -1px;
+}
+.shop-ab button[aria-pressed="true"],
+.shop-acts > button[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+.shop-empty {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+  color: var(--muted);
+}
+.shop-more {
+  display: block;
+  margin: 14px auto 0;
+}
+.shop-more[hidden] {
+  display: none;
+}
+.shop-credits {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  color: var(--faint);
 }
 
 /* ================= Missing effects ================= */

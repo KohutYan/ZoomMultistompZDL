@@ -238,6 +238,26 @@ export default async function smoke() {
     await wait(60);
     check("and says what it needs", /MIDISTOMP/.test(note()) && !clock.classList.contains("on"), note());
 
+    // The effect library on the Effects page
+    {
+      for (let i = 0; i < 40 && !q(".shop-card"); i++) await wait(50); // shop.json is fetched
+      const cards = () => qa(".shop-card").map(c => c.dataset.name);
+      const type = v => {
+        q("#shopSearch").value = v;
+        q("#shopSearch").dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      check("the effect library shows a few cards and offers the rest", cards().length === 6 && !q("#shopMore").hidden);
+      check("offline no card offers Install", qa(".shop-card button.primary").length === 0);
+      check(
+        "and none claims to know what the pedal holds",
+        qa(".shop-card .shop-chip.on, .shop-card .shop-chip.off").length === 0
+      );
+      type("tape echo");
+      check("a search goes through every card", cards().includes("Spool") && q("#shopMore").hidden, cards().join());
+      type("");
+      check("cleared, it is the few again", cards().length === 6);
+    }
+
     // Missing effects: said only for a pedal whose effects were read
     {
       const strip = q("#healthStrip");
