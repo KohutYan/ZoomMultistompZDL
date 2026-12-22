@@ -195,6 +195,36 @@ test('all slots off preserves live parameters and leaves unrelated local edits p
  assert.equal(c.patch.fx[0][2],77);assert(c.dirty.has('0,2'));assert(!c.dirty.has('1,0'));assert.equal(c.busy,false);
 });
 
+test('all slots off is a toggle: the second click brings back what was on',async()=>{
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ // slots 1 and 3 on, 2 off, 4 on, 5 and 6 empty
+ let pedal={name:'P',fx:[[1,42,5],[0,43,5],[1,44,5],[1,45,5],[0,0,0],[0,0,0]]},kept=null;const said=[];
+ const c=context({patch:copy(pedal),midiOut:{},READ_ONLY:false,DEVID:97,dirty:new Set(),dirtyVersions:new Map(),waitIdle:async()=>{},
+  decodePatch:copy,encodePatch:copy,zx:x=>x,send:x=>{if(x.fx)pedal=copy(x);},banner:t=>said.push(t),
+  readCurrent:async()=>{const r=copy(pedal);r.slice=()=>copy(r);return r;},reconcilePatch:p=>{c.patch=p;},
+  slotsRemember:on=>{kept=on.slice();},slotsRemembered:()=>kept});
+ vm.runInContext(fn('turnAllSlotsOff'),c);
+ await c.turnAllSlotsOff(true);
+ assert.deepEqual(pedal.fx.map(f=>f[0]),[0,0,0,0,0,0]);assert.deepEqual(kept,[1,0,1,1,0,0]);
+ await c.turnAllSlotsOff(true);
+ assert.deepEqual(pedal.fx.map(f=>f[0]),[1,0,1,1,0,0],'as it was: slot 2 stays off, the empty ones stay off');
+ assert.match(said.at(-1),/back on.*1, 3, 4/);
+ // Nothing remembered for this patch: every slot that holds an effect comes on
+ pedal.fx.forEach(f=>{f[0]=0;});kept=null;
+ await c.turnAllSlotsOff(true);
+ assert.deepEqual(pedal.fx.map(f=>f[0]),[1,1,1,1,0,0]);
+ // With something on, the click is "off" again, and remembers the new state
+ await c.turnAllSlotsOff(true);
+ assert.deepEqual(pedal.fx.map(f=>f[0]),[0,0,0,0,0,0]);assert.deepEqual(kept,[1,1,1,1,0,0]);
+ // Called plainly it only ever switches off
+ await c.turnAllSlotsOff();
+ assert.deepEqual(pedal.fx.map(f=>f[0]),[0,0,0,0,0,0]);
+ // An empty patch has nothing to switch on
+ pedal.fx.forEach(f=>{f[1]=0;});kept=null;c.banner=t=>said.push(t);
+ await assert.rejects(c.turnAllSlotsOff(true),/nothing to switch on/);
+ assert.equal(c.busy,false);
+});
+
 test('Apply bypass echoes do not alter the model or rebuild slot controls',()=>{
  let rendered=0;
  const c=context({DEVID:97,patch:{fx:[[1,42,25]]},BYID:{42:{name:'test'}},
