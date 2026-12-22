@@ -204,7 +204,7 @@ The pedal accepts a single firmware image, not loose ZDLs. Workflow:
 
 ## Workflow for a new Airwindows port
 
-See the recipe in the [top-level README](../README.md#adding-a-new-effect--a-5-step-recipe).
+See [Build Your Own Effects](../docs/BUILDING-EFFECTS.md#build-your-own-effects).
 In short:
 
 1. Pick an Airwindows plugin from [airwindows-ref/](../airwindows-ref/).
