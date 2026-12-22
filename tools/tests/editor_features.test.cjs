@@ -414,6 +414,50 @@ test("likelyProg: the pedal's number, else the one stored patch of this name, el
   assert.equal(run(ctx, "likelyProg()"), null, "a patch with no name matches nothing");
 });
 
+test("askProgram: the pedal's answer is a hint that changes nothing by itself", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  fakePedal(ctx);
+  // A pedal that answers the request for its program with a program change, as an MS-70CDR does
+  run(ctx, "midiOut.send=d=>{__sent.push(Array.from(d));if(d[4]===0x33)setTimeout(()=>onMidi({data:new Uint8Array([0xc0,7])}),5);}");
+  run(ctx, "curProg=null;pushUndo();patch.fx[0][2]=3;actionCancelled=false;");
+  assert.equal(await run(ctx, "askProgram()"), 7);
+  assert.equal(run(ctx, "curProg"), null, "the caller decides whether to believe it");
+  assert.equal(run(ctx, "undoStack.length"), 1, "and it is not a patch change: the history stays");
+  assert.equal(run(ctx, "actionCancelled"), false);
+  assert.equal(ctx.__sent.filter(m => m[4] === 0x33).length, 1);
+
+  // A program change that nobody asked for is still the pedal changing patch
+  run(ctx, "onMidi({data:new Uint8Array([0xc0,9])})");
+  assert.equal(run(ctx, "curProg"), 9);
+
+  // No answer: null
+  run(ctx, "midiOut.send=d=>{__sent.push(Array.from(d));};");
+  assert.equal(await run(ctx, "askProgram(60)"), null);
+
+  // A read-only pedal is not asked at all
+  ctx.__sent.length = 0;
+  run(ctx, "READ_ONLY=true");
+  assert.equal(await run(ctx, "askProgram(60)"), null);
+  assert.equal(ctx.__sent.length, 0);
+});
+
+test("a quick reconnect believes the pedal's patch number only when the stored patch agrees", () => {
+  const src = PE_HTML;
+  assert.match(src, /const probed=patch\?await askProgram\(\):null;/);
+  assert.match(src, /snapRestore\(snap,probed\)/);
+  const rule = src.slice(src.indexOf("const agrees=i=>"), src.indexOf("renderLibrary();", src.indexOf("const agrees=i=>")));
+  // The same rule, run on plain data
+  const pick = new Function("hits", "nm", "library", "probed", "snap", "N", rule.replace("curProg=", "return "));
+  const lib = n => Array.from({ length: 50 }, (_, i) => ({ name: n[i] || "Empty" }));
+  const names = { 4: "Roland SPC" };
+  assert.equal(pick([], "Roland SPC", lib(names), 4, { cur: null }, 50), 4, "edited buffer, same name: believed");
+  assert.equal(pick([], "Roland SPC", lib(names), 49, { cur: null }, 50), null, "the pedal named a patch of another name: not believed");
+  assert.equal(pick([5, 6, 49], "Empty", lib(names), 49, { cur: 5 }, 50), 49, "identical patches: the answer tells them apart");
+  assert.equal(pick([4], "Roland SPC", lib(names), 49, { cur: null }, 50), 4, "a wrong answer does not beat the one patch that matches");
+  assert.equal(pick([5, 6], "Empty", lib(names), null, { cur: null }, 50), null, "no answer, twins: unknown, as before");
+});
+
 test("a guess never decides where Store writes: it only fills in the question", () => {
   const src = PE_HTML;
   const store = src.slice(src.indexOf('$("storebtn").onclick'), src.indexOf("await waitIdle(3000)", src.indexOf('$("storebtn").onclick')));
