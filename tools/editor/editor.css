@@ -4386,6 +4386,39 @@ input[type="file"]::file-selector-button:hover {
   stroke-linejoin: round;
 }
 
+/* ================= The pixel grid on every screen ================= */
+/* The chain's screen has it (.chain-stage::before). The same faint grid goes over the other pictures of
+   the pedal's screen: the effect preview, the routing diagram, the modulation scope, the PERFORM screen
+   and the effect library's cards. It takes no clicks. */
+.mst-diagram,
+.mod-scope,
+.pf-screen,
+.shop-pic {
+  position: relative;
+}
+.slot .fxview::after,
+.mst-diagram::after,
+.mod-scope::after,
+.pf-screen::after,
+.shop-pic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.07;
+  background-image:
+    linear-gradient(var(--screen-fg) 1px, transparent 1px),
+    linear-gradient(90deg, var(--screen-fg) 1px, transparent 1px);
+  background-size: 3px 3px;
+}
+/* The preview's screen sits inside its frame */
+.slot .fxview::after {
+  inset: 4px;
+  border-radius: 6px;
+}
+
 /* ================= Effect library (the Effects page's first section) ================= */
 .shop-head {
   display: flex;
