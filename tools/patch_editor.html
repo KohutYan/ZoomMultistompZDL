@@ -1429,9 +1429,11 @@ async function snapRestore(snap){
     if(raws.some(d=>d.length<L))return false;
     for(let i=0;i<N;i++){libraryRaw[i]=raws[i];library[i]=decodePatch(raws[i]);noteSeenIds(raws[i]);}
     // Which patch the pedal is on: the one it was on if that still matches its buffer, else whichever does.
+    // Identical patches (several "Empty" ones, say) cannot be told apart by content: then the number stays
+    // unknown and Store asks where, rather than naming a patch the pedal may not be on.
     const same=d=>!!d&&rawFromPedal.every((b,k)=>b===d[k]);
-    const at=snap.cur!=null&&same(libraryRaw[snap.cur])?snap.cur:libraryRaw.slice(0,N).findIndex(same);
-    curProg=at>=0?at:null;
+    const hits=[];for(let i=0;i<N;i++)if(same(libraryRaw[i]))hits.push(i);
+    curProg=snap.cur!=null&&hits.includes(snap.cur)?snap.cur:hits.length===1?hits[0]:null;
     renderLibrary();
     loaderStep("bank","done",N+" of "+N+" · from the last read");
     if(DEVID===0x61){
