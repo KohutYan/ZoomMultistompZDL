@@ -7,7 +7,8 @@ It is one web page: nothing to install, no account, and your patches stay in you
 **[▶ Open MultiStomp Studio](https://kohutyan.github.io/ZoomMultistompZDL/tools/editor.html)** ·
 [See the 52 effects](EFFECTS.md) ·
 [Roadmap](ROADMAP.md) ·
-[Changelog](CHANGELOG.md)
+[Changelog](CHANGELOG.md) ·
+[Report a problem](https://github.com/KohutYan/ZoomMultistompZDL/issues/new/choose)
 
 <p align="center"><img src="graphics/studio/grid.webp" width="900" alt="MultiStomp Studio in the blue of the MS-70CDR: the effects list on the left, the signal chain on an LCD at the top, and the selected effect's sliders and moving picture below"></p>
 
@@ -154,6 +155,12 @@ Not yet checked on a real pedal:
 - whether tempo-synced effects lock to the browser's MIDI clock
 - the page that removes several effects at once
 - the choice of a free slot for a new NAM capture or cabinet
+
+## Found a problem?
+
+[Open an issue](https://github.com/KohutYan/ZoomMultistompZDL/issues/new/choose). If a pedal was
+connected, add what **Settings > Diagnostics > Copy diag** gives you. Reports from an MS-50G or an MS-60B are
+especially welcome, also when everything works.
 
 ## Development
 

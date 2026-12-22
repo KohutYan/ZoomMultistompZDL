@@ -1,18 +1,16 @@
-name: Bug report — an effect or the MultiStomp Editor
-description: Something behaves wrong on an MS-70CDR (or another ZDL-based MultiStomp).
+name: Bug report — MultiStomp Studio or an effect
+description: Something behaves wrong in the editor, or on a pedal used with it.
 title: "[bug] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        **The diagnostics matter more than the description.** Nearly every bug in this
-        project was found in the raw bytes and missed by the prose — including some
-        the author was confidently wrong about.
+        If a pedal is involved, **the diagnostics matter more than the description**:
+        **Settings → Diagnostics → Copy diag**, then paste it below. It holds the last
+        patch the pedal sent, the last patch the editor wrote, and the recent MIDI.
 
-        In the MultiStomp Editor: **Show diagnostics → Copy diag**, then paste it below.
-        It contains the last patch the pedal sent, the last patch the editor wrote,
-        a byte-level diff, and the recent MIDI.
+        If it is about how the editor looks, a screenshot is enough.
   - type: textarea
     id: what
     attributes:
@@ -24,7 +22,15 @@ body:
     id: model
     attributes:
       label: Pedal model and firmware
+      description: Add MIDISTOMP and its version if you use it. Write "no pedal" if none was connected.
       placeholder: "MS-70CDR, firmware 2.10"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and computer or phone
+      placeholder: "Edge 143, macOS"
     validations:
       required: true
   - type: input
@@ -42,11 +48,15 @@ body:
       multiple: true
       options:
         - Turning a knob in the editor
+        - How a page looks or behaves
         - Reordering / swapping slots
         - Changing an effect type
         - Renaming a patch
         - Writing or storing a patch
         - On the pedal itself, no editor involved
+        - Sharing a patch, or opening a shared one
+        - Installing or removing effects in the editor
+        - Making or installing a NAM capture or cab
         - Installing effects with Zoom Effect Manager
         - Something else
     validations:
@@ -62,12 +72,11 @@ body:
         the bytes can no longer show what caused it.
       render: text
     validations:
-      required: true
+      required: false
   - type: checkboxes
     id: checks
     attributes:
       label: Worth ruling out first
       options:
-        - label: The effect is actually installed on my pedal via Zoom Effect Manager (the editor lists the full catalogue from every MS/G1/B1 model, not what is on your unit — writing one you have not installed leaves the slot blank)
+        - label: The effect is actually installed on my pedal (the editor lists the full catalogue from every MS/G1/B1 model, not what is on your unit — writing one you have not installed leaves the slot blank)
         - label: I reloaded the editor with Ctrl+Shift+R / Cmd+Shift+R, so I am not on a cached older build
-        - label: I clicked Reload bank at least once this session (that is how the editor learns which effects your pedal has)
