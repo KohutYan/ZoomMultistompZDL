@@ -2,53 +2,137 @@
    the shell reads them only here, so everything it depends on is listed in one place. A name the engine
    does not define reads as undefined instead of throwing, which is what lets the shell's parts ask
    "is this there" in plain terms. Nothing is cached: every read is the engine's value at that moment. */
-(function(root){
-'use strict';
-/* global patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
-const read=get=>{try{return get();}catch(_){return undefined;}};
-const api={
-  // State
-  get patch(){return read(()=>patch);},
-  get BYID(){return read(()=>BYID);},
-  get DB(){return read(()=>DB);},
-  get LLIB(){return read(()=>LLIB);},
-  get MST(){return read(()=>MST);},
-  get PEDAL_ID(){return read(()=>PEDAL_ID);},
-  get READ_ONLY(){return read(()=>READ_ONLY);},
-  get curProg(){return read(()=>curProg);},
-  get library(){return read(()=>library);},
-  get libraryRaw(){return read(()=>libraryRaw);},
-  get midiOut(){return read(()=>midiOut);},
-  get fsInstalled(){return read(()=>fsInstalled);},
-  get fsExternalFx(){return read(()=>fsExternalFx);},
-  get mstVal(){return read(()=>mstVal);},
-  get mstZones(){return read(()=>mstZones);},
-  // Functions
-  get bankSize(){return read(()=>bankSize);},
-  get banner(){return read(()=>banner);},
-  get bytesFromB64(){return read(()=>bytesFromB64);},
-  get decodePatch(){return read(()=>decodePatch);},
-  get dspBudget(){return read(()=>dspBudget);},
-  get editingBlocked(){return read(()=>editingBlocked);},
-  get formatKnobVal(){return read(()=>formatKnobVal);},
-  get fwLabel(){return read(()=>fwLabel);},
-  get midiAction(){return read(()=>midiAction);},
-  get mstMax(){return read(()=>mstMax);},
-  get mstMove(){return read(()=>mstMove);},
-  get mstOn(){return read(()=>mstOn);},
-  get mstPan(){return read(()=>mstPan);},
-  get mstSet(){return read(()=>mstSet);},
-  get mstStereo(){return read(()=>mstStereo);},
-  get openFxPicker(){return read(()=>openFxPicker);},
-  get render(){return read(()=>render);},
-  get setActiveSlot(){return read(()=>setActiveSlot);},
-  get setSlotBlock(){return read(()=>setSlotBlock);},
-  get setSlotEffect(){return read(()=>setSlotEffect);},
-  get slotBlock(){return read(()=>slotBlock);},
-  get slotSwap(){return read(()=>slotSwap);},
-  // What the engine puts on window for the shell
-  get loadDemoPatch(){return root.loadDemoPatch;},
-  get setPatchTempo(){return root.setPatchTempo;},
-};
-root.EditorEngine=api;
+(function (root) {
+  "use strict";
+  /* global patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
+  const read = get => {
+    try {
+      return get();
+    } catch (_) {
+      return undefined;
+    }
+  };
+  const api = {
+    // State
+    get patch() {
+      return read(() => patch);
+    },
+    get BYID() {
+      return read(() => BYID);
+    },
+    get DB() {
+      return read(() => DB);
+    },
+    get LLIB() {
+      return read(() => LLIB);
+    },
+    get MST() {
+      return read(() => MST);
+    },
+    get PEDAL_ID() {
+      return read(() => PEDAL_ID);
+    },
+    get READ_ONLY() {
+      return read(() => READ_ONLY);
+    },
+    get curProg() {
+      return read(() => curProg);
+    },
+    get library() {
+      return read(() => library);
+    },
+    get libraryRaw() {
+      return read(() => libraryRaw);
+    },
+    get midiOut() {
+      return read(() => midiOut);
+    },
+    get fsInstalled() {
+      return read(() => fsInstalled);
+    },
+    get fsExternalFx() {
+      return read(() => fsExternalFx);
+    },
+    get mstVal() {
+      return read(() => mstVal);
+    },
+    get mstZones() {
+      return read(() => mstZones);
+    },
+    // Functions
+    get bankSize() {
+      return read(() => bankSize);
+    },
+    get banner() {
+      return read(() => banner);
+    },
+    get bytesFromB64() {
+      return read(() => bytesFromB64);
+    },
+    get decodePatch() {
+      return read(() => decodePatch);
+    },
+    get dspBudget() {
+      return read(() => dspBudget);
+    },
+    get editingBlocked() {
+      return read(() => editingBlocked);
+    },
+    get formatKnobVal() {
+      return read(() => formatKnobVal);
+    },
+    get fwLabel() {
+      return read(() => fwLabel);
+    },
+    get midiAction() {
+      return read(() => midiAction);
+    },
+    get mstMax() {
+      return read(() => mstMax);
+    },
+    get mstMove() {
+      return read(() => mstMove);
+    },
+    get mstOn() {
+      return read(() => mstOn);
+    },
+    get mstPan() {
+      return read(() => mstPan);
+    },
+    get mstSet() {
+      return read(() => mstSet);
+    },
+    get mstStereo() {
+      return read(() => mstStereo);
+    },
+    get openFxPicker() {
+      return read(() => openFxPicker);
+    },
+    get render() {
+      return read(() => render);
+    },
+    get setActiveSlot() {
+      return read(() => setActiveSlot);
+    },
+    get setSlotBlock() {
+      return read(() => setSlotBlock);
+    },
+    get setSlotEffect() {
+      return read(() => setSlotEffect);
+    },
+    get slotBlock() {
+      return read(() => slotBlock);
+    },
+    get slotSwap() {
+      return read(() => slotSwap);
+    },
+    // What the engine puts on window for the shell
+    get loadDemoPatch() {
+      return root.loadDemoPatch;
+    },
+    get setPatchTempo() {
+      return root.setPatchTempo;
+    }
+  };
+  root.EditorEngine = api;
 })(globalThis);
