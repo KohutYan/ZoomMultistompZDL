@@ -287,6 +287,18 @@ export default async function smoke() {
       check("offline it says to connect", /Connect a pedal/.test(q("#fxpList").textContent));
       mode("library");
       check("and Library brings it back", !!q("#shopPanel").offsetParent && !q("#fxPedal").offsetParent);
+      const all = cards().length;
+      check("the library's search starts closed", !q("#shopSearch").offsetParent && !!q("#shopFind").offsetParent);
+      q("#shopFind").click();
+      check("its button opens it, ready to type", document.activeElement === q("#shopSearch"));
+      type("hydra");
+      const found = cards().length;
+      q("#shopSearch").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      check(
+        "Escape closes it and shows every card again",
+        found > 0 && found < all && cards().length === all && !q("#shopSearch").offsetParent,
+        found + "/" + cards().length
+      );
       check("offline no card offers Install", qa(".shop-card button.primary").length === 0);
       check(
         "and none claims to know what the pedal holds",

@@ -18,7 +18,9 @@
     panel.innerHTML =
       '<div class="shop-head">' +
       '<h3>Effect library</h3><span class="shop-count" id="shopCount"></span>' +
-      '<input type="search" id="shopSearch" placeholder="Search name, sound, knob…" aria-label="Search the effect library" autocomplete="off" spellcheck="false">' +
+      '<input type="search" id="shopSearch" placeholder="Search name, sound, knob…" aria-label="Search the effect library" autocomplete="off" spellcheck="false" hidden>' +
+      '<button type="button" class="pp-headbtn" id="shopFind" aria-label="Search the effect library" aria-pressed="false" title="Search by name, sound or knob">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>' +
       '<select id="shopGroup" aria-label="Show a group"></select>' +
       '<select id="shopOnly" aria-label="Show only">' +
       '<option value="">All</option><option value="off">Not on the pedal</option><option value="sample">With a sound sample</option>' +
@@ -286,6 +288,27 @@
     }
 
     for (const id of ["shopSearch", "shopGroup", "shopOnly"]) $(id).addEventListener("input", () => render());
+
+    // The search field opens from its button, as on the Patches page; closing it clears the search
+    const search = $("shopSearch"),
+      find = $("shopFind");
+    const showSearch = on => {
+      search.hidden = !on;
+      find.setAttribute("aria-pressed", String(on));
+      find.title = on ? "Close the search" : "Search by name, sound or knob";
+      if (on) return search.focus();
+      if (search.value) {
+        search.value = "";
+        render();
+      }
+      find.focus();
+    };
+    find.onclick = () => showSearch(search.hidden);
+    search.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      showSearch(false);
+    });
 
     fetch("shop.json", { cache: "no-store" })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error("shop.json: " + r.status))))

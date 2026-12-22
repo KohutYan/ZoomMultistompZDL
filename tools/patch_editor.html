@@ -1047,9 +1047,10 @@ function syncNamCaptureNames(){
 }
 const BYID={};
 let fsExternalFx=[];
+let fsKnownFx=[];   // the same from this browser's last read of the pedal, until this one is read (fsRemember)
 function rebuildById(){
   for(const k of Object.keys(BYID))delete BYID[k];
-  for(const e of DB.custom.concat(DB.stock,DB.legacy||[],DB.probes||[],fsExternalFx))BYID[e.id]=e;
+  for(const e of DB.custom.concat(DB.stock,DB.legacy||[],DB.probes||[],typeof fsKnownFx!=="undefined"?fsKnownFx:[],fsExternalFx))BYID[e.id]=e;
 }
 syncNamCaptureNames();
 rebuildById();
@@ -3030,7 +3031,7 @@ function effectOptions(sel,unknownId,currentId,unknownLabel){
   const reserved=e=>(e.namSlot&&!e.namNamed)||(e.cabSlot&&!e.cabNamed);
   group("★ Custom (this repo)",DB.custom.filter(e=>!e.credit&&!(reserved(e)&&e.id!==currentId)));
   // Effects made by others (third-party packs in dist/ or installed on the connected pedal): one group per maker, credited.
-  const ext=typeof fsExternalFx!=="undefined"?fsExternalFx:[];
+  const ext=(typeof fsExternalFx!=="undefined"?fsExternalFx:[]).concat(typeof fsKnownFx!=="undefined"?fsKnownFx:[]);
   const makers=new Map();for(const e of DB.custom.concat(ext)) if(e.credit){if(!makers.has(e.credit))makers.set(e.credit,[]);makers.get(e.credit).push(e);}
   for(const [credit,list] of makers)group("\u2605 "+credit,list);
   if((DB.probes||[]).length && ($("showProbes")?.checked))group("\u2699 Probes (diagnostics — not release effects)",DB.probes);
@@ -5458,6 +5459,22 @@ function fsHeadsSave(){
 }
 // The effect ID a patch stores for a file's group and effect number (as in DB).
 const fsPatchId=info=>(((info.fxid&63)<<17)|(((info.fxid>>6)&1)<<30)|(((info.fxid>>7)&7)<<8)|(info.gid<<1))>>>0;
+// Other people's effects can share an ID with one of the reserved NAM and cab slots (Uroboros and capture 18 are
+// both 8/501), and only the pedal's files tell which it is. Until they are read, or when the read fails, the last
+// read's answer stands: the kept file list, or without one every kept file whose ID no other kept file has.
+function fsRemember(){
+  fsHeadsLoad();fsKnownFx=[];
+  let names=null;
+  try{const o=JSON.parse(localStorage.getItem(SNAP_KEY())||"null");
+    if(o&&o.dev===DEVID&&Array.isArray(o.files)&&o.files.length)names=new Set(o.files.map(f=>String(f.name).toUpperCase()+"/"+f.size));}catch(e){}
+  const byId=new Map();
+  for(const [k,h] of fsHeads){
+    if(!h.fx||(names&&!names.has(k+"/"+h.size)))continue;
+    const id=h.fx.id>>>0;byId.set(id,byId.has(id)?null:{...h.fx,file:k,credit:"Installed on pedal (.ZDL)"});
+  }
+  for(const [id,fx] of byId){const own=BYID[id];if(fx&&(names||!(own&&(own.namNamed||own.cabNamed))))fsKnownFx.push(fx);}
+  rebuildById();
+}
 // Every .ZDL file's header is known (or unreadable): note what is installed and redraw the menus.
 function fsSetInstalled(files){
   for(const f of files)if(f.info===undefined){const k=fsHeads.get(f.name.toUpperCase());if(k&&k.size===f.size)f.info=k.info;}
@@ -5475,6 +5492,7 @@ function fsSetInstalled(files){
     }
     ext.sort((a,b)=>a.name.localeCompare(b.name));
     fsExternalFx=ext;
+    if(typeof fsKnownFx!=="undefined")fsKnownFx=[];   // the pedal's own list now stands
     rebuildById();
   }
   if(patch)render();
@@ -5483,7 +5501,7 @@ function fsSetInstalled(files){
 let fsReadError="";                           // why the last read of the pedal's effects failed (the Connect dialog shows it)
 async function fsReadInstalled(){
   fsInstalled=null;fsReadError="";                          // a new connection: every effect until this pedal is read
-  if(typeof rebuildById==="function"){fsExternalFx=[];rebuildById();}
+  if(typeof rebuildById==="function"){fsExternalFx=[];fsRemember();}
   if(!midiOut||DEVID!==0x61)return;
   busy=true;busySince=performance.now();
   try{
@@ -6956,6 +6974,7 @@ log("custom: ADSR, Arrakis, Aurora, Breather, Carillon, Chimera, Chopdly, Choral
 // the page — hard-reload (Cmd-Shift-R) before reporting a fix as not working.
 log("PE build 2026-09-10i — Yes/No bank prompt after Connect, bottom notification bar, Library drawer and grouped Settings; legacy slots 1–3 replay retained");
 updateActionState();
+fsRemember();                       // names from the last read of the pedal, before anything is drawn
 if(location.hash&&location.hash.includes("patch=")){
   const r=patchFromUrlHash(location.hash);
   if(r&&!r.err){
