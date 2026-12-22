@@ -176,9 +176,10 @@
           );
         if (zoom.length || (!mine.length && !unknown.length))
           buttons.push(
-            button("Open Effects", "The Effects tab: Zoom's updater and the pedal's effect list", () =>
-              S.setTab("effects")
-            )
+            button("Open Effects", "The Effects tab: Zoom's updater and the pedal's effect list", () => {
+              S.setTab("effects");
+              if (S.setEffectsMode) S.setEffectsMode("pedal");
+            })
           );
         state = { tone: "warn", head: "Not on the pedal", lines, buttons };
       } else if (otherPatches.length) {

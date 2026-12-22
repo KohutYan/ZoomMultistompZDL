@@ -30,6 +30,7 @@
       "perform",
       "health",
       "shop",
+      "storage",
       "patches"
     ])
       if (Shell.parts[part]) Shell.parts[part](S); // a page older than its scripts may not have loaded a new part
@@ -97,6 +98,7 @@
         if (S.syncPerform) S.syncPerform();
         if (S.syncHealth) S.syncHealth();
         if (S.syncShop) S.syncShop();
+        if (S.syncStorage) S.syncStorage();
         if (S.syncPatches) S.syncPatches();
       } catch (e) {}
     };

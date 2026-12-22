@@ -250,9 +250,10 @@ a {
 
 /* ---- 3-row Cortex Control App Shell ---- */
 .mw {
+  --top-h: 56px; /* the top bar; the narrow layouts below hang from it too */
   display: grid;
   grid-template-columns: 236px minmax(0, 1fr);
-  grid-template-rows: 48px minmax(0, 1fr) 32px;
+  grid-template-rows: var(--top-h) minmax(0, 1fr) 32px;
   height: 100dvh;
   width: 100vw;
 }
@@ -265,7 +266,7 @@ a {
   display: none;
 }
 
-/* ---- Row 1: Minimalist Top Bar (48px) ---- */
+/* ---- Row 1: Minimalist Top Bar ---- */
 .mw-top {
   grid-column: 1/-1;
   display: grid;
@@ -2323,12 +2324,12 @@ dialog.drawer {
 @media (max-width: 960px) {
   .mw {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 48px minmax(0, 1fr) 32px;
+    grid-template-rows: var(--top-h) minmax(0, 1fr) 32px;
   }
   .mw-side {
     display: none;
     position: fixed;
-    top: 48px;
+    top: var(--top-h);
     bottom: 32px;
     left: 0;
     width: 236px;
@@ -5205,7 +5206,7 @@ input[type="file"]::file-selector-button:hover {
   .mw.side-open-mobile::after {
     content: "";
     position: fixed;
-    inset: 48px 0 32px 0;
+    inset: var(--top-h) 0 32px 0;
     z-index: 29;
     background: rgba(0, 0, 0, 0.38);
   }
@@ -5584,18 +5585,18 @@ input[type="file"]::file-selector-button:hover {
    frame, the open one filled. (They were small capitals with an underline.) */
 .mw-nav {
   gap: 0;
-  height: 34px;
+  height: 38px; /* the same size as the Effects page's Library / On the pedal */
   padding: 2px;
   border: 1px solid var(--line-hover);
   border-radius: 10px;
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .mw-nav button {
-  height: 28px;
-  padding: 0 16px;
+  height: 32px;
+  padding: 0 18px;
   border: 0;
   border-radius: 7px;
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .mw-nav button.active {
   background: var(--text);
@@ -5656,4 +5657,183 @@ input[type="file"]::file-selector-button:hover {
   font-size: 13px;
   line-height: 1.45;
   color: var(--text-secondary);
+}
+
+/* ================= Effects page: Library / On the pedal ================= */
+#viewEffects[data-mode="library"] .tab-page > :not(.fxp-modes, #shopPanel, #fxProgress, #fwNote),
+#viewEffects[data-mode="pedal"] #shopPanel,
+/* replaced by the list above them: the engine's intro, its buttons, its two tables */
+#viewEffects.fxp-on .tab-page > .hint:not(#fwNote),
+#viewEffects.fxp-on .tab-page > .bar,
+#viewEffects.fxp-on #fxRows,
+#viewEffects.fxp-on #fxZoomBox {
+  display: none;
+}
+.fxp-modes {
+  display: flex;
+  align-self: center;
+  padding: 2px;
+  border: 1px solid var(--line-hover);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.fxp-modes button {
+  min-height: 32px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.fxp-modes button[aria-pressed="true"],
+.fxp-filters button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--surface);
+}
+.fxp-room {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.fxp-bar {
+  flex: 1;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+}
+.fxp-bar i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+}
+.fxp-bar.full i {
+  background: var(--warn);
+}
+.fxp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fxp-filters button {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.fxp-filters small {
+  margin-left: 7px;
+  font-family: var(--mono);
+  font-size: 12px;
+  opacity: 0.7;
+}
+.fxp-sel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.fxp-room[hidden],
+.fxp-filters[hidden],
+.fxp-sel[hidden] {
+  display: none;
+}
+.fxp-every {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+  color: var(--text-secondary);
+}
+.fxp-warn {
+  color: var(--warn);
+}
+.fxp-sel button.danger {
+  min-height: 34px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--err);
+}
+.fxp input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--text);
+}
+#fxPedal .pp-list {
+  max-height: calc(100vh - 420px);
+  min-height: 240px;
+}
+.fxp-row b {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.fxp-use {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.fxp-use.none {
+  color: var(--faint);
+}
+.fxp-size {
+  width: 56px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--faint);
+}
+.shop-acts button.quiet {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+.shop-acts button.quiet:first-child {
+  margin-left: -16px;
+}
+/* Its three fields fit beside the title and the count at 1200px */
+.shop-head input[type="search"] {
+  width: 200px;
+}
+.shop-head select {
+  max-width: 170px;
+}
+/* Connect: a little lower than the tabs' frame, as tall as the tab inside it */
+@media (min-width: 901px) {
+  #connect {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 14px;
+    border-radius: 8px;
+  }
+  #connect::before {
+    width: 8px;
+    height: 8px;
+  }
+}
+/* ...and is set as they are */
+#connect {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+/* The pedal mark: a little smaller than the theme switch's pedals (about 17 x 25 to their 20 x 30) */
+#toggleSideBtn {
+  height: 38px;
+}
+#toggleSideBtn svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.4;
 }

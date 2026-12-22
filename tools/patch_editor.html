@@ -5811,7 +5811,9 @@ async function fsRemove_(name,{confirmed=false,zoom=false}={}){
 // Several of Zoom's effects in one go: the same checks as fsRemove_ for each,
 // one confirm, the effect list written once (nothing is deleted if that fails),
 // then the files deleted, then one rescan.
-async function fsRemoveMany_(names){
+// mixed: this project's effects may be among them too (the shell's "On the pedal" list). Other makers'
+// effects are still refused, as fsRemove_ refuses them.
+async function fsRemoveMany_(names,{mixed=false}={}){
   fsCanWrite();
   if(!fsFiles)await fsScan_();
   const picked=[];
@@ -5819,19 +5821,22 @@ async function fsRemoveMany_(names){
     const f=fsFiles.files.find(x=>x.name.toUpperCase()===name.toUpperCase());
     if(!f)continue;
     if(f.info===undefined)f.info=await fsHead(f);
-    const e=fsZoomOf(f.name,f.info);
-    if(!e)throw new Error(f.name+" is not one of Zoom's effects; nothing was removed.");
-    picked.push({f,e});
+    const ours=mixed&&fsOurs(f.name,f.info);
+    const e=fsZoomOf(f.name,f.info)||(ours?{name:f.name.replace(/\.ZDL$/i,"")}:null);
+    if(!e)throw new Error(f.name+(mixed?" is another maker's effect; it is not removed here, and nothing was removed.":" is not one of Zoom's effects; nothing was removed."));
+    picked.push({f,e,ours});
   }
   if(!picked.length)throw new Error("None of the ticked effects is on the pedal any more.");
   const blocks=picked.reduce((t,x)=>t+fsBlocks(x.f.size),0);
   const shown=picked.slice(0,12).map(x=>x.e.name).join(", ")+(picked.length>12?" and "+(picked.length-12)+" more":"");
-  if(!confirm("Remove "+picked.length+" of Zoom's effects from the pedal, freeing "+blocks+" blocks?\n\n"+shown
-     +"\n\nPatches that use them will show an empty slot. You can put them back from Zoom's updater or a backup (Back up all files)."))return false;
+  const what=picked.some(x=>x.ours)?picked.length+" effect"+(picked.length>1?"s":""):picked.length+" of Zoom's effects";
+  if(!confirm("Remove "+what+" from the pedal, freeing "+blocks+" blocks?\n\n"+shown
+     +"\n\nPatches that use them will show an empty slot. You can put "+(picked.some(x=>x.ours)?"this project's back from the library, Zoom's":"them back")+" from Zoom's updater or a backup (Back up all files)."))return false;
   const list=await fsKeepList();
   let updated=list;
-  for(const {f} of picked){
+  for(const {f,ours} of picked){
     const r=fsRecords(updated).find(x=>x.name.toUpperCase()===f.name.toUpperCase());
+    if(!r&&ours)continue;                       // a file of ours the list never named: only the file goes
     if(!r)throw new Error(f.name+" is not in the pedal's effect list (the pedal may need it itself); nothing was removed.");
     updated=[...updated.slice(0,r.at),...updated.slice(r.at+13),...Array(13).fill(0)];
   }
@@ -5843,9 +5848,9 @@ async function fsRemoveMany_(names){
     fsSay("Removing "+f.name+" ("+(i+1)+" of "+picked.length+")…");
     await fsDelete(f.name);fsZoomSel.delete(f.name.toUpperCase());fsProgAdd(1);
   }
-  log("effects: removed "+picked.length+" of Zoom's effects: "+picked.map(x=>x.f.name).join(", "));
+  log("effects: removed "+what+": "+picked.map(x=>x.f.name).join(", "));
   await fsScan_();
-  fsSay(picked.length+" of Zoom's effects removed ("+blocks+" blocks freed). Power-cycle the pedal.");
+  fsSay(what+" removed ("+blocks+" blocks freed). Power-cycle the pedal.");
   return true;
 }
 const fsRemoveMany=(...a)=>fsJobRun(null,()=>fsRemoveMany_(...a));

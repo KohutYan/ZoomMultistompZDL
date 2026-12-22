@@ -25,7 +25,6 @@
       "</select></div>" +
       '<p class="shop-note" id="shopNote" role="status" hidden></p>' +
       '<div class="shop-grid" id="shopGrid"></div>' +
-      '<button type="button" class="shop-more" id="shopMore" hidden></button>' +
       '<p class="shop-credits" id="shopCredits"></p>';
     const head = page.querySelector(".tab-page-head");
     if (head) head.after(panel);
@@ -33,7 +32,6 @@
 
     let shop = null,
       busy = false,
-      expanded = false, // unfiltered, the page shows two rows until asked for the rest
       toCycle = null, // {output, names}: installed in this connection, loaded after a power-cycle
       drawn = "";
     const packOf = id => shop.packs.find(p => p.id === id) || { title: id, by: "" };
@@ -113,6 +111,22 @@
       render(true);
     }
 
+    // Remove or update a card's effect: the engine asks, does it, and says how it went in its status line
+    async function change(fn) {
+      if (busy) return;
+      busy = true;
+      render(true);
+      const before = $("fxStatus") ? $("fxStatus").textContent : "";
+      try {
+        await E.midiAction(fn)();
+      } finally {
+        busy = false;
+      }
+      const after = $("fxStatus") ? $("fxStatus").textContent : "";
+      if (after !== before) say("Done. Power-cycle the pedal for the change to take effect.");
+      render(true);
+    }
+
     /* ---------- Drawing ---------- */
 
     const el = (tag, cls, text) => {
@@ -121,7 +135,7 @@
       if (text != null) n.textContent = text;
       return n;
     };
-    function cardNode(card, have) {
+    function cardNode(card, have, newer) {
       const status = shopStatus(card, have);
       const node = el("article", "shop-card");
       node.dataset.name = card.name;
@@ -203,6 +217,22 @@
         b.onclick = () => install(card);
         acts.appendChild(b);
       }
+      if (status === "on" && writable()) {
+        const act = (text, title, cls, fn) => {
+          const b = el("button", cls, text);
+          b.type = "button";
+          b.disabled = busy;
+          b.title = title;
+          b.onclick = () => change(fn);
+          acts.appendChild(b);
+        };
+        act("Remove", `Remove ${card.file} from the pedal. It asks first`, "quiet", () => E.fsRemove(card.file));
+        if (newer)
+          act("Update", `Replace the pedal's copy with v${card.version}`, "primary", async () => {
+            await E.fsLoadIndex();
+            await E.fsInstallIndexed(E.fsIndex.find(e => e.file === card.file));
+          });
+      }
       if (acts.children.length) body.appendChild(acts);
       node.appendChild(body);
       return node;
@@ -219,18 +249,14 @@
         installed: have
       };
       const cards = shopFilter(shop.effects, opts);
-      // The page below manages the pedal's files: unfiltered, the library keeps to a few cards
-      const FEW = 6,
-        filtered = !!(opts.query.trim() || opts.group || opts.only),
-        shown = filtered || expanded ? cards : cards.slice(0, FEW);
+      const newer = new Set(E.midiOut && E.fsUpdatable ? E.fsUpdatable().map(e => e.file) : []);
       const sig = JSON.stringify([
-        expanded,
         opts.query,
         opts.group,
         opts.only,
         busy,
         writable(),
-        cards.map(c => c.name + shopStatus(c, have))
+        cards.map(c => c.name + shopStatus(c, have) + newer.has(c.file))
       ]);
       if (toCycle && !busy)
         say(
@@ -256,18 +282,10 @@
               : "No effect matches. Clear the search or pick another group."
           )
         );
-      for (const c of shown) grid.appendChild(cardNode(c, have));
-      const more = $("shopMore");
-      more.hidden = filtered || cards.length <= FEW;
-      more.textContent = expanded ? "Show fewer" : `Show all ${cards.length} effects`;
+      for (const c of cards) grid.appendChild(cardNode(c, have, newer.has(c.file)));
     }
 
     for (const id of ["shopSearch", "shopGroup", "shopOnly"]) $(id).addEventListener("input", () => render());
-    $("shopMore").onclick = () => {
-      expanded = !expanded;
-      render();
-      if (!expanded) panel.scrollIntoView({ block: "start" });
-    };
 
     fetch("shop.json", { cache: "no-store" })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error("shop.json: " + r.status))))
