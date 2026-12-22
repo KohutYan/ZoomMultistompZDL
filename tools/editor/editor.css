@@ -37,7 +37,7 @@
   --jack-hole: #08090c;
   --mono: "SFMono-Regular", ui-monospace, Consolas, monospace;
   --radius: 10px;
-  --radius-sm: 7px;
+  --radius-sm: var(--r-2);
   --knob-bg: #2b2d32;
   --knob-fg: #f2f4f7;
   --knob-dim: #5c6068;
@@ -5887,11 +5887,6 @@ input[type="file"]::file-selector-button:hover {
 #modPanel {
   border-radius: var(--r-3);
 }
-/* 8px over a head row of 36px buttons sets the title 17px under the edge */
-.tab-page .pp-col,
-.tab-page .shop {
-  padding: var(--sp-2) var(--card-x) var(--sp-4);
-}
 .tab-page details:not(.pp-menu, .info),
 #fxNamBox,
 #performPanel,
@@ -5958,4 +5953,98 @@ input[type="file"]::file-selector-button:hover {
 #slots[data-view="inspector"] .slot.mw-selected .slot-state,
 #slots[data-view="inspector"] .slot.mw-selected .slot-strip span {
   font-size: var(--fs-small);
+}
+
+/* ================= The other pages measured against Grid =================
+   Grid's numbers: the page fills the width; the first piece is 36px, the next starts 16px under it; a card's
+   head is 48px with a line under it, and the content starts 20px below the line; rows are 46px apart; the
+   names in them are 14px; the small icon buttons are 26px. */
+.tab-page {
+  max-width: none;
+}
+.tab-page .pp-col,
+.tab-page .shop,
+.tab-page #fxNamBox {
+  padding: 0 var(--card-x) var(--sp-4);
+}
+.tab-page .pp-head,
+.tab-page .shop-head,
+.tab-page .pp-share > h3,
+.tab-page #fxNamBox .t3k-row {
+  box-sizing: content-box;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.tab-page #fxNamBox .t3k-row {
+  align-items: center;
+}
+/* The column's own 12px gap makes it 20 */
+.tab-page .pp-col > .pp-head,
+.tab-page .pp-share > h3 {
+  margin-bottom: var(--sp-2);
+}
+.tab-page .shop-grid,
+.tab-page .shop-note,
+.tab-page #fxNamBox .t3k-row + h3 {
+  margin-top: 20px;
+}
+.tab-page .pp-list {
+  border-top: 0;
+  padding-top: 0;
+}
+.pp-share .hint {
+  border-top: 0;
+  padding-top: 0;
+}
+.tab-page .pp-row .pp-name,
+.shop-title b,
+.fxp-row b {
+  font-size: var(--fs-body);
+}
+.pp-acts .pp-act {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-1);
+}
+.pp-act svg {
+  width: 15px;
+  height: 15px;
+}
+.fxp-modes {
+  box-sizing: border-box;
+  height: var(--ctl);
+}
+.tab-page .fxp-modes button {
+  min-height: 0;
+  height: 100%;
+}
+#fxNamBox .t3k-row > button {
+  height: var(--ctl);
+}
+#fxNamBox .t3k-btn {
+  font-size: var(--fs-body);
+}
+/* On a phone the library's head wraps, so it needs its own air; the row's icons stay large enough to tap */
+@media (max-width: 640px) {
+  .tab-page .shop-head {
+    padding: var(--sp-3) 0;
+  }
+  .shop-head input[type="search"] {
+    width: 100%;
+  }
+  .shop-head select {
+    flex: 1 1 0;
+    max-width: none;
+  }
+  .pp-count {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pp-acts .pp-act {
+    width: 36px;
+    height: 36px;
+  }
 }
