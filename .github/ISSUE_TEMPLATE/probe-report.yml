@@ -64,7 +64,7 @@ body:
     attributes:
       label: Editor diagnostics
       description: >
-        Show diagnostics → Copy diag, after connecting and attempting a read.
+        Settings → Diagnostics → Copy diag, after connecting and attempting a read.
         This carries the raw patch bytes, which on an unmapped model is the single
         most valuable thing in this report.
       render: text

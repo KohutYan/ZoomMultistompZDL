@@ -13,7 +13,7 @@ body:
         unless the capture is yours to share. A link to the capture's public page
         (e.g. TONE3000) is enough.
 
-        Pedal frozen? See [If the pedal freezes](https://github.com/themanro/ZoomMultistompZDL/blob/main/docs/NAM-LOADER.md#if-the-pedal-freezes) first.
+        Pedal frozen? See [If the pedal freezes](https://github.com/KohutYan/ZoomMultistompZDL/blob/main/docs/NAM-LOADER.md#if-the-pedal-freezes) first.
   - type: dropdown
     id: result
     attributes:
@@ -55,15 +55,15 @@ body:
     id: chain
     attributes:
       label: Full effect chain, in order
-      description: Names as the pedal or MultiStomp Editor shows them, including stock effects.
+      description: Names as the pedal or MultiStomp Studio shows them, including stock effects.
       placeholder: "GreatMuff → NAM-smoke44 → CAB-sm57"
     validations:
       required: true
   - type: input
     id: meter
     attributes:
-      label: What did MultiStomp Editor's DSP meter show?
-      description: The percentage in the toolbar for that patch. Leave blank if you didn't use MultiStomp Editor.
+      label: What did MultiStomp Studio's DSP meter show?
+      description: The DSP percentage in the status bar for that patch. Leave blank if you didn't use MultiStomp Studio.
       placeholder: "98%"
   - type: textarea
     id: capture
