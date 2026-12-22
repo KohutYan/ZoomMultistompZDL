@@ -4,7 +4,7 @@
    "is this there" in plain terms. Nothing is cached: every read is the engine's value at that moment. */
 (function (root) {
   "use strict";
-  /* global likelyProg, midiIn, send, reread, bufferDiffersFromStored, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStock, fsLoadIndex, fsInstallMany, fsInstall, fsFiles, fsRoom, fsBlocks, fsZoomOf, fsOurs, fsPatchId, fsRemove, fsRemoveMany, fsUpdatable, fsInstallIndexed, loadStoredPatch, libSwap, libRename, libDelete, llFolder, llSave, llWriteToSlot, llSaveFromPedal, llLoadToEditor, renderLocalLib, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
+  /* global likelyProg, midiIn, send, reread, bufferDiffersFromStored, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStock, fsLoadIndex, fsInstallMany, fsInstall, fsFiles, fsRoom, fsBlocks, fsZoomOf, fsOurs, fsPatchId, fsRemove, fsRemoveMany, fsUpdatable, fsInstallIndexed, loadStoredPatch, libSwap, libRename, libDelete, llFolder, llSave, llWriteToSlot, llSaveFromPedal, llLoadToEditor, renderLocalLib, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, encodePatch, rawPatch, rawFromPedal, patchToUrlHash, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
   const read = get => {
     try {
       return get();
@@ -110,6 +110,18 @@
     },
     get decodePatch() {
       return read(() => decodePatch);
+    },
+    get encodePatch() {
+      return read(() => encodePatch);
+    },
+    get rawPatch() {
+      return read(() => rawPatch);
+    },
+    get rawFromPedal() {
+      return read(() => rawFromPedal);
+    },
+    get patchToUrlHash() {
+      return read(() => patchToUrlHash);
     },
     get dspBudget() {
       return read(() => dspBudget);

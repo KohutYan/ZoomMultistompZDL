@@ -264,10 +264,43 @@ export default async function smoke() {
         !!q("#ppPedalList .pp-connect button").offsetParent && !q("#ppPedalTools").offsetParent
       );
       check(
-        "Share is five rows, each with an icon",
-        qa("#shareTools > .pp-tool").length === 5 && qa("#shareTools > .pp-tool > svg").length === 5
+        "Share is six rows, each with an icon",
+        qa("#shareTools > .pp-tool").length === 6 && qa("#shareTools > .pp-tool > svg").length === 6
       );
       check("and says whose patch goes out", q("#ppShareNote").textContent === patch.name.trim());
+      {
+        const name = patch.name,
+          before = Array.from(
+            encodePatch(patch, window.EditorEngine.rawPatch || window.EditorEngine.rawFromPedal)
+          ).join();
+        q("#makeCard").click();
+        for (let i = 0; i < 60 && !q("#cardDialog").open; i++) await wait(50);
+        const img = q("#cardImg");
+        for (let i = 0; i < 40 && !img.naturalWidth; i++) await wait(50);
+        check("Make a picture shows the card", q("#cardDialog").open && img.naturalWidth === 1980, img.naturalWidth);
+        const png = new Uint8Array(await (await fetch(img.src)).arrayBuffer());
+        q("#cardClose").click();
+        // The saved picture, dropped on the window after the patch was changed, brings the patch back
+        patch.name = "Changed";
+        const dt = new DataTransfer();
+        dt.items.add(new File([png], "card.png"));
+        document.body.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+        for (let i = 0; i < 40 && patch.name !== name; i++) await wait(50);
+        check(
+          "the picture dropped on the window opens as its patch",
+          patch.name === name &&
+            Array.from(encodePatch(patch, window.EditorEngine.rawPatch || window.EditorEngine.rawFromPedal)).join() ===
+              before
+        );
+        q("#navGrid").click();
+        await wait(40);
+        const inReach = innerWidth <= 640 || !!q("#sharePatch").offsetParent;
+        q("#sharePatch").click();
+        for (let i = 0; i < 60 && !q("#cardDialog").open; i++) await wait(50);
+        check("Share is on Grid too, and opens the same card", inReach && q("#cardDialog").open);
+        q("#cardClose").click();
+        q("#navPatches").click();
+      }
       check(
         "the library always has a folder, and a way to add one",
         qa(".pp-frow").length >= 1 && /New folder/.test(q("#ppLibMenuItems").textContent)

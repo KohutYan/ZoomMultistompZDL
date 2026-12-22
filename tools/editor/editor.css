@@ -3612,12 +3612,14 @@ input[type="file"]::file-selector-button:hover {
   width: min(760px, 94vw);
   max-height: 86vh;
 }
+#cardDialog .bank-head,
 #diffDialog .bank-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
+#cardDialog .bank-head h2,
 #diffDialog .bank-head h2 {
   margin: 0;
   font-size: var(--fs-name);
@@ -5458,7 +5460,7 @@ input[type="file"]::file-selector-button:hover {
   padding-top: var(--sp-2);
 }
 #ppLib .pp-list {
-  max-height: calc(100vh - 580px);
+  max-height: calc(100vh - 632px);
 }
 .pp-row {
   min-height: 46px;
@@ -6804,4 +6806,27 @@ html:not(.phone) .mw-nav svg {
 .fxp-tool > [role="table"] {
   max-height: 50vh;
   overflow: auto;
+}
+
+/* ================= Share > Make a picture ================= */
+#cardDialog {
+  width: min(720px, 94vw);
+}
+#cardDialog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 660 / 480;
+  border-radius: var(--r-2);
+}
+.card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.card-acts button {
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
 }
