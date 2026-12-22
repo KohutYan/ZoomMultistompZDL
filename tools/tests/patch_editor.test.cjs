@@ -166,6 +166,42 @@ test('Clear all patches writes an Empty patch into all 50, reads each back, and 
   assert.equal(c.curProg,0);
  }
 });
+// The pedal as measured on 2026-12-22: after a store it drops program changes for a while, and answers a read
+// late, with the patch it is on. The clock is the test's own.
+test('after a store, reads wait for the pedal: writes verify, and the current patch is shown again',async()=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ for(const quiet of [900,1600,2100]){
+  let now=1e6,on=4,buffer=null,quietUntil=0,late=[];const warned=[];
+  const c=context({DEVID:97,midiOut:{},READ_ONLY:false,library:[],libraryRaw:[],curProg:4,busySince:0,badDumpSeq:0,badBank:[],patchLen:()=>146,
+   performance:{now:()=>now},sleep:async ms=>{now+=ms;},confirm:()=>true,prompt:()=>'Renamed',dirty:new Set(),rawFromPedal:null,
+   RENAME_CLEAR_COLLECTORS:true,waitIdle:async()=>{},renderLibrary:()=>{},renderLocalLib:()=>{},
+   log:(m,k)=>{if(k==='warn')warned.push(m);},zx:b=>[0xf0,0x52,0,97,...b,0xf7],
+   send:m=>{
+    if(m[0]===0xc0){if(now>=quietUntil){on=m[1];buffer=c.bank[on].slice();}}
+    else if(m.length===146)buffer=m.slice();
+    else if(m[4]===0x32){on=m[8];c.bank[on]=buffer.slice();quietUntil=now+quiet;}},
+   awaitDump:async limit=>{
+    const at=Math.max(now+20,quietUntil+20);
+    late.push({at,d:buffer.slice()});
+    late=late.filter(x=>x.at>=now-1);
+    const first=late.reduce((x,y)=>y.at<x.at?y:x);
+    if(first.at>now+limit){now+=limit;return null;}
+    now=first.at;late.splice(late.indexOf(first),1);return first.d;}});
+  const settle=src.match(/const STORE_SETTLE=[\s\S]*?(?=function storeTo)/);
+  vm.runInContext(codec+';globalThis.bank=Array.from({length:50},(_,k)=>{const p=emptyPatch();p.name="P"+k;p.fx[0][1]=5;return encodePatch(p);});\n'
+   +'globalThis.LLIB={folders:[{patches:[]}]};const bytesFromB64=x=>x.slice();\n'+(settle?settle[0]:'')
+   +['emptyPatch','storeTo','writeSlot','writeRaw','readOnce','refreshCurrent','libSwap','libRename','libDelete','llWriteToSlot'].map(fn).join('\n'),c);
+  c.libraryRaw=c.bank.map(d=>d.slice());c.library=c.bank.map(c.decodePatch);c.patch=c.library[4];
+  c.reread=async()=>{const d=await c.awaitDump(1300);if(d)c.patch=c.decodePatch(d);};
+  const shown=()=>c.patch.name;
+  c.LLIB.folders[0].patches.push({name:'P2',raw:c.bank[2].slice()});
+  await c.llWriteToSlot(0,0,48);assert.equal(c.library[48].name,'P2');assert.equal(shown(),'P4');
+  await c.libSwap(48,49);assert.deepEqual([c.library[48].name,c.library[49].name],['P49','P2']);assert.equal(shown(),'P4');
+  await c.libRename(49);assert.equal(c.library[49].name,'Renamed');assert.equal(shown(),'P4');
+  await c.libDelete(49);assert.equal(c.library[49].name,'Empty');assert.equal(shown(),'P4');
+  assert.deepEqual(warned,[]);
+ }
+});
 test('same-topology refresh retains slot arrays and DOM while accepting real renames',()=>{
  let renders=0;let updates=0;const values=[];const old=[1,42,7];
  const c=context({patch:{name:'Old',fx:[old]},KNOBREG:[[{_receive:v=>values.push(v)}]],
