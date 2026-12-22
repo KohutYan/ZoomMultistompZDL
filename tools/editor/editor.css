@@ -1166,7 +1166,7 @@ a {
 }
 .chain-captions {
   position: absolute;
-  top: 68px;
+  top: 76px; /* 64px box, its 4px ring when selected, 8px of air */
   left: -18px;
   right: -18px;
   display: flex;
@@ -1235,7 +1235,7 @@ a {
 }
 .helix-zone-lbl {
   position: absolute;
-  top: -21px;
+  bottom: calc(100% + 16px); /* clear of the slot's light, which stands 10px above the box */
   left: 50%;
   transform: translateX(-50%);
   font-family: var(--mono);
@@ -1251,7 +1251,7 @@ a {
   flex-direction: column;
   gap: var(--sp-3);
   position: relative;
-  padding: var(--sp-1) var(--sp-5) 0;
+  padding: 18px var(--sp-5) 0; /* what a bus has more below its boxes than above: keeps the split on the axis */
   min-width: max-content;
 }
 .helix-bus {
@@ -1260,8 +1260,8 @@ a {
   align-items: center;
   justify-content: space-evenly;
   gap: var(--sp-3);
-  height: 136px;
-  padding: 34px var(--sp-3) 38px;
+  height: 150px;
+  padding: 34px var(--sp-3) 52px;
   min-width: max-content;
   border-radius: var(--r-3);
   background: color-mix(in srgb, var(--bus-c) 5%, transparent);
@@ -2397,7 +2397,7 @@ dialog.drawer {
     top: -8px;
   }
   .chain-captions {
-    top: 56px;
+    top: 64px;
   }
   .chain-node-lbl {
     font-size: var(--fs-label);
@@ -2437,14 +2437,14 @@ dialog.drawer {
     height: 42px;
     font-size: var(--fs-name);
   }
-  /* Compact symmetry: 30px top + 52px box + 36px bottom = 118px; gap = 10px; padding-top = 6px (36 - 30 = 6) -> exact mirror symmetry & LED/header clearance! */
+  /* 30px above the box, 50px below: the 20px difference is the padding over the buses */
   .helix-buses {
-    padding: var(--sp-2) var(--sp-4) 0;
+    padding: 20px var(--sp-4) 0;
     gap: var(--sp-3);
   }
   .helix-bus {
-    height: 118px;
-    padding: 30px var(--sp-2) 36px;
+    height: 132px;
+    padding: 30px var(--sp-2) 50px;
     gap: var(--sp-2);
   }
   .helix-bus-ms button {
