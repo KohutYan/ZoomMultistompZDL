@@ -179,7 +179,7 @@ This repo builds loadable Zoom `.ZDL` effects without Zoom's unreleased SDK:
 | [build/linker.py](../build/linker.py) | Static linker: TI C6000 `.obj` → complete Zoom `.ZDL` (header, descriptor table, image info, edit handlers). |
 | [build/decode_picture.py](../build/decode_picture.py) | Decode any ZDL's on-device cover + knob-box layout back to pixels/PNG. |
 | [tools/cover_editor.html](../tools/cover_editor.html) | Browser pixel editor for covers, with device-aspect preview. |
-| [tools/editor.html](../tools/editor.html) | MultiStomp Studio ([open](https://kohutyan.github.io/ZoomMultistompZDL/tools/editor.html)): it loads `patch_editor.html` and runs it under its own layout and styles, so features and fixes land in both. |
+| [tools/editor.html](../tools/editor.html) | MultiStomp Studio ([open](https://kohutyan.github.io/multistomp-studio/tools/editor.html)): it loads `patch_editor.html` and runs it under its own layout and styles, so features and fixes land in both. |
 | [tools/patch_editor.html](../tools/patch_editor.html) | The editor itself, in its original design (Settings → Editor switches between the two). Web MIDI; knows **custom effects** (names and knobs extracted from the ZDLs; other editors only know Zoom's). |
 | [tools/fx_visuals.js](../tools/fx_visuals.js) | The editor's moving picture of each effect. [tools/fx_gallery.html](../tools/fx_gallery.html) shows any effect's at three knob settings. |
 | [build/extract_effect_db.py](../build/extract_effect_db.py) | Regenerate the editor's effect database from dist/ + stock ZDLs. |

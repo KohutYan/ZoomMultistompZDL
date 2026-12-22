@@ -1,7 +1,7 @@
 # Installing ZDLs With Zoom Effect Manager
 
 On an MS-70CDR you can also install them without Effect Manager: open the
-[MultiStomp Editor](https://kohutyan.github.io/ZoomMultistompZDL/tools/editor.html),
+[MultiStomp Editor](https://kohutyan.github.io/multistomp-studio/tools/editor.html),
 connect, and use **Effects** (see the README).
 Effects can also put back Zoom's own effects from Zoom's firmware updater,
 the way Effect Manager installs them, without Effect Manager.

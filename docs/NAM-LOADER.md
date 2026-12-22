@@ -1,7 +1,7 @@
 # Load multiple NAM captures (and cab IRs)
 
 > **Beta.** Tested on one MS-70CDR only. If you try it on another model, please
-> file a [NAM / Cab report](https://github.com/KohutYan/ZoomMultistompZDL/issues/new?template=nam-cab-report.yml),
+> file a [NAM / Cab report](https://github.com/KohutYan/multistomp-studio/issues/new?template=nam-cab-report.yml),
 > including when everything works.
 
 ## Before you start

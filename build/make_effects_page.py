@@ -119,7 +119,7 @@ def main() -> int:
            f"{len(OURS)} custom effects for the Zoom MultiStomp, plus Luca Matturro's "
            f"{len(MATUJUICE)} [below](#matujuice-pack). Each shows its screen on the pedal and, "
            "under it, its picture in the "
-           "[MultiStomp Editor](https://kohutyan.github.io/ZoomMultistompZDL/tools/editor.html), "
+           "[MultiStomp Editor](https://kohutyan.github.io/multistomp-studio/tools/editor.html), "
            "which plays out what the effect does and redraws as you turn its knobs. Knob names "
            "are listed as the pedal shows them. Install them from the editor's "
            "**Effects Library**, or from [dist/](dist/) with Zoom Effect Manager.", "",

@@ -13,7 +13,7 @@ body:
         unless the capture is yours to share. A link to the capture's public page
         (e.g. TONE3000) is enough.
 
-        Pedal frozen? See [If the pedal freezes](https://github.com/KohutYan/ZoomMultistompZDL/blob/main/docs/NAM-LOADER.md#if-the-pedal-freezes) first.
+        Pedal frozen? See [If the pedal freezes](https://github.com/KohutYan/multistomp-studio/blob/main/docs/NAM-LOADER.md#if-the-pedal-freezes) first.
   - type: dropdown
     id: result
     attributes:
