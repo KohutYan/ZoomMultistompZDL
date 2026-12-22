@@ -4337,6 +4337,51 @@ input[type="file"]::file-selector-button:hover {
   }
 }
 
+/* ================= Small fixes to the frame (2026-12-22) ================= */
+/* The model line sat right under the name */
+.mw-brand-txt {
+  gap: 4px;
+}
+/* Category names: large enough to read as the tile's title */
+.cat-tile-txt b {
+  font-size: 12.5px;
+  letter-spacing: 1px;
+}
+.cat-tile-txt {
+  gap: 2px;
+}
+/* The inspector's two selects: text further from the left edge, and optically centred (it sat low) */
+#slots[data-view="inspector"] .slot.mw-selected .sel-row > select,
+#slots[data-view="inspector"] .slot.mw-selected .preset-bar select {
+  padding-left: 14px;
+  padding-bottom: 2px;
+}
+/* The patch name: the same lift */
+.preset-bar-top .preset-pick #currentPatch {
+  padding-bottom: 2px;
+}
+/* The patch row's buttons are icons */
+.strip-actions button.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+}
+.strip-actions button.icon-btn[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+.strip-actions button.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* ================= Missing effects ================= */
 .health-strip {
   display: flex;

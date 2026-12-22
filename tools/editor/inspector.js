@@ -11,7 +11,7 @@
     const VIEW_KEY = "pe-layout-view-v1";
     const applyViewMode = mode => {
       slotsEl.dataset.view = mode;
-      S.viewBtn.textContent = mode === "inspector" ? "6-Grid" : "Inspector";
+      S.setViewIcon(mode);
       try {
         localStorage.setItem(VIEW_KEY, mode);
       } catch (_) {}
@@ -19,7 +19,7 @@
     };
     S.viewBtn.onclick = () => applyViewMode(slotsEl.dataset.view === "inspector" ? "grid" : "inspector");
     slotsEl.dataset.view = (typeof localStorage !== "undefined" && localStorage.getItem(VIEW_KEY)) || "inspector";
-    S.viewBtn.textContent = slotsEl.dataset.view === "inspector" ? "6-Grid" : "Inspector";
+    S.setViewIcon(slotsEl.dataset.view);
 
     // Inspector shows each parameter as a slider row. The knob stays the model: the slider drives the
     // knob's own _setNorm/_release (the path a drag takes) and mirrors the value the knob reports.

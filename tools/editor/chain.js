@@ -502,6 +502,16 @@
           lock.setAttribute("aria-pressed", String(isLocked));
         }
       });
+      // "All slots off" is a toggle: lit while every effect of the patch is off
+      const allOff = document.getElementById("allSlotsOff");
+      if (allOff) {
+        const dark = E.patch.fx.some(f => f[1]) && E.patch.fx.every(f => !f[0]);
+        if (allOff.dataset.offTitle === undefined) allOff.dataset.offTitle = allOff.title;
+        allOff.setAttribute("aria-pressed", String(dark));
+        allOff.title = dark
+          ? "Slots back on: switch on what was on before All slots off (not saved to pedal memory)"
+          : allOff.dataset.offTitle;
+      }
       S.lcdChain
         .querySelectorAll("[data-node]")
         .forEach(el => el.classList.toggle("sel", S.selectedMstNode === el.dataset.node));

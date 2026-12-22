@@ -172,10 +172,7 @@
     pickBtn.type = "button";
     pickBtn.className = "preset-pick";
     pickBtn.title = "Browse all 50 patches";
-    pickBtn.append(
-      $("currentPatch"),
-      Object.assign(document.createElement("span"), { textContent: "▾", style: "opacity:.5;font-size:11px" })
-    );
+    pickBtn.append($("currentPatch"));
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
     nextBtn.textContent = "▶";
@@ -204,15 +201,45 @@
     const viewBtn = document.createElement("button");
     viewBtn.id = "toggleViewBtn";
     viewBtn.type = "button";
-    viewBtn.title = "Switch between Spacious Inspector and 6-Column Grid";
     stripActs.appendChild(viewBtn);
     const diffBtn = document.createElement("button");
     diffBtn.id = "diffBtn";
     diffBtn.type = "button";
-    diffBtn.textContent = "Compare";
-    diffBtn.title = "Compare this patch with the stored one, another patch or a file";
     stripActs.appendChild(diffBtn);
     for (const id of ["allSlotsOff", "store", "storebtn"]) if ($(id)) stripActs.appendChild($(id));
+    // The row's buttons are icons; each keeps its name for screen readers and says it first in its tooltip
+    const ICONS = {
+      grid: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/>',
+      inspector:
+        '<path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/>',
+      compare:
+        '<rect x="3" y="6" width="7" height="12" rx="1.5"/><rect x="14" y="6" width="7" height="12" rx="1.5" stroke-dasharray="2.2 2.4"/>',
+      power: '<path d="M12 3v9"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/>',
+      apply: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+      save: '<path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7.5 3v5.5h7V3M7 21v-7h10v7"/>'
+    };
+    const setIcon = (btn, icon, name, about) => {
+      if (!btn) return;
+      btn.classList.add("icon-btn");
+      btn.innerHTML = svgIcon(ICONS[icon]);
+      btn.setAttribute("aria-label", name);
+      btn.title = about ? `${name}: ${about}` : name;
+    };
+    const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
+    setIcon(diffBtn, "compare", "Compare", "this patch with the stored one, another patch or a file");
+    for (const [id, icon, name] of [
+      ["allSlotsOff", "power", "All slots off"],
+      ["store", "apply", "Apply changes"],
+      ["storebtn", "save", "Save to pedal"]
+    ]) {
+      const btn = stripActs.querySelector("#" + id); // the row is not in the page yet
+      if (btn) setIcon(btn, icon, name, lower(btn.title));
+    }
+    // The view button shows the view it switches to
+    const setViewIcon = mode =>
+      mode === "inspector"
+        ? setIcon(viewBtn, "grid", "Six-column grid", "all six slots side by side")
+        : setIcon(viewBtn, "inspector", "Inspector", "one slot at a time, with faders");
     presetStrip.append(presetBar);
     if ($("editStatus")) presetStrip.appendChild($("editStatus"));
     presetStrip.append(stripActs);
@@ -362,6 +389,6 @@
       syncNotice();
     }
 
-    Object.assign(S, { lcdChain, routeInsp, setTab, shell, syncThemePick, themeSel, viewBtn, bpmInput });
+    Object.assign(S, { lcdChain, routeInsp, setTab, shell, syncThemePick, themeSel, viewBtn, setViewIcon, bpmInput });
   };
 })(globalThis);

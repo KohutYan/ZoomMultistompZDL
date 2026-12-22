@@ -4851,7 +4851,17 @@ function setPedalTuner(on){
   send([0xb0,0x4a,on?127:0]);
   banner(on?"Tuner command sent — output follows the pedal’s BYPASS/MUTE TUNER setting.":"Exit-tuner command sent.");
 }
-async function turnAllSlotsOff(){
+// What was on before "All slots off", kept per patch (in this browser) so the same button brings it back.
+const SLOTS_ON_KEY="pe-slots-on-v1";
+const slotsOnKey=()=>{const p=likelyProg();return DEVID+"|"+(p==null?"?":p)+"|"+(patch?patch.name:"");};
+function slotsRemember(on){try{localStorage.setItem(SLOTS_ON_KEY,JSON.stringify({key:slotsOnKey(),on}));}catch(e){}}
+function slotsRemembered(){
+  try{const o=JSON.parse(localStorage.getItem(SLOTS_ON_KEY)||"null");return o&&o.key===slotsOnKey()&&Array.isArray(o.on)&&o.on.length===6?o.on:null;}
+  catch(e){return null;}
+}
+// toggle: with every slot already off, switch back on what was on before (or, with nothing remembered for
+// this patch, every slot that holds an effect). Without it, or with any slot on, everything goes off.
+async function turnAllSlotsOff(toggle){
   if(!patch||!midiOut||READ_ONLY){banner("Connect a writable pedal and load a patch first.");return;}
   await waitIdle(3000);
   busy=true;busySince=performance.now();
@@ -4863,25 +4873,34 @@ async function turnAllSlotsOff(){
     for(const key of dirty){const [s]=key.split(",").map(Number);
       if(live.fx[s][1]!==patch.fx[s][1])throw new Error("Apply or discard effect-type changes before turning all slots off.");
     }
-    for(const f of live.fx)f[0]=0;
+    const was=live.fx.map(f=>f[0]?1:0), back_on=toggle===true&&!was.some(Boolean);
+    let next=was.map(()=>0);
+    if(back_on){
+      const kept=typeof slotsRemembered==="function"?slotsRemembered():null;
+      next=live.fx.map((f,s)=>f[1]&&(!kept||kept[s])?1:0);
+      if(!next.some(Boolean))next=live.fx.map(f=>f[1]?1:0);     // what was remembered is empty now
+      if(!next.some(Boolean))throw new Error("No slot holds an effect: there is nothing to switch on.");
+    }else if(typeof slotsRemember==="function")slotsRemember(was);
+    live.fx.forEach((f,s)=>{f[0]=next[s];});
     const outgoing=encodePatch(live,fresh);outgoing[3]=DEVID;
     send(zx([0x50]));send(outgoing);await sleep(90);
     const back=await readCurrent(80,1600);
-    if(!back||generation!==patchGeneration)throw new Error("Could not verify all slots off. Re-read the pedal before retrying.");
+    if(!back||generation!==patchGeneration)throw new Error("Could not verify all slots "+(back_on?"back on":"off")+". Re-read the pedal before retrying.");
     const got=decodePatch(back);
-    if(got.fx.some(f=>f[0]))throw new Error("The pedal did not keep every slot off. Re-read before retrying.");
+    if(got.fx.some((f,s)=>!!f[0]!==!!next[s]))throw new Error(back_on?"The pedal did not switch the slots back on. Re-read before retrying.":"The pedal did not keep every slot off. Re-read before retrying.");
     for(const key of [...dirty]){
       const [s,k]=key.split(",").map(Number);
       if(k===0){dirty.delete(key);dirtyVersions.delete(key);}
       else got.fx[s][k]=patch.fx[s][k];
     }
     rawFromPedal=back.slice();rawPatch=encodePatch(got,back);reconcilePatch(got);
-    banner("All slots verified OFF. Not saved to pedal memory. Stasis explicit holds may continue; use Capture 1 to release them.");
+    banner(back_on?"Slots back on, as they were before: "+next.map((v,s)=>v?s+1:0).filter(Boolean).join(", ")+". Not saved to pedal memory."
+      :"All slots verified OFF. Not saved to pedal memory. The same button switches them back on. Stasis explicit holds may continue; use Capture 1 to release them.");
   }finally{busy=false;}
 }
 $("tunerOn").onclick=midiAction(()=>setPedalTuner(true));
 $("tunerOff").onclick=midiAction(()=>setPedalTuner(false));
-$("allSlotsOff").onclick=midiAction(turnAllSlotsOff);
+$("allSlotsOff").onclick=midiAction(()=>turnAllSlotsOff(true));
 // Merge changed fields into a fresh pedal dump, write the buffer, and verify.
 // Store to pedal remains the explicit flash operation.
 async function applyToPedal(){
