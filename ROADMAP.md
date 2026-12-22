@@ -36,7 +36,7 @@ Also landed with Phase 1:
 - [ ] **[S · 2–3h]** Stereo / Mono Summing Badges (`ST` / `M`) on chain blocks & browser items — blocked: `effects_db.json` has no stereo/mono field yet
 - [x] **[S · 2–3h]** Drop Anything: a file dropped anywhere on the window goes to the import that handles it. A patch (`.syx/.70cdr/.50g/.60b`) loads at once; `.zdl`, `.nam` and `.wav` are chosen on their page, where Install still has to be pressed. The patch-sharing formats hold the dump as hex text, which Import now reads too. Checked in the browser with real files (a `.syx` and its `.70cdr` twin load the same patch, a `.ZDL`, a cabinet IR, an A2 capture that the NAM page accepts and one it refuses); not checked: a `.50g` / `.60b` file, and a drop with a pedal connected
 - [ ] **[M · 3–4h]** Shoegaze / Chain Randomizer (`🎲 Dice`, vibes, per-slot `🔒` Lock, DSP-safe, Undoable)
-- [ ] **[S · 2–3h]** Visual Patch Diff (compare two patches or current patch vs backup `.syx`)
+- [x] **[S · 2–3h]** Visual Patch Diff: Compare in the patch row (and a click on "Unsaved changes") puts two patches side by side, slot by slot, with each changed knob drawn on one track as where it was and where it is. Sources: the patch being edited, the one stored under its number, the pedal's bank, the browser library, and files added or dropped onto the dialog (a patch or a bank backup). Read-only. Checked offline with a real bank backup and a `.70cdr`; the pedal-side sources (stored patch, bank) are not yet checked with a pedal connected
 
 ## Phase 3 — Deep MIDISTOMP v2.0.5 Integration (Hardware Verified)
 - [x] **[M · 4–6h]** MIDISTOMP Split / Parallel Routing (`Pre → Bus A / Bus B → Post`) inside the Signal Chain

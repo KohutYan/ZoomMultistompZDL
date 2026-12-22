@@ -720,6 +720,52 @@
   .drop-card span{display:flex;justify-content:space-between;gap:24px}
   .drop-card i{font-style:normal;opacity:.72}
 
+  /* Visual Patch Diff */
+  #diffDialog{width:min(760px,94vw);max-height:86vh}
+  #diffDialog .bank-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  #diffDialog .bank-head h2{margin:0;font-size:16px}
+  .diff-pick{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .diff-pick label{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0}
+  .diff-pick label span{font-family:var(--mono);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint)}
+  .diff-pick select{width:100%;height:34px;min-height:34px;padding-top:0;padding-bottom:0;font-size:13px}
+  .diff-pick button{height:34px;min-height:34px;padding:0 12px;font-size:12px;flex:none}
+  .diff-sum{font-family:var(--mono);font-size:11.5px;letter-spacing:.3px;color:var(--text-secondary);padding:0 0 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+  .diff-body{display:flex;flex-direction:column;gap:6px;max-height:56vh;overflow:auto;padding-right:2px}
+  .diff-slot{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .diff-slot.same,.diff-slot.empty{background:transparent;border-color:color-mix(in srgb,var(--line) 60%,transparent)}
+  .diff-row{display:grid;grid-template-columns:64px minmax(0,1fr) 18px minmax(0,1fr) 82px;align-items:center;gap:8px;padding:8px 10px;font-size:13px}
+  .diff-row.meta{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .diff-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .diff-no{font-family:var(--mono);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint)}
+  .diff-arrow{text-align:center;color:var(--faint)}
+  .diff-row.same .diff-a,.diff-row.same .diff-b,.diff-row.empty .diff-a,.diff-row.empty .diff-b{color:var(--faint)}
+  .diff-row.removed .diff-a,.diff-row.replaced .diff-a{text-decoration:line-through;color:var(--muted)}
+  .diff-row.added .diff-b,.diff-row.replaced .diff-b,.diff-row.changed .diff-b{font-weight:600}
+  .diff-tag{justify-self:end;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border-radius:4px;border:1px solid var(--accent-line);color:var(--text)}
+  .diff-row.same .diff-tag,.diff-row.empty .diff-tag{border-color:transparent;color:var(--faint)}
+  .diff-row.removed .diff-tag{border-style:dashed}
+  .diff-knob{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(70px,1.5fr) minmax(0,.8fr);align-items:center;gap:8px;padding:5px 10px 5px 82px;
+    border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);font-family:var(--mono);font-size:11.5px}
+  .diff-knob>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .diff-kn{color:var(--text-secondary)}
+  .diff-ka{text-align:right;color:var(--muted)}
+  .diff-kb{font-weight:700;color:var(--text)}
+  /* One track, both positions: hollow ring where it was, solid mark where it is, the span between filled */
+  .diff-bar{position:relative;height:14px;overflow:visible!important}
+  .diff-bar::before{content:"";position:absolute;left:5px;right:5px;top:6px;height:2px;border-radius:1px;background:var(--line)}
+  .diff-bar i{position:absolute;top:5px;height:4px;border-radius:2px;background:var(--accent);left:calc(5px + (100% - 10px)*var(--lo));width:calc((100% - 10px)*(var(--hi) - var(--lo)))}
+  .diff-bar u{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid var(--muted);background:var(--surface);left:calc(5px + (100% - 10px)*var(--a))}
+  .diff-bar b{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--accent);left:calc(5px + (100% - 10px)*var(--b))}
+  .diff-bar.none::before{display:none}
+  #editStatus{cursor:pointer}
+  #editStatus:hover{text-decoration:underline}
+  @media(max-width:640px){
+    .diff-row{grid-template-columns:44px minmax(0,1fr) 14px minmax(0,1fr);row-gap:2px}
+    .diff-tag{grid-column:2/-1;justify-self:start}
+    .diff-row.same .diff-tag,.diff-row.empty .diff-tag{display:none}
+    .diff-knob{padding-left:10px}
+  }
+
   /* ================= Narrow screens =================
      Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
   @media(max-width:960px){
@@ -806,6 +852,19 @@
 <dialog id="bankDialog" aria-labelledby="bankDialogTitle">
   <div class="bank-head"><h2 id="bankDialogTitle">Patches on the pedal</h2><button type="button" id="bankDialogClose" aria-label="Close">✕</button></div>
   <div class="bank-tools" id="mwSideTools"></div>
+</dialog>
+
+<dialog id="diffDialog" aria-labelledby="diffDialogTitle">
+  <div class="bank-head"><h2 id="diffDialogTitle">Compare patches</h2><button type="button" id="diffDialogClose" aria-label="Close">✕</button></div>
+  <div class="diff-pick">
+    <label><span>From</span><select id="diffA" aria-label="First patch"></select></label>
+    <button type="button" id="diffSwap" title="Swap the two patches" aria-label="Swap the two patches">⇄</button>
+    <label><span>To</span><select id="diffB" aria-label="Second patch"></select></label>
+    <button type="button" id="diffFileBtn" title="Add a patch or a bank backup (.syx, .70cdr, .50g, .60b) to compare with">Add file…</button>
+    <input type="file" id="diffFile" accept=".syx,.70cdr,.50g,.60b" multiple hidden>
+  </div>
+  <div class="diff-sum" id="diffSum"></div>
+  <div class="diff-body" id="diffBody"></div>
 </dialog>
 
 <div id="pe" hidden></div>
@@ -950,6 +1009,9 @@ function arrange(){
   const stripActs=document.createElement("div");stripActs.className="strip-actions";
   const viewBtn=document.createElement("button");viewBtn.id="toggleViewBtn";viewBtn.type="button";viewBtn.title="Switch between Spacious Inspector and 6-Column Grid";
   stripActs.appendChild(viewBtn);
+  const diffBtn=document.createElement("button");diffBtn.id="diffBtn";diffBtn.type="button";diffBtn.textContent="Compare";
+  diffBtn.title="Compare this patch with the stored one, another patch or a file";
+  stripActs.appendChild(diffBtn);
   for(const id of ["allSlotsOff","store","storebtn"])if($(id))stripActs.appendChild($(id));
   presetStrip.append(presetBar);
   if($("editStatus"))presetStrip.appendChild($("editStatus"));
@@ -1051,6 +1113,165 @@ function arrange(){
     if(show&&tab!=="grid")reveal(show);
     if(notes.length)say(notes.join(". ")+".");
   }
+
+  // Visual Patch Diff: any two patches side by side, slot by slot. Sources are the patch being edited, the
+  // one stored on the pedal under its number, the pedal's bank, the browser's library and files added here
+  // (one patch, or a bank backup with many). Nothing here writes anywhere: it only reads and draws.
+  const diffDlg=$("diffDialog"), diffFiles=[];
+  const clonePatch=p=>p?{name:p.name||"",tempo:p.tempo,fx:p.fx.map(f=>Array.from(f))}:null;
+  const decodeRaw=raw=>{try{return raw&&raw.length===146&&typeof decodePatch==="function"?clonePatch(decodePatch(Array.from(raw))):null;}catch(_){return null;}};
+  function patchesFromBytes(u8){
+    const hexText=u8.length!==146&&u8.length<400000&&u8.every(c=>c===0x20||c===0x09||c===0x0a||c===0x0d||c===0x2c||(c>=0x30&&c<=0x39)||(c>=0x41&&c<=0x46)||(c>=0x61&&c<=0x66));
+    let b=u8;
+    if(hexText){const h=new TextDecoder().decode(u8).replace(/[^0-9a-fA-F]/g,"");b=new Uint8Array(h.length>>1);for(let i=0;i<b.length;i++)b[i]=parseInt(h.substr(i*2,2),16);}
+    const out=[];
+    for(let i=0;i<b.length;){
+      if(b[i]!==0xF0){i++;continue;}
+      let j=i+1;while(j<b.length&&b[j]!==0xF7)j++;
+      if(j-i+1===146&&b[i+1]===0x52&&b[i+4]===0x28)out.push(Array.from(b.slice(i,j+1)));
+      i=j+1;
+    }
+    return out;
+  }
+  function diffSources(){
+    const groups=[];
+    const cur=typeof patch!=="undefined"&&patch&&!patch.g1?patch:null;
+    const live=typeof midiOut!=="undefined"&&!!midiOut;
+    const here=[];
+    if(cur)here.push({key:"cur",label:"Being edited: "+(cur.name||"Untitled"),get:()=>clonePatch(cur)});
+    if(live&&typeof curProg!=="undefined"&&curProg!=null&&libraryRaw[curProg])
+      here.push({key:"stored",label:`Stored on the pedal: ${String(curProg+1).padStart(2,"0")} ${(library[curProg]&&library[curProg].name)||""}`,get:()=>decodeRaw(libraryRaw[curProg])});
+    if(here.length)groups.push(["This patch",here]);
+    if(diffFiles.length)groups.push(["Added files",diffFiles.map((f,i)=>({key:"file:"+i,label:f.label,get:()=>decodeRaw(f.raw)}))]);
+    if(typeof libraryRaw!=="undefined"){
+      const n=typeof bankSize==="function"?bankSize():50, bank=[];
+      for(let i=0;i<n;i++)if(libraryRaw[i]&&libraryRaw[i].length===146)
+        bank.push({key:"bank:"+i,label:`${String(i+1).padStart(2,"0")} ${(library[i]&&library[i].name)||""}`,get:()=>decodeRaw(libraryRaw[i])});
+      if(bank.length)groups.push(["On the pedal",bank]);
+    }
+    if(typeof LLIB!=="undefined"&&LLIB&&Array.isArray(LLIB.folders)&&typeof bytesFromB64==="function"){
+      const lib=[];
+      LLIB.folders.forEach((f,fi)=>(f.patches||[]).forEach((e,k)=>{
+        if(!e||typeof e.raw!=="string")return;
+        lib.push({key:`lib:${fi}:${k}`,label:`${f.name||"Library"} / ${e.name||"patch "+(k+1)}`,get:()=>{try{return decodeRaw(bytesFromB64(e.raw));}catch(_){return null;}}});
+      }));
+      if(lib.length)groups.push(["My library",lib]);
+    }
+    return groups;
+  }
+  const valText=(pd,v)=>{
+    if(pd&&pd.choices&&pd.choices.length>1){const c=pd.choices.find(c=>v>=c.from&&v<=c.to);if(c)return c.label;}
+    return pd&&typeof formatKnobVal==="function"?formatKnobVal(v,pd.disp|0,pd.fmt||null,pd.minMs||10):String(v);
+  };
+  const fxName=id=>!id?"Empty":(typeof BYID!=="undefined"&&BYID[id]?BYID[id].name:"0x"+(id>>>0).toString(16));
+  function diffCompute(a,b){
+    const rows=[],meta=[];let slots=0,knobs=0;
+    if((a.name||"").trim()!==(b.name||"").trim())meta.push(["Name",a.name||"",b.name||""]);
+    if(Number.isFinite(a.tempo)&&Number.isFinite(b.tempo)&&a.tempo!==b.tempo)meta.push(["Tempo",a.tempo+" BPM",b.tempo+" BPM"]);
+    for(let s=0;s<6;s++){
+      const fa=a.fx[s]||[],fb=b.fx[s]||[],ea=fa[1]>>>0,eb=fb[1]>>>0;
+      const row={s,a:fxName(ea),b:fxName(eb),kind:"same",changes:[]};
+      if(!ea&&!eb)row.kind="empty";
+      else if(ea!==eb)row.kind=!ea?"added":!eb?"removed":"replaced";
+      else{
+        if(!!fa[0]!==!!fb[0])row.changes.push({name:"On / Off",a:fa[0]?"On":"Off",b:fb[0]?"On":"Off"});
+        const e=typeof BYID!=="undefined"?BYID[ea]:null;
+        const params=e?e.params:Array.from({length:9},(_,i)=>({name:"p"+(i+1),max:2047}));
+        params.forEach((pd,k)=>{
+          const va=fa[k+2]|0,vb=fb[k+2]|0;if(va===vb)return;
+          row.changes.push({name:pd.name,a:valText(pd,va),b:valText(pd,vb),pa:va/(pd.max||100),pb:vb/(pd.max||100)});knobs++;
+        });
+        if(row.changes.length)row.kind="changed";
+      }
+      if(row.kind!=="same"&&row.kind!=="empty")slots++;
+      rows.push(row);
+    }
+    return {rows,meta,slots,knobs};
+  }
+  const DIFF_TAG={same:"Same",empty:"Empty",changed:"Changed",added:"Added",removed:"Removed",replaced:"Replaced"};
+  function diffRender(){
+    const groups=diffSources(), all=groups.flatMap(g=>g[1]);
+    const fill=(sel,want)=>{
+      const keep=want||sel.value;sel.textContent="";
+      for(const [title,list] of groups){
+        const og=document.createElement("optgroup");og.label=title;
+        for(const it of list){const o=document.createElement("option");o.value=it.key;o.textContent=it.label;og.appendChild(o);}
+        sel.appendChild(og);
+      }
+      if(all.some(x=>x.key===keep))sel.value=keep;
+    };
+    const A=$("diffA"),B=$("diffB");
+    fill(A,diffRender.wantA);fill(B,diffRender.wantB);diffRender.wantA=diffRender.wantB=null;
+    const sum=$("diffSum"),body=$("diffBody");body.textContent="";
+    const sa=all.find(x=>x.key===A.value),sb=all.find(x=>x.key===B.value);
+    const pa=sa&&sa.get(),pb=sb&&sb.get();
+    if(all.length<2){sum.textContent="Only one patch to look at so far. Add a file or drop one here, or connect the pedal to compare with what it stores.";return;}
+    if(!pa||!pb){sum.textContent="One of these could not be read as a patch.";return;}
+    if(sa.key===sb.key){sum.textContent="Both sides are the same patch. Pick another one on either side.";return;}
+    const d=diffCompute(pa,pb);
+    sum.textContent=!d.slots&&!d.meta.length?"Identical: same effects, same settings."
+      :[d.slots?`${d.slots} slot${d.slots>1?"s differ":" differs"}`:"",d.knobs?`${d.knobs} knob${d.knobs>1?"s":""}`:"",d.meta.map(m=>m[0].toLowerCase()).join(" and ")].filter(Boolean).join(" · ");
+    const line=(cls,cells)=>{const r=document.createElement("div");r.className=cls;for(const c of cells){const x=document.createElement("span");if(c&&c.cls)x.className=c.cls;x.textContent=c&&c.cls?c.t:c;r.appendChild(x);}return r;};
+    for(const m of d.meta)body.appendChild(line("diff-row meta changed",[{cls:"diff-no",t:m[0]},{cls:"diff-a",t:m[1]},{cls:"diff-arrow",t:"→"},{cls:"diff-b",t:m[2]},{cls:"diff-tag",t:"Changed"}]));
+    for(const r of d.rows){
+      const blk=document.createElement("div");blk.className="diff-slot "+r.kind;
+      blk.appendChild(line("diff-row "+r.kind,[{cls:"diff-no",t:"Slot "+(r.s+1)},{cls:"diff-a",t:r.a},{cls:"diff-arrow",t:r.kind==="same"||r.kind==="empty"?"=":"→"},{cls:"diff-b",t:r.b},{cls:"diff-tag",t:DIFF_TAG[r.kind]}]));
+      for(const c of r.changes){
+        const row=line("diff-knob",[{cls:"diff-kn",t:c.name},{cls:"diff-ka",t:c.a}]);
+        const bar=document.createElement("span");bar.className="diff-bar";
+        if(c.pa!=null){
+          const lo=Math.max(0,Math.min(1,Math.min(c.pa,c.pb))),hi=Math.max(0,Math.min(1,Math.max(c.pa,c.pb)));
+          bar.style.setProperty("--lo",String(lo));bar.style.setProperty("--hi",String(hi));
+          bar.style.setProperty("--a",String(Math.max(0,Math.min(1,c.pa))));bar.style.setProperty("--b",String(Math.max(0,Math.min(1,c.pb))));
+          bar.append(document.createElement("i"),document.createElement("u"),document.createElement("b"));
+        }else bar.classList.add("none");
+        row.appendChild(bar);
+        const kb=document.createElement("span");kb.className="diff-kb";kb.textContent=c.b;row.appendChild(kb);
+        blk.appendChild(row);
+      }
+      body.appendChild(blk);
+    }
+  }
+  function openDiff(){
+    const keys=diffSources().flatMap(g=>g[1]).map(x=>x.key);
+    const hasStored=keys.includes("stored");
+    // The patch number can be unknown (shown as "--") while the buffer has edits: then the bank patch that
+    // carries the same name, if there is exactly one, is the likely "before".
+    let twin=null;
+    if(!hasStored&&typeof patch!=="undefined"&&patch&&typeof library!=="undefined"){
+      const nm=(patch.name||"").trim(), hits=[];
+      for(let i=0;i<library.length;i++)if(library[i]&&libraryRaw[i]&&(library[i].name||"").trim()===nm)hits.push(i);
+      if(nm&&hits.length===1&&keys.includes("bank:"+hits[0]))twin="bank:"+hits[0];
+    }
+    diffRender.wantA=hasStored?"stored":twin||keys.find(k=>k!=="cur")||keys[0];
+    diffRender.wantB=keys.includes("cur")?"cur":keys[1];
+    diffRender();
+    if(!diffDlg.open)diffDlg.showModal();
+  }
+  async function diffAddFiles(files){
+    let added=0,last=null;
+    for(const f of files){
+      let list=[];try{list=patchesFromBytes(new Uint8Array(await f.arrayBuffer()));}catch(_){}
+      list.forEach((raw,i)=>{
+        const p=decodeRaw(raw);if(!p)return;
+        diffFiles.push({label:list.length>1?`${f.name} · ${String(i+1).padStart(2,"0")} ${p.name}`:`${f.name} · ${p.name}`,raw});
+        added++;if(last==null)last="file:"+(diffFiles.length-1);
+      });
+    }
+    if(!added){$("diffSum").textContent="No patch found in "+(files.length===1?files[0].name:"those files")+". A patch file or a bank backup is expected.";return;}
+    diffRender.wantA=last;diffRender.wantB=$("diffB").value||"cur";
+    diffRender();
+  }
+  $("diffBtn").onclick=openDiff;
+  $("diffDialogClose").onclick=()=>diffDlg.close();
+  diffDlg.addEventListener("click",e=>{if(e.target===diffDlg)diffDlg.close();});
+  $("diffA").onchange=diffRender;$("diffB").onchange=diffRender;
+  $("diffSwap").onclick=()=>{diffRender.wantA=$("diffB").value;diffRender.wantB=$("diffA").value;diffRender();};
+  $("diffFileBtn").onclick=()=>$("diffFile").click();
+  $("diffFile").onchange=ev=>{const fs=[...ev.target.files];ev.target.value="";if(fs.length)diffAddFiles(fs);};
+  if($("editStatus")){$("editStatus").title="Show what changed";$("editStatus").setAttribute("role","button");$("editStatus").tabIndex=0;
+    $("editStatus").onclick=openDiff;$("editStatus").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openDiff();}};}
+
   let dragDepth=0;
   const veil=on=>{dropVeil.hidden=!on||!!document.querySelector("dialog[open]");};
   window.addEventListener("dragenter",e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;veil(true);},true);
@@ -1059,8 +1280,9 @@ function arrange(){
   window.addEventListener("drop",e=>{
     if(!hasFiles(e))return;
     e.preventDefault();e.stopPropagation();dragDepth=0;veil(false);
-    if(document.querySelector("dialog[open]"))return;
     const files=[...(e.dataTransfer.files||[])];
+    if(diffDlg.open){if(files.length)diffAddFiles(files);return;}       // dropped on Compare: something to compare with
+    if(document.querySelector("dialog[open]"))return;
     if(files.length)importDropped(files);
   },true);
   // Loading a patch via Paste Hex returns cleanly to Grid view
