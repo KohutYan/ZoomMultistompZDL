@@ -32,7 +32,7 @@ Also landed with Phase 1:
 - [ ] Not yet heard on real hardware: the values a fader sends were compared byte for byte, not listened to
 
 ## Phase 2 — Guitarist Workflow Essentials
-- [ ] **[S · 2–3h]** Favorite Blocks + Copy/Paste Slot (reusable dialed-in effect blocks in `localStorage`)
+- [x] **[S · 2–3h]** Favorite Blocks + Copy/Paste Slot: Copy / Paste / Favorite in the slot header (⌘C / ⌘V on the selected slot), a Favorites group at the top of the effects list (click or drag onto a slot), kept in `localStorage`. Checked offline and on an MS-70CDR with MIDISTOMP 2.0.5 (2026-12-22): the pedal's own dump read back the pasted effect and all nine values; nothing was stored
 - [ ] **[S · 2–3h]** Stereo / Mono Summing Badges (`ST` / `M`) on chain blocks & browser items — blocked: `effects_db.json` has no stereo/mono field yet
 - [ ] **[S · 2–3h]** Drop Anything (window drag-and-drop for `.syx/.70cdr/.50g/.60b`, `.zdl`, `.nam`, `.wav`)
 - [ ] **[M · 3–4h]** Shoegaze / Chain Randomizer (`🎲 Dice`, vibes, per-slot `🔒` Lock, DSP-safe, Undoable)

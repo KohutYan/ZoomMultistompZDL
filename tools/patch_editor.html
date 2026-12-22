@@ -3242,6 +3242,40 @@ async function setSlotEffect(s,ne,{keepParams=false}={}){
           +`references them.`);
   }
 }
+// A block is one slot as dialed in: the effect, its on/off and its knob values. slotBlock() reads one
+// out of the patch; setSlotBlock() puts one into slot `s` (copy/paste, favorite blocks). Values are
+// clamped to the effect's own ranges; an id this editor does not know goes in as it was copied.
+function slotBlock(s){
+  const f=patch&&patch.fx[s];if(!f||!f[1])return null;
+  const e=BYID[f[1]];
+  return {id:f[1]>>>0,fx:e?e.name:"",on:f[0]?1:0,values:Array.from({length:9},(_,k)=>f[k+2]|0)};
+}
+async function setSlotBlock(s,blk){
+  if(!patch||!patch.fx[s]||!blk||!blk.id)return false;
+  if(patch.g1&&s>4)return false;
+  const ne=BYID[blk.id], vals=Array.isArray(blk.values)?blk.values:[];
+  pushUndo();
+  const f=patch.fx[s];
+  f[1]=blk.id>>>0;f[0]=blk.on===0?0:1;
+  for(let k=0;k<9;k++){
+    const pd=ne?ne.params[k]:{max:2047,default:0}, v=vals[k];
+    f[k+2]=!pd?0:Math.max(0,Math.min(pd.max||100,typeof v==="number"&&isFinite(v)?Math.round(v):(pd.default||0)));
+  }
+  for(let k=0;k<11;k++) markDirty(s,k);
+  offWarned[s]=false;
+  render();
+  if(midiOut&&!READ_ONLY){
+    send(zx([0x50])); lastEnable=performance.now(); editModeActive=true;
+    await sleep(20);
+    sendFullPatch();
+    await sleep(60);
+    await materialize();
+    // The patch write moves the effect; its knob values only reach a running effect as live edits
+    replayParams([s],"after placing a block");
+  }
+  log(`placed ${ne?ne.name:"effect 0x"+(blk.id>>>0).toString(16)} with its settings in slot ${s+1}`);
+  return true;
+}
 // Variants: the slot's pack mates (packs made in NAM / Cab), in variant order;
 // once the pedal has been read, only those installed on it.
 function variantSiblings(e){
@@ -3677,7 +3711,10 @@ function clearUndoHistory(){undoStack.length=0;redoStack.length=0;}
 async function applyHistoryBytes(b){
   if(!b||b.length!==146)return;
   const next=decodePatch(b);
-  patch=next; rawPatch=b.slice();
+  // A history entry is a whole patch as it stood, so it also becomes the base the next write is encoded
+  // on. With the pedal's latest dump as the base instead, encodePatch never lowers the slot count: an undo
+  // after a re-read gave the effect back but left the pedal showing one empty slot too many.
+  patch=next; rawPatch=b.slice(); rawFromPedal=b.slice();
   for(let s=0;s<6;s++)for(let k=0;k<11;k++)markDirty(s,k);
   render();
   if(midiOut&&!READ_ONLY){
