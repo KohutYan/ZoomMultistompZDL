@@ -6048,3 +6048,15 @@ input[type="file"]::file-selector-button:hover {
     height: 36px;
   }
 }
+/* The library's search field opens from its button */
+.shop-head input[type="search"][hidden] {
+  display: none;
+}
+@media (max-width: 640px) {
+  .shop-head input[type="search"] {
+    order: 1; /* under the title and its button */
+  }
+  .shop-head select {
+    order: 2;
+  }
+}
