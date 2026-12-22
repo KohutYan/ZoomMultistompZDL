@@ -131,3 +131,59 @@ export default async function smoke(){
   }
   return {pass,fail:failed.length,failed};
 }
+
+/* A fingerprint of how the shell looks, for restyling without changing anything: the computed style of
+   every element (and its ::before / ::after) in each theme and both slot views, at the current window
+   size. Take one before a stylesheet change and one after, then compare:
+
+     const m=await import("./tests/editor_shell.smoke.mjs?"+Date.now());
+     localStorage.setItem("style-before",JSON.stringify(await m.styleSnapshot()));   // before
+     m.styleDiff(JSON.parse(localStorage.getItem("style-before")),await m.styleSnapshot());   // after
+
+   styleDiff returns the elements whose look changed, by state; an empty list means none did. */
+export async function styleSnapshot(){
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);};
+  // Custom properties are left out: a renamed or added token is not a change in looks, its effect on the
+  // real properties is, and those are all here
+  const text=cs=>{let t="";for(let i=0;i<cs.length;i++)if(!cs[i].startsWith("--"))t+=cs[i]+":"+cs.getPropertyValue(cs[i])+";";return t;};
+  const name=el=>el.tagName.toLowerCase()+(el.id?"#"+el.id:"")+(typeof el.className==="string"&&el.className?"."+el.className.trim().split(/\s+/).join("."):"");
+  const out={};
+  // Transitions would leave values caught mid-way (and a hidden tab freezes them): hold everything still
+  const still=document.createElement("style");still.textContent="*,*::before,*::after{transition:none!important;animation:none!important}";
+  document.head.appendChild(still);
+  const view=document.querySelector("#slots").dataset.view;
+  const theme=localStorage.getItem("pe-pedal-theme-v1");
+  for(const t of ["ms70cdr","ms50g","ms60b"]){
+    document.querySelector(`.pedal-mini[data-theme=${t}]`).click();
+    for(const v of ["inspector","grid"]){
+      if(document.querySelector("#slots").dataset.view!==v)document.querySelector("#toggleViewBtn").click();
+      await wait(500);
+      const rows=[];
+      for(const el of document.querySelectorAll("#mwShell *, dialog, dialog *")){
+        let h=hash(text(getComputedStyle(el)));
+        for(const pseudo of ["::before","::after"]){
+          const cs=getComputedStyle(el,pseudo);
+          if(cs.content&&cs.content!=="none"&&cs.content!=="normal")h+="/"+hash(text(cs));
+        }
+        rows.push([name(el),h]);
+      }
+      out[`${t} ${v} ${innerWidth}px`]=rows;
+    }
+  }
+  if(document.querySelector("#slots").dataset.view!==view)document.querySelector("#toggleViewBtn").click();
+  if(theme==null){localStorage.removeItem("pe-pedal-theme-v1");document.querySelector(".pedal-auto").click();}
+  else document.querySelector(theme==="auto"?".pedal-auto":`.pedal-mini[data-theme=${theme}]`).click();
+  still.remove();
+  return out;
+}
+export function styleDiff(before,after){
+  const changed=[];
+  for(const state of Object.keys(before)){
+    const a=before[state],b=after[state];
+    if(!b){changed.push(`${state}: missing after`);continue;}
+    if(a.length!==b.length){changed.push(`${state}: ${a.length} elements before, ${b.length} after`);continue;}
+    a.forEach((row,i)=>{if(row[1]!==b[i][1])changed.push(`${state}: ${row[0]}${row[0]!==b[i][0]?" (now "+b[i][0]+")":""}`);});
+  }
+  return changed;
+}

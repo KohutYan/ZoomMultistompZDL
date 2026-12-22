@@ -3,7 +3,7 @@
    signal chain and previews, silkscreen ink for text, one red LED. There is no generic dark theme. */
 :root{
   /* hardware parts shared by every pedal */
-  --rubber:#17181b; --rubber-hi:#2b2d32; --rubber-ink:#f2f4f7; --led:#ff3b30;
+  --rubber:#17181b; --rubber-hi:#2b2d32; --rubber-ink:#f2f4f7; --led:#ff3b30; --jack-hole:#08090c;
   --mono:"SFMono-Regular",ui-monospace,Consolas,monospace;
   --radius:10px; --radius-sm:7px;
   --knob-bg:#2b2d32; --knob-fg:#f2f4f7; --knob-dim:#5c6068;
@@ -178,9 +178,9 @@ a{color:var(--accent)}
 /* Offline demo: a see-through band across the effects instead of a caption under the title */
 .chain-stage.offline-demo::after{content:"OFFLINE DEMO  ·  CONNECT A PEDAL TO EDIT LIVE";position:absolute;left:0;right:0;bottom:0;z-index:5;
   padding:5px 12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
-  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2.4px;color:color-mix(in srgb,var(--warn,#f5c45e) 85%,transparent);
-  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--warn,#f5c45e) 13%,transparent) 0 12px,color-mix(in srgb,var(--warn,#f5c45e) 6%,transparent) 12px 24px);
-  border-top:1px solid color-mix(in srgb,var(--warn,#f5c45e) 28%,transparent);backdrop-filter:blur(2px)}
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2.4px;color:color-mix(in srgb,var(--warn) 85%,transparent);
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--warn) 13%,transparent) 0 12px,color-mix(in srgb,var(--warn) 6%,transparent) 12px 24px);
+  border-top:1px solid color-mix(in srgb,var(--warn) 28%,transparent);backdrop-filter:blur(2px)}
 .chain-stage.offline-demo{padding-bottom:34px}
 .mode-seg button.needs-stereo{opacity:.5;text-decoration:line-through;text-decoration-color:var(--faint)}
 .chain-in-mode{min-height:24px;padding:0 9px;font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text-secondary)}
@@ -268,14 +268,16 @@ a{color:var(--accent)}
 #emptyEditor p{margin:0;color:var(--muted)}
 #slots[data-view="inspector"]{display:block}
 #slots[data-view="inspector"] .slot{display:none}
-#slots[data-view="inspector"] .slot.mw-selected{display:grid;grid-template-columns:252px minmax(0,1fr);gap:10px 26px;align-items:start;
+#slots[data-view="inspector"] .slot.mw-selected{
+  &{display:grid;grid-template-columns:252px minmax(0,1fr);gap:10px 26px;align-items:start;
   padding:12px 20px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
-#slots[data-view="inspector"] .slot.mw-selected .slot-left{display:flex;flex-direction:column;gap:8px;min-width:0}
-#slots[data-view="inspector"] .slot.mw-selected .knobs{display:grid;grid-template-columns:repeat(3,minmax(90px,116px));justify-content:start;gap:6px 20px;padding:0}
-#slots[data-view="inspector"] .slot.mw-selected .knob{width:96px;justify-self:center}
-#slots[data-view="inspector"] .slot.mw-selected .knob canvas{max-width:48px}
-#slots[data-view="inspector"] .slot.mw-selected .knob .kl{font-size:12px;color:var(--text-secondary)}
-#slots[data-view="inspector"] .slot.mw-selected .knob .kv{font-size:12px;color:var(--muted)}
+  & .slot-left{display:flex;flex-direction:column;gap:8px;min-width:0}
+  & .knobs{display:grid;grid-template-columns:repeat(3,minmax(90px,116px));justify-content:start;gap:6px 20px;padding:0}
+  & .knob{width:96px;justify-self:center}
+  & .knob canvas{max-width:48px}
+  & .knob .kl{font-size:12px;color:var(--text-secondary)}
+  & .knob .kv{font-size:12px;color:var(--muted)}
+}
 
 /* 6-Grid fallback view */
 #slots[data-view="grid"]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:start}
@@ -323,12 +325,12 @@ a{color:var(--accent)}
 .knob canvas{cursor:ns-resize;border-radius:50%;max-width:100%;height:auto!important;aspect-ratio:1}
 .knob.mode-selector select{max-width:100%;font-size:11px;padding:2px 20px 2px 6px;min-height:24px;background-position:right 6px center}
 .mod-jack{position:absolute;top:15px;right:0;width:11px;height:11px;min-height:0;padding:0;border-radius:50%;cursor:grab;
-  border:1.5px solid var(--control-border);background:radial-gradient(circle,#08090c 0 2px,var(--surface-raised) 2.5px)}
+  border:1.5px solid var(--control-border);background:radial-gradient(circle,var(--jack-hole) 0 2px,var(--surface-raised) 2.5px)}
 .mod-jack:hover,.mod-jack.target{border-color:var(--accent);transform:scale(1.25)}
 .mod-jack.on{border-color:rgb(var(--src));background:radial-gradient(circle,rgb(var(--src)) 0 3px,var(--surface-raised) 3.5px)}
 
 /* Modulation & MIDISTOMP routing panels */
-.mod,.mst{--mod-line:var(--control-border);--mod-muted:var(--faint);--mod-hole:#08090c;--mod-face:var(--surface-raised);--mod-card:var(--field);
+.mod,.mst{--mod-line:var(--control-border);--mod-muted:var(--faint);--mod-hole:var(--jack-hole);--mod-face:var(--surface-raised);--mod-card:var(--field);
   --mod-screen:var(--screen-bg);--mod-accent:var(--accent);--mod-mono:var(--mono);
   --mst-text:var(--text);--mst-muted:var(--faint);--mst-line:var(--control-border);--mst-chip:var(--surface-raised);--mst-lane:rgba(255,255,255,.025);
   --mst-soft:var(--accent-soft);--mst-accent:var(--accent);--mst-a:var(--cat-reverb);--mst-b:var(--cat-delay);--mst-warn:var(--warn);--mst-on-warn:#1c1408;
@@ -340,7 +342,7 @@ a{color:var(--accent)}
 .mod-src{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--field)}
 .mod-src-top{display:flex;align-items:center;justify-content:space-between}
 .mod-name{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:rgb(var(--src))}
-.mod-out,.lfo-out{width:18px;height:18px;min-height:0;padding:0;border-radius:50%;cursor:grab;border:2px solid rgb(var(--src));background:radial-gradient(circle,#08090c 0 3px,var(--surface-raised) 3.5px)}
+.mod-out,.lfo-out{width:18px;height:18px;min-height:0;padding:0;border-radius:50%;cursor:grab;border:2px solid rgb(var(--src));background:radial-gradient(circle,var(--jack-hole) 0 3px,var(--surface-raised) 3.5px)}
 .mod-scope{width:100%;height:40px;border-radius:6px;background:var(--screen-bg)}
 .mod-shapes{display:flex;gap:4px;flex-wrap:wrap}
 .mod-shapes button{min-height:0;padding:2px 7px;font-size:10px;border-radius:999px}
@@ -448,9 +450,11 @@ dialog.drawer{position:fixed;inset:0 0 0 auto;margin:0;width:min(680px,96vw);max
   .helix-buses{padding:6px 16px 0;gap:10px}
   .helix-bus{height:118px;padding:30px 8px 36px;gap:8px}
   .helix-bus-ms button{min-height:16px;height:16px;padding:0 5px;font-size:8.5px}
-  #slots[data-view="inspector"] .slot.mw-selected{grid-template-columns:216px minmax(0,1fr);gap:10px 18px;padding:12px 14px}
-  #slots[data-view="inspector"] .slot.mw-selected .knobs{grid-template-columns:repeat(3,minmax(76px,104px));gap:6px 12px}
-  #slots[data-view="inspector"] .slot.mw-selected .knob{width:80px}
+  #slots[data-view="inspector"] .slot.mw-selected{
+  &{grid-template-columns:216px minmax(0,1fr);gap:10px 18px;padding:12px 14px}
+  & .knobs{grid-template-columns:repeat(3,minmax(76px,104px));gap:6px 12px}
+  & .knob{width:80px}
+}
 }
 @media(max-width:640px){
   .mw-top{padding:0 8px;gap:4px}
@@ -484,8 +488,8 @@ button.primary,#connect{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px
 .pedal-mini{position:relative;width:20px;height:30px;border-radius:4px;border:1.5px solid rgba(0,0,0,.55);background:var(--body);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.3)!important;transition:transform .12s}
 .pedal-mini:hover:not(:disabled){background:var(--body);border-color:rgba(0,0,0,.75);transform:translateY(-1px)}
-.pedal-mini::before{content:"";position:absolute;left:50%;top:3px;width:12px;height:8px;margin-left:-6px;border-radius:1.5px;background:var(--lcd);box-shadow:0 0 0 1px #17181b}
-.pedal-mini::after{content:"";position:absolute;left:50%;bottom:3.5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#17181b;box-shadow:inset 0 0 0 2px #17181b,inset 0 0 0 4px #9a9ea4}
+.pedal-mini::before{content:"";position:absolute;left:50%;top:3px;width:12px;height:8px;margin-left:-6px;border-radius:1.5px;background:var(--lcd);box-shadow:0 0 0 1px var(--rubber)}
+.pedal-mini::after{content:"";position:absolute;left:50%;bottom:3.5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--rubber);box-shadow:inset 0 0 0 2px var(--rubber),inset 0 0 0 4px #9a9ea4}
 .pedal-mini[data-theme="ms70cdr"]{--body:#a8c8e8;--lcd:#a9b0b0}
 .pedal-mini[data-theme="ms50g"]{--body:#c9cccf;--lcd:#a9b0b0}
 .pedal-mini[data-theme="ms60b"]{--body:#a21d2c;--lcd:#a9b0b0}
@@ -549,18 +553,18 @@ button.primary,#connect{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px
 .knob-scroll::-webkit-scrollbar-track{background:var(--field);border-radius:3px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
 .knob-scroll::-webkit-scrollbar-thumb{background:var(--rubber);border-radius:3px}
 @supports not selector(::-webkit-scrollbar){.knob-scroll{scrollbar-width:thin;scrollbar-color:var(--rubber) var(--field)}}
-#slots[data-view="inspector"] .slot.mw-selected .knob{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;align-items:center;align-content:start;grid-template-rows:minmax(26px,34px);gap:0 16px;width:auto;min-height:0;height:var(--pitch,46px);flex:0 0 var(--pitch,46px);max-height:none}
-#slots[data-view="inspector"] .slot.mw-selected .knob canvas{display:none}
-#slots[data-view="inspector"] .slot.mw-selected .knob .kl{font-size:12px;color:var(--text-secondary);text-align:left}
-#slots[data-view="inspector"] .slot.mw-selected .knob .kv{text-align:right;font-size:12px;color:var(--text)}
-#slots[data-view="inspector"] .slot.mw-selected .knob.mode-selector{grid-template-columns:92px minmax(0,220px)}
-#slots[data-view="inspector"] .slot.mw-selected .knob.mode-selector select{width:100%;font-size:12px;padding:2px 22px 2px 8px;min-height:22px;height:22px}
-#slots[data-view="inspector"] .slot.mw-selected .kslider{display:block;position:relative;height:22px;cursor:ew-resize;touch-action:none;border-radius:6px;--p:0}
-/* Modulation jacks get their own narrow column after the value instead of sitting on top of it */
-#slots[data-view="inspector"] .slot.mw-selected .knob:has(>.mod-jack:not([hidden])),
-#slots[data-view="inspector"] .slot.mw-selected .knob:has(>.lfo-out){grid-template-columns:92px minmax(0,1fr) 64px 16px}
-#slots[data-view="inspector"] .slot.mw-selected .knob>.mod-jack,
-#slots[data-view="inspector"] .slot.mw-selected .knob>.lfo-out{position:static;justify-self:center;align-self:center;margin:0}
+#slots[data-view="inspector"] .slot.mw-selected{
+  & .knob{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;align-items:center;align-content:start;grid-template-rows:minmax(26px,34px);gap:0 16px;width:auto;min-height:0;height:var(--pitch,46px);flex:0 0 var(--pitch,46px);max-height:none}
+  & .knob canvas{display:none}
+  & .knob .kl{font-size:12px;color:var(--text-secondary);text-align:left}
+  & .knob .kv{text-align:right;font-size:12px;color:var(--text)}
+  & .knob.mode-selector{grid-template-columns:92px minmax(0,220px)}
+  & .knob.mode-selector select{width:100%;font-size:12px;padding:2px 22px 2px 8px;min-height:22px;height:22px}
+  & .kslider{display:block;position:relative;height:22px;cursor:ew-resize;touch-action:none;border-radius:6px;--p:0}
+  /* Modulation jacks get their own narrow column after the value instead of sitting on top of it */
+  & .knob:has(>.mod-jack:not([hidden])),& .knob:has(>.lfo-out){grid-template-columns:92px minmax(0,1fr) 64px 16px}
+  & .knob>.mod-jack,& .knob>.lfo-out{position:static;justify-self:center;align-self:center;margin:0}
+}
 .kslider::before{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.3)}
 .kslider i{position:absolute;left:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--rubber);width:calc(8px + (100% - 16px)*var(--p))}
 .kslider b{position:absolute;top:50%;left:calc((100% - 16px)*var(--p));width:16px;height:18px;margin-top:-9px;border-radius:4px;background:var(--rubber);
@@ -568,20 +572,21 @@ button.primary,#connect{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px
 .kslider b::after{content:"";position:absolute;left:7px;top:3px;width:2px;height:12px;border-radius:1px;background:var(--rubber-ink)}
 /* Inspector headers: the left "SLOT n / On" row and the status strip over the faders share one look */
 .slot-strip{display:none}
-#slots[data-view="inspector"] .slot.mw-selected h3,
-#slots[data-view="inspector"] .slot.mw-selected .slot-strip{display:flex;align-items:center;gap:8px;height:38px;margin:0 0 10px;padding:0 0 13px;flex:none;
+#slots[data-view="inspector"] .slot.mw-selected{
+  & h3,& .slot-strip{display:flex;align-items:center;gap:8px;height:38px;margin:0 0 10px;padding:0 0 13px;flex:none;
   font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-secondary)}
-#slots[data-view="inspector"] .slot.mw-selected .slot-state{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
-#slots[data-view="inspector"] .slot.mw-selected{position:relative;grid-template-columns:300px minmax(0,1fr);padding:18px 23px}
-#slots[data-view="inspector"] .slot.mw-selected::before{content:"";position:absolute;left:23px;right:23px;top:55px;height:1px;background:var(--line)}
-/* Left column: one 12px rhythm, both control rows the same height and split the same way */
-#slots[data-view="inspector"] .slot.mw-selected .slot-left{gap:12px}
-#slots[data-view="inspector"] .slot.mw-selected h3{margin-bottom:6px}
-#slots[data-view="inspector"] .slot.mw-selected .slot-strip{margin-bottom:18px}
-#slots[data-view="inspector"] .slot.mw-selected .sel-row,#slots[data-view="inspector"] .slot.mw-selected .preset-bar{display:flex;gap:8px;align-items:stretch}
-#slots[data-view="inspector"] .slot.mw-selected .sel-row>select,#slots[data-view="inspector"] .slot.mw-selected .preset-bar select{height:34px;min-height:34px;padding-top:0;padding-bottom:0;font-size:13px}
-#slots[data-view="inspector"] .slot.mw-selected .fx-pick-btn,#slots[data-view="inspector"] .slot.mw-selected .preset-bar button{height:34px;min-height:34px;width:64px;padding:0;font-size:12px;flex:none}
-#slots[data-view="inspector"] .slot.mw-selected .fx-pick-btn{background:var(--surface-raised);color:var(--text)}
+  & .slot-state{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+  &{position:relative;grid-template-columns:300px minmax(0,1fr);padding:18px 23px}
+  &::before{content:"";position:absolute;left:23px;right:23px;top:55px;height:1px;background:var(--line)}
+  /* Left column: one 12px rhythm, both control rows the same height and split the same way */
+  & .slot-left{gap:12px}
+  & h3{margin-bottom:6px}
+  & .slot-strip{margin-bottom:18px}
+  & .sel-row,& .preset-bar{display:flex;gap:8px;align-items:stretch}
+  & .sel-row>select,& .preset-bar select{height:34px;min-height:34px;padding-top:0;padding-bottom:0;font-size:13px}
+  & .fx-pick-btn,& .preset-bar button{height:34px;min-height:34px;width:64px;padding:0;font-size:12px;flex:none}
+  & .fx-pick-btn{background:var(--surface-raised);color:var(--text)}
+}
 /* The search button's glyph was a tiny text character: draw a proper magnifier in the button's own color */
 .slot .fx-pick-btn{position:relative;font-size:0!important}
 .slot .fx-pick-btn::before{content:"";position:absolute;left:50%;top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px;background:currentColor;
@@ -758,8 +763,10 @@ input[type=file]::file-selector-button:hover{background:var(--surface-hover);bor
   .mw-side{width:264px;box-shadow:12px 0 32px rgba(0,0,0,.35)}
   /* dim the workspace behind the open drawer; a click on it closes the drawer */
   .mw.side-open-mobile::after{content:"";position:fixed;inset:48px 0 32px 0;z-index:29;background:rgba(0,0,0,.38)}
-  #slots[data-view="inspector"] .slot.mw-selected{grid-template-columns:240px minmax(0,1fr);padding:16px}
-  #slots[data-view="inspector"] .slot.mw-selected::before{left:16px;right:16px;top:53px}
+  #slots[data-view="inspector"] .slot.mw-selected{
+  &{grid-template-columns:240px minmax(0,1fr);padding:16px}
+  &::before{left:16px;right:16px;top:53px}
+}
 }
 @media(max-width:900px){
   /* two-row top bar: controls on the first row, the four views on a row of their own
@@ -786,12 +793,13 @@ input[type=file]::file-selector-button:hover{background:var(--surface-hover);bor
   .strip-actions button{flex:1;padding:0 6px;font-size:11px}
   .chain-stage{padding-left:10px;padding-right:10px}
   /* inspector as one column: each header carries its own rule, and the fader list is not scrolled inside the page scroll */
-  #slots[data-view="inspector"] .slot.mw-selected{grid-template-columns:minmax(0,1fr);padding:14px}
-  #slots[data-view="inspector"] .slot.mw-selected::before{display:none}
-  #slots[data-view="inspector"] .slot.mw-selected h3,
-  #slots[data-view="inspector"] .slot.mw-selected .slot-strip{border-bottom:1px solid var(--line)}
-  #slots[data-view="inspector"] .slot.mw-selected .knob-scroll{max-height:none;overflow:visible;margin-right:0;padding-right:0;-webkit-mask:none;mask:none}
-  #slots[data-view="inspector"] .slot.mw-selected .knob{grid-template-columns:72px minmax(0,1fr) 52px;gap:0 12px}
+  #slots[data-view="inspector"] .slot.mw-selected{
+  &{grid-template-columns:minmax(0,1fr);padding:14px}
+  &::before{display:none}
+  & h3,& .slot-strip{border-bottom:1px solid var(--line)}
+  & .knob-scroll{max-height:none;overflow:visible;margin-right:0;padding-right:0;-webkit-mask:none;mask:none}
+  & .knob{grid-template-columns:72px minmax(0,1fr) 52px;gap:0 12px}
+}
   .tab-page-head .hint{display:none}
   /* status bar: drop the TEMPO caption and the separators so the DSP meter fits */
   .mw-foot{padding:0 8px;gap:4px}
