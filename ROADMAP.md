@@ -27,8 +27,8 @@ Also landed with Phase 1:
 - [x] **Patches / Effects / NAM-Cab tabs** in the pedal themes (My Library as a card with a section label, styled file pickers, TONE3000 marks sized as marks)
 - [x] **Narrow screens**: two-row top bar below 900 px, drawer with a backdrop that closes on an outside tap or after picking an effect, one-column inspector and a status bar that fits at 375 px
 - [x] **Inspector decisions** (2026-12-22): the scrollable fader list stays; the mouse wheel only scrolls the list and never changes a fader; modulation range on the track moved to the backlog as a proposal
-- [ ] **Keyboard access** to chain nodes, IN/OUT and ROUTE/MIX
-- [ ] Effect preview is blank until the first click
+- [x] **Keyboard access** to chain nodes, IN/OUT and ROUTE/MIX: Tab reaches each node, Enter or Space does what a click does, the arrow keys step along the chain, and the focus stays on the node through the redraw
+- [x] Effect preview is blank until the first click: not a fault of the editor. It could not be reproduced in a browser window that is on screen; the preview is drawn on the browser's animation frames, which do not run while the page is not being painted (a background tab, the hidden preview pane where it was seen)
 - [x] Faint effect preview on the grey LCD: the animations' pale tone was always mixed toward white, which is right for light ink on a dark screen and nearly invisible for dark ink on grey. It now moves away from the screen either way
 - [ ] Not yet heard on real hardware: the values a fader sends were compared byte for byte, not listened to
 

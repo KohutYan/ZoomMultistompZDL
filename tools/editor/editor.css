@@ -4337,6 +4337,34 @@ input[type="file"]::file-selector-button:hover {
   }
 }
 
+/* Keyboard focus on the chain's nodes */
+.chain-node:focus {
+  outline: none;
+}
+.chain-node:focus-visible .chain-box,
+.chain-io:focus-visible,
+.helix-diamond:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* Development only: the page is the offline copy because the dev server is down */
+.dev-offline {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 6px 14px;
+  background: #b3261e;
+  color: #fff;
+  font: 600 12px/1.4 var(--ui, system-ui, sans-serif);
+  text-align: center;
+}
+.dev-offline[hidden] {
+  display: none;
+}
+
 /* ================= Narrow screens =================
    Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
 @media (max-width: 960px) {
