@@ -2941,6 +2941,38 @@
       g.fillStyle = col(0.75, T.lo); g.font = "bold 8px ui-monospace, monospace";
       g.fillText(["HIFI", "VOIP", "PHONE", "WALKY"][line] + "  " + ["GAP", "REPT", "FADE", "NOISE", "REVRS", "GARBL", "LATE", "RND"][fill], 6, 11);
     },
+    // Uroboros: a pixel snake biting its own tail. Repeat turns it, Intens is how much of it is lit, Echo the
+    // dotted copies of its path outside it, Mix how bright it is.
+    ouroboros(g, q, v, t, C, dt) {
+      const s = v.s, P = 8, X0 = 8, X1 = 23, Y0 = 3, Y1 = 12;
+      if (!s.cells) {
+        s.cells = []; s.at = 0;
+        for (let x = X0; x <= X1; x++) s.cells.push([x, Y0]);
+        for (let y = Y0 + 1; y < Y1; y++) s.cells.push([X1, y]);
+        for (let x = X1; x >= X0; x--) s.cells.push([x, Y1]);
+        for (let y = Y1 - 1; y > Y0; y--) s.cells.push([X0, y]);
+      }
+      const n = s.cells.length, echo = q(/^echo$/i, 0.3), bright = 0.35 + 0.65 * q(/^mix$/i, 0.8);
+      const lit = Math.max(3, Math.round(q(/^intens/i, 0.45) * n));
+      if (v.live) s.at = (s.at + dt * (2 + q(/^repeat$/i, 0.35) * 24)) % n;
+      const head = Math.floor(s.at), dot = (x, y, inset, size) => g.fillRect(x * P + inset, y * P + inset, size, size);
+      for (let r = 1; r <= 2; r++) {
+        g.globalAlpha = echo * (0.7 - r * 0.2);
+        for (const [x, y] of s.cells) {
+          const ex = x === X0 ? x - r : x === X1 ? x + r : x, ey = y === Y0 ? y - r : y === Y1 ? y + r : y;
+          if ((x + y + r) % 2) dot(ex, ey, 3, 2);
+        }
+      }
+      for (let i = 1; i < n - 1; i++) {          // from the neck back to the tail, which thins out
+        const [x, y] = s.cells[(head - i + n) % n], thin = i > n - 6 ? 2 : 1;
+        g.globalAlpha = bright * (i < lit ? 1 : 0.38);
+        dot(x, y, thin, P - thin * 2);
+        if (i % 3 === 0 && i < n - 6) { g.globalAlpha = 1; g.fillStyle = C.bg; dot(x, y, 3, 2); g.fillStyle = C.fg; }
+      }
+      const [hx, hy] = s.cells[head];
+      g.globalAlpha = bright; dot(hx, hy, -2, P + 4);
+      g.globalAlpha = 1; g.fillStyle = C.bg; dot(hx, hy, 2, 3); g.fillStyle = C.fg;
+    },
   };
 
   // Carillon's scales: which of 32 bands survive the snap (build.py's SCALES).
@@ -2978,6 +3010,7 @@
     Flower: ["flower"], Taffy: ["taffy"], GenLoss: ["genloss"], Scope: ["scope"], Sweep: ["sweep"],
     Arrakis: ["arrakis"], DualShft: ["dualshft"], Microlm: ["microlm"], Choral: ["choral"],
     EuGate: ["eugate"], Dissolve: ["dissolve"], Shatter: ["shatter"], "S.GN_L": ["sgnl"],
+    Uroboros: ["ouroboros"],          // Marc Fuentes 8FX's, drawn here
   };
   const BY_CATEGORY = { Modulation: ["lfo"], Reverb: ["space", "reverb"], Delay: ["space", "delay"], Filter: ["filter"],
     Amp: ["hatch"], Drive: ["hatch"], Dynamics: ["dyn"], SFX: ["steps"], Pedal: ["filter"] };
