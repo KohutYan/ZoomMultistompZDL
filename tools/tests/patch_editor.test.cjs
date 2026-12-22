@@ -146,7 +146,7 @@ test('Clear all patches writes an Empty patch into all 50, reads each back, and 
  // [confirm answer, read-only, writes the pedal drops for patch 1, sends of the Empty dump, patches left]
  for(const [answer,readOnly,drop,writes,left] of [[true,false,0,50,0],[true,false,1,51,0],[true,false,9,51,1],[false,false,0,0,0],[true,true,0,0,0]]){
   const sent=[];let buffer=null,dropped=0,notice='';const reads=[];
-  const c=context({DEVID:97,midiOut:{},READ_ONLY:readOnly,library:[],libraryRaw:[],curProg:0,confirm:()=>answer,sleep:async()=>{},
+  const c=context({DEVID:97,midiOut:{},READ_ONLY:readOnly,library:[],libraryRaw:[],curProg:0,confirm:()=>answer,unsavedNote:()=>'',mayLeavePatch:()=>true,sleep:async()=>{},
    send:m=>{sent.push(m);if(m.length===146)buffer=m;
     if(m[4]===0x32){if(m[8]===0&&dropped<drop){dropped++;return;}c.bank[m[8]]=buffer;}},
    log:()=>{},banner:t=>{notice=t;},zx:b=>[0xf0,0x52,0,97,...b,0xf7],renderLibrary:()=>{},refreshCurrent:async()=>{},
@@ -172,7 +172,7 @@ test('after a store, reads wait for the pedal: writes verify, and the current pa
  const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
  for(const quiet of [900,1600,2100]){
   let now=1e6,on=4,buffer=null,quietUntil=0,late=[];const warned=[];
-  const c=context({DEVID:97,midiOut:{},READ_ONLY:false,library:[],libraryRaw:[],curProg:4,busySince:0,badDumpSeq:0,badBank:[],patchLen:()=>146,
+  const c=context({DEVID:97,midiOut:{},READ_ONLY:false,library:[],libraryRaw:[],curProg:4,busySince:0,unsavedNote:()=>'',mayLeavePatch:()=>true,badDumpSeq:0,badBank:[],patchLen:()=>146,
    performance:{now:()=>now},sleep:async ms=>{now+=ms;},confirm:()=>true,prompt:()=>'Renamed',dirty:new Set(),rawFromPedal:null,
    RENAME_CLEAR_COLLECTORS:true,waitIdle:async()=>{},renderLibrary:()=>{},renderLocalLib:()=>{},
    log:(m,k)=>{if(k==='warn')warned.push(m);},zx:b=>[0xf0,0x52,0,97,...b,0xf7],
