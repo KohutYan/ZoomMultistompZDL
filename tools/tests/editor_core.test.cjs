@@ -918,3 +918,34 @@ test("a patch at a glance: its effects in order, their DSP, and whether it is em
   );
   assert.deepEqual(core.patchGlance(null), { effects: [], cost: 0, empty: true });
 });
+
+test("effect use: which stored patches hold each effect, the edited patch counted apart", () => {
+  const use = core.effectUse(
+    [
+      {
+        fx: [
+          [1, 10],
+          [0, 20],
+          [1, 10]
+        ]
+      },
+      null,
+      {
+        fx: [
+          [1, 20],
+          [1, 0]
+        ]
+      }
+    ],
+    { fx: [[1, 30]] }
+  );
+  assert.deepEqual(
+    [...use].sort((a, b) => a[0] - b[0]),
+    [
+      [10, [0]],
+      [20, [0, 2]],
+      [30, [-1]]
+    ]
+  );
+  assert.equal(core.effectUse(null, null).size, 0);
+});

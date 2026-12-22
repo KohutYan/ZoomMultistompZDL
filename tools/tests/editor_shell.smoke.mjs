@@ -276,16 +276,27 @@ export default async function smoke() {
         q("#shopSearch").value = v;
         q("#shopSearch").dispatchEvent(new Event("input", { bubbles: true }));
       };
-      check("the effect library shows a few cards and offers the rest", cards().length === 6 && !q("#shopMore").hidden);
+      check("the effect library shows every card", cards().length > 50, String(cards().length));
+      const mode = m => q(`.fxp-modes [data-mode="${m}"]`).click();
+      q("#navGrid").click();
+      qa(".mw-nav button")
+        .find(b => /effects/i.test(b.textContent))
+        .click();
+      mode("pedal");
+      check("On the pedal hides the library", !q("#shopPanel").offsetParent && !!q("#fxPedal").offsetParent);
+      check("offline it says to connect", /Connect a pedal/.test(q("#fxpList").textContent));
+      mode("library");
+      check("and Library brings it back", !!q("#shopPanel").offsetParent && !q("#fxPedal").offsetParent);
       check("offline no card offers Install", qa(".shop-card button.primary").length === 0);
       check(
         "and none claims to know what the pedal holds",
         qa(".shop-card .shop-chip.on, .shop-card .shop-chip.off").length === 0
       );
       type("tape echo");
-      check("a search goes through every card", cards().includes("Spool") && q("#shopMore").hidden, cards().join());
+      check("a search goes through every card", cards().includes("Spool"), cards().join());
       type("");
-      check("cleared, it is the few again", cards().length === 6);
+      check("cleared, it is all of them again", cards().length > 50);
+      q("#navGrid").click();
     }
 
     // Missing effects: said only for a pedal whose effects were read

@@ -800,6 +800,25 @@
     return { effects, cost, empty: !effects.length };
   }
 
+  /* ---------- What uses the effects on the pedal ---------- */
+
+  // For each effect ID, the stored patches (0-based) that hold it. `buffer`, the patch being edited, counts
+  // as -1: an effect only it uses is not unused.
+  function effectUse(library, buffer) {
+    const use = new Map();
+    const add = (patch, n) => {
+      for (const f of (patch && patch.fx) || []) {
+        const id = f && f[1] ? f[1] >>> 0 : 0;
+        if (!id) continue;
+        if (!use.has(id)) use.set(id, []);
+        if (!use.get(id).includes(n)) use.get(id).push(n);
+      }
+    };
+    add(buffer, -1);
+    (library || []).forEach(add);
+    return use;
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -862,7 +881,8 @@
     installPlan,
     shopStatus,
     shopFilter,
-    patchGlance
+    patchGlance,
+    effectUse
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;

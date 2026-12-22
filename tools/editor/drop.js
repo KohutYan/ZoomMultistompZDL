@@ -58,6 +58,7 @@
           } else if (k.key === "zdl") {
             giveFiles(inp, list);
             tab = "effects";
+            if (S.setEffectsMode) S.setEffectsMode("pedal"); // where the file field is
             show = inp;
             notes.push(
               `${list.length === 1 ? list[0].name : list.length + " .ZDL files"} chosen: press Install it to write ${list.length === 1 ? "it" : "them"} to the pedal`
