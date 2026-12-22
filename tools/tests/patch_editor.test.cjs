@@ -860,6 +860,32 @@ test('MIDISTOMP Input change re-sends a known routing Mode scaled to the new inp
  inputSel.value='stereo';inputSel.onchange();
  assert.deepEqual(sent,[['mode',1]]);
 });
+test('an effect that shares an ID with a reserved NAM slot keeps its name until the pedal is read (Uroboros, 8/501)',async()=>{
+ const line=k=>src.split('\n').find(l=>l.startsWith(k));
+ const id=((501&63)<<17|((501>>6)&1)<<30|((501>>7)&7)<<8|16)>>>0;
+ const fx=name=>({name,id,gid:8,fxid:501,cost:20,params:[]});
+ const boot=(heads,snap,named)=>{
+  const store={'pe-fx-heads-v1:97':JSON.stringify(heads),'pe-snapshot-v1:97':JSON.stringify(snap)};
+  const c=context({JSON,Map,Set,Object,DEVID:0x61,midiOut:null,patch:null,fsHeads:new Map(),fsHeadsFor:null,
+   DB:{custom:[{name:'NAMLite \u2014 capture 18',id,namSlot:18,namNamed:!!named,cost:194}],stock:[],others:[]},
+   localStorage:{getItem:k=>store[k]??null,setItem(){}}});
+  vm.runInContext(['const BYID={};let fsExternalFx=[],fsKnownFx=[],fsInstalled=null,fsReadError="",busy=false,busySince=0;const fsMaybeOurs=()=>false;const SNAP_KEY=()=>"pe-snapshot-v1:"+DEVID;',
+   fn('rebuildById'),'rebuildById();',line('const fsHeadsKey='),line('const fsKeepHead='),line('const fsPatchId='),fn('fsHeadsLoad'),
+   fn('fsRemember'),fn('fsSetInstalled'),fn('fsReadInstalled'),'globalThis.api={BYID,fsRemember,fsSetInstalled,fsReadInstalled};'].join('\n'),c);
+  return c.api;
+ };
+ const info={gid:8,fxid:501},head=n=>({size:100,info,fx:fx(n)});
+ const files=[{name:'UROBOROS.ZDL',size:100,info}],snap={dev:0x61,files};
+ let api=boot({'UROBOROS.ZDL':head('Uroboros')},snap);
+ api.fsRemember();assert.equal(api.BYID[id].name,'Uroboros','before connecting');
+ api.fsSetInstalled(files.map(f=>({...f})));assert.equal(api.BYID[id].name,'Uroboros','after a read');
+ await api.fsReadInstalled();assert.equal(api.BYID[id].name,'Uroboros','while the next read runs, or when it fails');
+ api.fsSetInstalled([]);assert.match(api.BYID[id].name,/capture 18/,'gone from the pedal: the pedal decides');
+ api=boot({'UROBOROS.ZDL':head('Uroboros'),'GOOEY.ZDL':head('Gooey')},null);
+ api.fsRemember();assert.match(api.BYID[id].name,/capture 18/,'two candidates and no list: no guess');
+ api=boot({'UROBOROS.ZDL':head('Uroboros')},null,true);
+ api.fsRemember();assert.match(api.BYID[id].name,/capture 18/,'a capture named in this browser is not renamed');
+});
 test('third-party .ZDLs on the pedal: zdlParseEffect decodes real knobs/cost/cover, caches in localStorage, and resolves shared fxids per pedal',async()=>{
  const path=require('node:path');
  const btoa=s=>Buffer.from(s,'latin1').toString('base64');
