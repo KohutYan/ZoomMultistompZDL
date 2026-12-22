@@ -153,6 +153,19 @@
         mk("paste", pasteSlot);
         mk("fav", favSave);
         h.insertBefore(box, h.querySelector(".slot-state"));
+        // On a phone the tools, the presets and the picture open from this button
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "blk-more m-only";
+        more.innerHTML = svgIcon('<path d="M5 12h.01M12 12h.01M19 12h.01"/>');
+        more.setAttribute("aria-label", "Presets, copy and paste");
+        more.onclick = ev => {
+          ev.stopPropagation();
+          const open = S.slotsEl.classList.toggle("more-open");
+          for (const b of S.slotsEl.querySelectorAll(".blk-more")) b.setAttribute("aria-expanded", String(open));
+        };
+        more.setAttribute("aria-expanded", String(S.slotsEl.classList.contains("more-open")));
+        h.insertBefore(more, h.querySelector(".slot-state"));
       }
       const b = curBlock(idx),
         clip = clipGet(),

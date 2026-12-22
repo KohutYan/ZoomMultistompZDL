@@ -6060,3 +6060,517 @@ input[type="file"]::file-selector-button:hover {
     order: 2;
   }
 }
+
+/* ================= The phone layout =================
+   mobile.js puts .phone on the page at 640px and narrower and moves the controls; this places them. */
+html:not(.phone) .m-only,
+html:not(.phone) #mobileMore,
+html:not(.phone) .mw-nav svg {
+  display: none;
+}
+.phone .mw {
+  --top-h: 52px;
+  --tabs-h: calc(56px + env(safe-area-inset-bottom, 0px));
+  grid-template-rows: var(--top-h) minmax(0, 1fr) var(--tabs-h);
+}
+.phone .mw-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+}
+.phone #toggleSideBtn {
+  display: none;
+}
+.phone .mw-top-left,
+.phone .mw-top-right {
+  flex: none;
+  height: auto;
+  gap: 0;
+}
+.phone .mw-top-right .icon-btn {
+  width: 40px;
+  height: 44px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.phone .mw-top-right svg {
+  width: 20px;
+  height: 20px;
+}
+.phone #mobileMore svg,
+.phone .blk-more svg,
+.phone .pp-more svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+/* Offline there is nothing to save to, and the room goes to Connect; online Connect is its light alone */
+.phone .mw:not(.mw-online) .mw-top #storebtn {
+  display: none;
+}
+.phone #connect {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
+}
+.phone .mw-online #connect {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+  gap: 0;
+}
+.phone .mw-online #connect::before {
+  margin: 0;
+}
+.phone .mw-top .preset-bar-top {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 40px;
+}
+.phone .preset-bar-top button {
+  height: 100%;
+}
+.phone .preset-bar-top button:not(.preset-pick) {
+  flex: none;
+  width: 32px;
+  padding: 0;
+}
+.phone .preset-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--sp-2);
+  line-height: 1.2;
+}
+.phone .preset-pick > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone .preset-pick #editStatus {
+  margin: 0;
+  font-size: var(--fs-label);
+}
+.phone .preset-pick #editStatus:empty,
+.phone .preset-strip {
+  display: none;
+}
+
+/* The views, within the thumb's reach */
+.phone .mw-nav {
+  grid-column: 1/-1;
+  grid-row: 3;
+  height: auto;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel, var(--surface));
+}
+.phone .mw-nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 100%;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: var(--fs-label);
+  color: var(--muted);
+}
+.phone .mw-nav button.active {
+  background: none;
+  color: var(--text);
+  box-shadow: inset 0 2px 0 var(--text);
+}
+.phone .mw-nav svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.phone .mw-side {
+  top: var(--top-h);
+  bottom: var(--tabs-h);
+}
+.phone .mw.side-open-mobile::after {
+  inset: var(--top-h) 0 var(--tabs-h) 0;
+}
+
+/* A message, for a moment, over the tabs */
+.phone .mw-foot {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  height: auto;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--text);
+  color: var(--surface);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.phone .mw-foot.show {
+  visibility: visible;
+  opacity: 1;
+}
+.phone #mwFootLeft {
+  display: none;
+}
+.phone #mwFootRight {
+  display: block;
+  min-width: 0;
+}
+.phone #footNotice {
+  color: inherit;
+  font-size: var(--fs-small);
+  white-space: normal;
+}
+
+/* The sheet */
+.m-sheet {
+  width: 100%;
+  max-width: none;
+  margin: auto 0 0;
+  padding: var(--sp-4) var(--sp-4) calc(16px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: var(--r-3) var(--r-3) 0 0;
+  background: var(--surface);
+  color: var(--text);
+}
+.m-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.m-sheet .m-actions button,
+.m-sheet .m-close {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: 400 var(--fs-body) / 1 var(--ui, system-ui, sans-serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.m-sheet .m-actions button[hidden] {
+  display: none;
+}
+.m-sheet .m-actions button[data-label]::after {
+  content: attr(data-label);
+}
+.m-sheet .m-actions svg {
+  width: 18px;
+  height: 18px;
+}
+.m-sheet .m-close {
+  justify-content: center;
+  margin-top: var(--sp-3);
+}
+.m-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-body);
+}
+.m-row .bpm-inline {
+  flex: 1;
+  font-size: var(--fs-body);
+}
+.m-row .bpm-inline button {
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+}
+.m-row #bpmTap {
+  margin-left: auto;
+}
+.m-row .pedal-auto {
+  display: block;
+}
+
+/* Grid: the whole chain in view, the faders right under it */
+.phone #viewGrid {
+  gap: var(--sp-2);
+}
+.phone .chain-stage {
+  padding: var(--sp-2) var(--sp-2) var(--sp-2);
+}
+.phone .chain-stage-head {
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-bottom: 0;
+}
+.phone .chain-stage-head .live-tag,
+.phone .chain-head-status,
+.phone .chain-vibe {
+  display: none;
+}
+.phone .chain-head-left,
+.phone .chain-head-right {
+  flex-wrap: nowrap;
+  gap: var(--sp-1);
+}
+.phone .chain-head-right {
+  margin-left: auto;
+}
+.phone .mode-seg button,
+.phone .chain-in-mode {
+  padding: 0 var(--sp-2);
+  letter-spacing: 0;
+}
+.phone .chain-alloff,
+.phone .chain-dice {
+  width: 32px;
+  height: 28px;
+}
+.phone .chain-roller {
+  height: 30px;
+}
+.phone .chain-wire-wrap .chain-captions {
+  display: none;
+}
+.phone .chain-body:has(> .chain-wire-wrap) {
+  min-width: 0;
+  width: 100%;
+  height: 64px;
+  padding: 0;
+}
+.phone .chain-wire-wrap {
+  min-width: 0;
+  width: 100%;
+  height: 64px;
+  padding: 8px 0 0;
+  justify-content: space-between;
+  gap: 0;
+}
+.phone .chain-wire-wrap .chain-node,
+.phone .chain-wire-wrap .chain-box {
+  width: 40px;
+  height: 40px;
+}
+.phone .chain-wire-wrap .chain-box svg {
+  width: 20px;
+  height: 20px;
+}
+.phone .chain-wire-wrap .chain-io {
+  width: 26px;
+  height: 32px;
+  letter-spacing: 0;
+}
+.phone .chain-wire-wrap .chain-lock {
+  display: none;
+}
+.phone #viewGrid > .dspmeter {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 var(--sp-1);
+}
+.phone #viewGrid > .dspmeter .bar {
+  flex: 1;
+  width: auto;
+}
+
+/* The slot: one row (effect, find, more, on/off), then the faders */
+.phone #slots[data-view="inspector"] .slot.mw-selected {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected::before {
+  display: none;
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected .slot-left {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected h3 {
+  display: contents;
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected h3 > span:not(.blk-tools),
+.phone #slots[data-view="inspector"] .slot.mw-selected #toggleViewBtn,
+.phone #slots[data-view="inspector"] .slot.mw-selected .slot-strip {
+  display: none;
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected .sel-row {
+  grid-area: 1/1;
+  margin: 0;
+}
+.phone .slot .blk-more {
+  grid-area: 1/2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.phone .slot .blk-more svg {
+  width: 20px;
+  height: 20px;
+}
+.phone .slot .blk-more[aria-expanded="true"] {
+  background: var(--text);
+  color: var(--surface);
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected h3 .toggle {
+  grid-area: 1/3;
+}
+.phone #slots:not(.more-open) .slot .blk-tools,
+.phone #slots:not(.more-open) .slot .preset-bar,
+.phone #slots:not(.more-open) .slot .fxview {
+  display: none;
+}
+.phone #slots[data-view="inspector"].more-open .slot.mw-selected .blk-tools {
+  grid-column: 1/-1;
+  display: flex;
+  gap: var(--sp-2);
+}
+.phone #slots.more-open .slot.mw-selected .blk-tools .blk-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  width: auto;
+  height: 40px;
+  border-color: var(--control-border);
+  border-radius: var(--r-2);
+  font-size: var(--fs-small);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.phone .blk-btn[data-kind="copy"]::after {
+  content: "Copy";
+}
+.phone .blk-btn[data-kind="paste"]::after {
+  content: "Paste";
+}
+.phone .blk-btn[data-kind="fav"]::after {
+  content: "Favorite";
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected :is(.preset-bar, .fxview, .bypassHint) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected .fxview {
+  height: 120px;
+}
+
+/* Effects: the filters share a line, the pictures are shorter */
+.phone .shop-head select {
+  flex: 1 1 40%;
+  width: 0;
+}
+.phone .shop-pic {
+  aspect-ratio: 3 / 1;
+}
+
+/* Patches: one list at a time */
+.phone #viewPatches[data-side="pedal"] .pp-side,
+.phone #viewPatches[data-side="library"] #ppPedal {
+  display: none;
+}
+.phone .pp-list,
+.phone #ppLib .pp-list,
+.phone #fxPedal .pp-list {
+  max-height: none;
+}
+.phone .pp-row:not(.acts-open) .pp-acts,
+.phone .pp-row.acts-open .pp-glance {
+  display: none;
+}
+.phone .pp-more {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  margin-left: auto;
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected > * {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+.phone #slots[data-view="inspector"] .slot.mw-selected .knob-scroll {
+  width: 100%;
+  max-height: none;
+}
+.phone .chain-stage.offline-demo {
+  padding-bottom: 32px;
+}
+.phone .m-sheet #redoBtn:not([hidden]) {
+  display: flex;
+}
+.phone .m-row .bpm-inline > span:first-child {
+  display: block;
+  margin-right: auto;
+}
+.phone .m-row #bpmTap {
+  margin-left: var(--sp-2);
+}
+.phone .shop-pic {
+  height: 104px;
+  aspect-ratio: auto;
+  overflow: hidden;
+}
+.phone .shop-pic :is(img, canvas) {
+  min-height: 0;
+  object-fit: cover;
+}
+.phone .mw-top {
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+}
+.phone .mw-top .icon-btn {
+  width: 36px;
+}
+.phone .preset-bar-top button:not(.preset-pick) {
+  width: 28px;
+}
+.phone .tab-page .pp-more {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.phone .helix-bus-head > span:first-child {
+  white-space: nowrap;
+}
