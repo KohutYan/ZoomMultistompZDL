@@ -12,10 +12,10 @@
 
 ## Phase 1 — Shell, Layout & Themes (No Pedal Needed)
 - [x] **[S · 1–2h]** Pedal Color Themes (`MS-70CDR` blue, `MS-50G` silver, `MS-60B` crimson, `Dark` + Auto by `PEDAL_ID`)
-- [ ] **[M · 3–4h]** Top Preset Selector (`[◀] 05 · Name [▼] [▶]`) + 50-Patch Popover + Live BPM / Tap Pill
-- [ ] **[M · 3–4h]** Left Effects Browser Sidebar (search, categories, Favorites, drag-to-chain)
-- [ ] **[L · 1–1.5d]** LCD Signal Chain (1-bit B&W, pixel font) + Spacious Bottom Slot Inspector + Floating Toast + Offline Demo Patch
-- [ ] **[S · 1–2h]** Settings Cleanup (click DSP meter for budget, move `Param probe` / `Bounce ms` / `MIDI log` to Developer tab)
+- [x] **[M · 3–4h]** Top Preset Selector (`[◀] 05 · Name [▼] [▶]`) + 50-Patch Popover + Live BPM / Tap Pill
+- [x] **[M · 3–4h]** Left Effects Browser Sidebar (search, categories, Favorites, drag-to-chain)
+- [x] **[L · 1–1.5d]** LCD Signal Chain (1-bit B&W, pixel font) + Spacious Bottom Slot Inspector + Floating Toast + Offline Demo Patch
+- [x] **[S · 1–2h]** Settings Cleanup (click DSP meter for budget, move `Param probe` / `Bounce ms` / `MIDI log` to Developer tab)
 
 ## Phase 2 — Guitarist Workflow Essentials
 - [ ] **[S · 2–3h]** Favorite Blocks + Copy/Paste Slot (reusable dialed-in effect blocks in `localStorage`)
@@ -25,7 +25,7 @@
 - [ ] **[S · 2–3h]** Visual Patch Diff (compare two patches or current patch vs backup `.syx`)
 
 ## Phase 3 — Deep MIDISTOMP v2.0.5 Integration (Hardware Verified)
-- [ ] **[M · 4–6h]** MIDISTOMP Split / Parallel Routing (`Pre → Bus A / Bus B → Post`) inside the LCD Chain
+- [x] **[M · 4–6h]** MIDISTOMP Split / Parallel Routing (`Pre → Bus A / Bus B → Post`) inside the Signal Chain
 - [ ] **[S · 2h]** Built-in Browser MIDI Clock (`▶ Clock`, `0xF8` + `0xFA`/`0xFC` from top-bar BPM)
 - [ ] **[L · 1–2d]** Native MIDISTOMP Perform Mode Editor (`SysEx 04` / `05` read/write for 208-byte `PRF3` entries)
 

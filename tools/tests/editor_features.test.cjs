@@ -15,7 +15,7 @@ function bootEditorVm() {
     const attrs = {};
     const listeners = {};
     const el = {
-      id, tagName: tag.toUpperCase(), style: {}, dataset: {}, children: [],
+      id, tagName: tag.toUpperCase(), style: { setProperty(){}, removeProperty(){} }, dataset: {}, children: [],
       options: [], value: "", textContent: "", innerHTML: "", hidden: false, disabled: false,
       classList: { _s: new Set(), add(c){this._s.add(c);}, remove(c){this._s.delete(c);}, toggle(c,v){if(v===undefined)v=!this._s.has(c);v?this._s.add(c):this._s.delete(c);}, contains(c){return this._s.has(c);} },
       setAttribute(k, v) { attrs[k] = String(v); },
@@ -37,7 +37,7 @@ function bootEditorVm() {
       addEventListener(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
       dispatchEvent() {},
       getBoundingClientRect() { return { left: 0, right: 100, top: 0, bottom: 100, width: 100, height: 100 }; },
-      getContext() { return { clearRect(){}, fillRect(){}, createImageData: (w,h)=>({data:new Uint8ClampedArray(w*h*4)}), putImageData(){}, beginPath(){}, arc(){}, stroke(){}, moveTo(){}, lineTo(){}, fill(){}, fillText(){} }; },
+      getContext() { return { clearRect(){}, fillRect(){}, scale(){}, save(){}, restore(){}, translate(){}, rotate(){}, drawImage(){}, createImageData: (w,h)=>({data:new Uint8ClampedArray(w*h*4)}), putImageData(){}, beginPath(){}, arc(){}, stroke(){}, moveTo(){}, lineTo(){}, fill(){}, fillText(){} }; },
       showModal() {}, close() {}, focus() {}, click() {}
     };
     return el;
@@ -60,6 +60,7 @@ function bootEditorVm() {
     requestAnimationFrame: () => 0,
     cancelAnimationFrame: () => {},
     matchMedia: () => ({ matches: false, addEventListener(){} }),
+    getComputedStyle: () => ({ getPropertyValue: () => "#a5adff" }),
     addEventListener() {},
     removeEventListener() {},
     document: {
@@ -137,4 +138,39 @@ test("editor.html defines all pedal color themes and Auto pedal mapping", () => 
   }
   assert.ok(html.includes("pedalThemeSel") && html.includes("pe-pedal-theme-v1"));
   assert.ok(html.includes("0x61") && html.includes("0x58") && html.includes("0x5f"));
+});
+
+test("decodePatch/encodePatch round-trip patch tempo (40..250 BPM) without clobbering maxfx/curfx", () => {
+  const { ctx } = bootEditorVm();
+  for (const bpm of [40, 90, 118, 120, 179, 250]) {
+    const out = vm.runInContext(`(() => {
+      const p = emptyPatch();
+      p.name = "TempoTest";
+      p.tempo = ${bpm};
+      p.curfx = 3;
+      p.fx[2][0] = 1; p.fx[2][1] = DB.custom[0].id;
+      const b = encodePatch(p, EMPTY146);
+      const d = decodePatch(b);
+      return { tempo: d.tempo, curfx: d.curfx, maxfx: d.maxfx };
+    })()`, ctx);
+    assert.equal(out.tempo, bpm, `tempo mismatch for ${bpm}`);
+    assert.equal(out.curfx, 3);
+    assert.equal(out.maxfx, 3);
+  }
+});
+
+test("loadDemoPatch() and setPatchTempo() work offline and editor.html has Cortex/LCD shell", () => {
+  const { ctx } = bootEditorVm();
+  const info = vm.runInContext(`(() => {
+    window.loadDemoPatch();
+    window.setPatchTempo(132);
+    return { name: patch.name, tempo: patch.tempo, activeSlots: patch.fx.filter(f => f[1]).length };
+  })()`, ctx);
+  assert.equal(info.name, "Shoegaze");
+  assert.equal(info.tempo, 132);
+  assert.ok(info.activeSlots >= 3);
+  const html = fs.readFileSync(path.join(TOOLS, "editor.html"), "utf8");
+  for (const id of ["presetBar", "bpmPill", "lcdChain", "fxBrowserBody", "bankDialog", "toggleSideBtn"]) {
+    assert.ok(html.includes(id), `missing Cortex/LCD element ${id}`);
+  }
 });
