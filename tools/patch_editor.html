@@ -599,7 +599,7 @@
   <button id="store" title="Apply changed fields to the edit buffer and verify them. Sends pending edits now. The pedal may automatically save them when AUTO SAVE is enabled.">Apply changes</button>
   <button id="storebtn" title="Explicitly store the current patch to this pedal slot, then reload it. Usually unnecessary with pedal AUTO SAVE enabled; useful when it is off.">Save to pedal</button>
   <button id="expsyx">Export .syx</button>
-  <input aria-label="Import patch .syx" type="file" id="impsyx" accept=".syx" style="max-width:180px">
+  <input aria-label="Import patch .syx" type="file" id="impsyx" accept=".syx,.70cdr,.50g,.60b" style="max-width:180px">
   <label class="hint" style="display:flex;gap:4px;align-items:center" title="Screen style. P4 = television white phosphor and P3 = amber terminal, both with CRT scanlines, glow and vignette (after AmberConsole). Remembered between sessions."><select id="theme" style="font:inherit">
     <option value="lcd">LCD</option>
     <option value="p4">P4 television</option>
@@ -4964,9 +4964,13 @@ $("expsyx").onclick=()=>{
 };
 $("impsyx").onchange=midiAction(async ev=>{
   const file=ev.target.files[0];ev.target.value="";if(!file)return;
-  const d=Array.from(new Uint8Array(await file.arrayBuffer()));
-  const parsed=patchFromHex(d.map(x=>x.toString(16).padStart(2,"0")).join(""));
+  // A .syx holds the 146 bytes themselves. A .70cdr / .50g / .60b from the patch-sharing tools holds the
+  // same dump written out as hex text ("f0 52 00 61 28 ..."), so a file that is all hex digits is read as text.
+  const raw=new Uint8Array(await file.arrayBuffer());
+  const asText=raw.length!==146&&raw.length<4096&&raw.every(c=>c===0x20||c===0x09||c===0x0a||c===0x0d||c===0x2c||(c>=0x30&&c<=0x39)||(c>=0x41&&c<=0x46)||(c>=0x61&&c<=0x66)||c===0x78||c===0x58);
+  const parsed=patchFromHex(asText?new TextDecoder().decode(raw):Array.from(raw,x=>x.toString(16).padStart(2,"0")).join(""));
   if(parsed.err)throw new Error(parsed.err);
+  const d=Array.from(parsed.bytes);
   if(midiOut&&!msPatchCompatible(parsed.dev,DEVID))throw new Error("Patch device does not match the connected pedal.");
   if(midiOut&&parsed.dev!==DEVID)log(`converted patch header 0x${parsed.dev.toString(16)} -> 0x${DEVID.toString(16)}`);
   d[3]=DEVID;rawPatch=d;rawFromPedal=d.slice();patch=decodePatch(d);dirty.clear();hasLocalEdits=true;editPatchGeneration=patchGeneration;render();
