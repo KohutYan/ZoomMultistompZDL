@@ -2963,14 +2963,14 @@ button.primary,
   & {
     position: relative;
     grid-template-columns: 300px minmax(0, 1fr);
-    padding: 18px 23px;
+    padding: 11px 23px 18px;
   }
   &::before {
     content: "";
     position: absolute;
     left: 23px;
     right: 23px;
-    top: 55px;
+    top: 48px;
     height: 1px;
     background: var(--line);
   }
