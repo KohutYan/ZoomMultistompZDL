@@ -16,7 +16,7 @@
     dropVeil.hidden = true;
     dropVeil.innerHTML =
       '<div class="drop-card"><b>Drop to import</b>' +
-      "<span>Patch <i>.syx .70cdr .50g .60b</i></span><span>Effect <i>.zdl</i></span>" +
+      "<span>Patch <i>.syx .70cdr .50g .60b</i> or its picture</span><span>Effect <i>.zdl</i></span>" +
       "<span>NAM capture <i>.nam</i></span><span>Cabinet <i>.wav</i></span></div>";
     document.body.appendChild(dropVeil);
     const hasFiles = e => !!e.dataTransfer && [...(e.dataTransfer.types || [])].includes("Files");
@@ -31,7 +31,11 @@
         el.scrollIntoView({ block: "center" });
       } catch (_) {}
     };
-    async function importDropped(files) {
+    async function importDropped(dropped) {
+      // A patch picture made here carries its patch: from now on it is that .syx file
+      const files = [];
+      for (const f of dropped)
+        files.push((/\.png$/i.test(f.name) && S.patchFileFromPicture && (await S.patchFileFromPicture(f))) || f);
       const sorted = classifyFiles(files.map(f => f.name));
       const unknown = sorted.unknown.map(i => files[i].name);
       const notes = [];
@@ -81,7 +85,7 @@
       }
       if (unknown.length)
         notes.push(
-          `${unknown.length === 1 ? unknown[0] + " is" : unknown.length + " files are"} not a kind this editor imports (patch .syx, effect .zdl, capture .nam, cabinet .wav)`
+          `${unknown.length === 1 ? unknown[0] + " is" : unknown.length + " files are"} not a kind this editor imports (patch .syx, effect .zdl, capture .nam, cabinet .wav)${unknown.some(n => /\.png$/i.test(n)) ? ". A picture opens only if it was saved from Make a picture, and not re-saved by another app" : ""}`
         );
       if (tab) S.setTab(tab);
       if (show && tab !== "grid") reveal(show);

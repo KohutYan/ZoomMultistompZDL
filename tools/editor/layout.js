@@ -218,12 +218,16 @@
     const diffBtn = document.createElement("button");
     diffBtn.id = "diffBtn";
     diffBtn.type = "button";
+    const shareBtn = document.createElement("button");
+    shareBtn.id = "sharePatch";
+    shareBtn.type = "button";
+    shareBtn.onclick = () => S.openPatchCard && S.openPatchCard(); // patchcard.js
     // The row holds what is done with the patch: compare it with what is stored, apply it to the edit
     // buffer, save it to memory. The other two buttons live by what they act on: "All slots off" in the
     // chain's head (chain.js puts it there on every redraw), the view switch in the selected slot's
     // header (inspector.js). Until the chain is first drawn, "All slots off" waits here, unseen.
     const allOff = $("allSlotsOff");
-    stripActs.appendChild(diffBtn);
+    stripActs.append(shareBtn, diffBtn);
     for (const id of ["store", "storebtn"]) if ($(id)) stripActs.appendChild($(id));
     if (allOff) {
       allOff.classList.add("chain-alloff");
@@ -237,6 +241,8 @@
         '<path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/>',
       compare:
         '<rect x="3" y="6" width="7" height="12" rx="1.5"/><rect x="14" y="6" width="7" height="12" rx="1.5" stroke-dasharray="2.2 2.4"/>',
+      share:
+        '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.500" r="2.5"/><circle cx="17.5" cy="18.500" r="2.5"/><path d="M8.200 10.800l7-4M8.200 13.200l7 4"/>',
       power: '<path d="M12 3v9"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/>',
       apply: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
       save: '<path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7.5 3v5.5h7V3M7 21v-7h10v7"/>'
@@ -250,6 +256,7 @@
     };
     const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
     setIcon(diffBtn, "compare", "Compare", "this patch with the stored one, another patch or a file");
+    setIcon(shareBtn, "share", "Share", "a picture of this patch with a QR code that opens it");
     if (allOff) setIcon(allOff, "power", "All slots off", lower(allOff.title));
     for (const [id, icon, name] of [
       ["store", "apply", "Apply changes"],

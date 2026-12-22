@@ -35,6 +35,18 @@
         '<path d="M3 3l18 18"/><path d="M10.5 6.2A9.6 9.6 0 0 1 12 6c5 0 8.5 4.2 9.5 6-.5.9-1.4 2.100-2.700 3.200M6.400 7.700C4.500 9 3.100 10.800 2.500 12c1 1.800 4.500 6 9.500 6 1.300 0 2.500-.3 3.500-.7"/><path d="M9.900 9.900a3 3 0 0 0 4.200 4.200"/>'
     };
 
+    // A button as a row: its icon, what it does, a short note
+    S.toolRow = (b, icon, text, note) => {
+      b.classList.add("pp-tool");
+      b.innerHTML = icon;
+      const txt = el0("span", "pp-tool-txt");
+      txt.append(
+        Object.assign(document.createElement("b"), { textContent: text }),
+        Object.assign(document.createElement("small"), { textContent: note })
+      );
+      b.append(txt);
+    };
+
     const panel = document.createElement("div");
     panel.id = "patchesPage";
     panel.className = "pp";
@@ -98,14 +110,7 @@
       ]) {
         const b = $(id);
         if (!b) continue;
-        b.classList.add("pp-tool");
-        b.innerHTML = svgIcon(ICONS[icon]);
-        const txt = el0("span", "pp-tool-txt");
-        txt.append(
-          Object.assign(document.createElement("b"), { textContent: text }),
-          Object.assign(document.createElement("small"), { textContent: note })
-        );
-        b.append(txt);
+        S.toolRow(b, svgIcon(ICONS[icon]), text, note);
         b.title =
           title === null
             ? "Loads it into the editor. Nothing is stored on the pedal"

@@ -85,6 +85,7 @@
       [$("storebtn"), () => $("mwTopRight").insertBefore($("storebtn"), more)],
       [nav, () => shell.appendChild(nav)],
       [$("dspmeter"), () => S.lcdChain.after($("dspmeter"))],
+      [$("sharePatch"), () => actions.appendChild($("sharePatch")), "Share"],
       [$("diffBtn"), () => actions.appendChild($("diffBtn")), "Compare"],
       [$("store"), () => actions.appendChild($("store")), "Apply changes"],
       [$("redoBtn"), () => actions.appendChild($("redoBtn")), "Redo"],
