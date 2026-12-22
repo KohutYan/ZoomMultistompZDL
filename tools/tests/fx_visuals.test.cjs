@@ -7,12 +7,17 @@ const vm = require("node:vm");
 const SRC = fs.readFileSync(path.join(__dirname, "../fx_visuals.js"), "utf8");
 
 // One canvas and a hand-turned clock: frame() draws the next frame and returns what was filled
-function stage(params, values) {
+function stage(params, values, name = "Uroboros") {
   let queued = null,
     now = 1000,
     fills = [];
   const g = new Proxy(
-    { globalAlpha: 1, fillRect: (...r) => fills.push([g.fillStyle, +g.globalAlpha.toFixed(3), ...r]) },
+    {
+      globalAlpha: 1,
+      fillRect: (...r) => fills.push([g.fillStyle, +g.globalAlpha.toFixed(3), ...r]),
+      moveTo: (x, y) => fills.push(["LINE", +g.globalAlpha.toFixed(3), x, y, 0, 0]),
+      lineTo: (x, y) => fills.push(["LINE", +g.globalAlpha.toFixed(3), x, y, 0, 0])
+    },
     { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, x) => ((o[k] = x), true) }
   );
   const window = { localStorage: { getItem: () => "on", setItem() {} } };
@@ -23,7 +28,7 @@ function stage(params, values) {
     getComputedStyle: () => ({ getPropertyValue: n => (n === "--screen-bg" ? "BG" : "FG") }),
     requestAnimationFrame: f => ((queued = f), 1)
   });
-  const effect = { name: "Uroboros", category: "Delay", params: params.map(name => ({ name, max: 100 })) };
+  const effect = { name, category: "Delay", params: params.map(name => ({ name, max: 100 })) };
   const view = window.FxVis.attach(canvas, effect, () => [values.on ?? 1, 1, ...params.map(p => values[p])]);
   const frame = (ms = 50) => {
     fills = [];
@@ -66,4 +71,47 @@ test("Uroboros: Intens lights the body, Echo draws the dots, nothing leaves the 
   s.frame();
   s.frame();
   assert.equal(s.view.scene, "ouroboros");
+});
+
+// Marc Fuentes' other effects: [scene, knobs]
+const PACK = {
+  "424mkI": ["portastudio", ["Trim", "Chan", "Mstr", "Bass", "Trebl", "Level"]],
+  Dustfall: ["dustfall", ["Mode", "Decay", "Level", "Drive", "Sag", "Mix", "Amp", "Volume"]],
+  Gatsby: ["gatsby", ["Sat", "Voice", "Tone", "Level", "Lag", "Blend", "Wobble", "Type", "Width"]],
+  Nimbus: ["nimbus", ["Size", "Pitch", "Dens", "Mix", "Freeze", "Tone", "Speed", "Wah"]],
+  Shields: ["shields", ["Size", "Live", "PreDly", "Tone", "Mix"]],
+  SilverSt: ["silverst", ["Gain", "Width", "Level", "Bass", "Middl", "Trebl", "Reson", "Prese", "Mic"]]
+};
+
+for (const [name, [scene, params]] of Object.entries(PACK)) {
+  const run = (values, frames = 12) => {
+    const s = stage(params, { ...Object.fromEntries(params.map(p => [p, 50])), ...values }, name);
+    let last;
+    for (let i = 0; i < frames; i++) {
+      last = s.frame();
+      assert.equal(s.view.scene, scene, "the scene drew without falling back");
+      for (const [, a, x, y, w, h] of last) {
+        assert.ok(a >= 0 && a <= 1 && w >= 0 && h >= 0, `alpha ${a}, size ${w}x${h}`);
+        assert.ok(x >= 0 && y >= 0 && x + w <= 256 && y + h <= 128, `${x},${y} ${w}x${h}`);
+      }
+    }
+    return JSON.stringify(last);
+  };
+  test(`${name}: its own picture stays on the screen and every knob changes it`, () => {
+    for (const all of [0, 50, 100]) run(Object.fromEntries(params.map(p => [p, all])), 100);
+    const missing = params.filter(p => run({ [p]: 5 }) === run({ [p]: 95 }));
+    assert.deepEqual(missing, []);
+    assert.equal(run({ on: 0 }, 5), run({ on: 0 }, 9), "still when the effect is off");
+  });
+}
+
+test("Nimbus: Freeze stops the recording, Speed below the middle reads backwards", () => {
+  const state = values => {
+    const s = stage(PACK.Nimbus[1], { Size: 50, Pitch: 50, Dens: 50, Mix: 50, Freeze: 0, Tone: 50, Speed: 75, Wah: 0, ...values }, "Nimbus");
+    for (let i = 0; i < 20; i++) s.frame();
+    return s.view.s;
+  };
+  assert.ok(state({}).rec > 0);
+  assert.equal(state({ Freeze: 100 }).rec, 0);
+  assert.ok(state({ Speed: 100 }).head > 0.4 && state({ Speed: 25 }).head < 0.4);
 });

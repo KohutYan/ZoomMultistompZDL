@@ -28,7 +28,7 @@
   "Drive and lo-fi",
   "Filters, resonators and voices",
   "Live screens",
-  "Tools and experiments",
+  "Modulators and synth",
   "Matujuice pack"
  ],
  "effects": [
@@ -298,6 +298,28 @@
      "Capture": "Release, then Hold at 1.5 seconds"
     }
    }
+  },
+  {
+   "name": "Aurora",
+   "pack": "themanro",
+   "group": "Reverbs",
+   "text": "A spectral reverb: the sound smears into a tone-coloured wash that can ring for a minute or freeze, and drifts to the octave up, the octave down or a fifth as it rings.",
+   "file": "Aurora.ZDL",
+   "version": "0.02",
+   "id": 5243664,
+   "cost": 45.0,
+   "knobs": [
+    "Decay",
+    "Tone",
+    "Low",
+    "Shimmer",
+    "Sub",
+    "Fifth",
+    "Detune",
+    "Width",
+    "Mix"
+   ],
+   "note": "Not yet tried on the pedal."
   },
   {
    "name": "Cloud",
@@ -860,8 +882,8 @@
   {
    "name": "ADSR",
    "pack": "themanro",
-   "group": "Tools and experiments",
-   "text": "",
+   "group": "Modulators and synth",
+   "text": "An envelope that each note you pick starts, moving one knob of one of these effects in another slot: a filter that opens on every note, a reverb that swells after each chord. Your sound passes through untouched.",
    "file": "ADSR.ZDL",
    "version": "0.01",
    "id": 5505808,
@@ -876,34 +898,14 @@
     "Release",
     "Sens",
     "Dir"
-   ]
-  },
-  {
-   "name": "Aurora",
-   "pack": "themanro",
-   "group": "Tools and experiments",
-   "text": "",
-   "file": "Aurora.ZDL",
-   "version": "0.02",
-   "id": 5243664,
-   "cost": 45.0,
-   "knobs": [
-    "Decay",
-    "Tone",
-    "Low",
-    "Shimmer",
-    "Sub",
-    "Fifth",
-    "Detune",
-    "Width",
-    "Mix"
-   ]
+   ],
+   "note": "Needs firmware 2.10 or MIDISTOMP."
   },
   {
    "name": "LFO",
    "pack": "themanro",
-   "group": "Tools and experiments",
-   "text": "",
+   "group": "Modulators and synth",
+   "text": "Moves one knob of one of these effects in another slot, with no computer connected: seven shapes, free or in time with MIDISTOMP, and it can snap to a scale. Your sound passes through untouched.",
    "file": "LFO.ZDL",
    "version": "0.03",
    "id": 5374736,
@@ -917,13 +919,14 @@
     "Sync",
     "Mode",
     "Quant"
-   ]
+   ],
+   "note": "Needs firmware 2.10 or MIDISTOMP."
   },
   {
    "name": "Osc",
    "pack": "themanro",
-   "group": "Tools and experiments",
-   "text": "",
+   "group": "Modulators and synth",
+   "text": "A tone in the chain: five waves through a low-pass filter, with a square an octave down. Add it to your guitar, let it follow your playing, ring-modulate with it or play it alone; LFO and ADSR can play it.",
    "file": "Osc.ZDL",
    "version": "0.01",
    "id": 5636880,
@@ -938,7 +941,8 @@
     "Fine",
     "Glide",
     "Sub"
-   ]
+   ],
+   "note": "Not yet tried on the pedal."
   },
   {
    "name": "Breather",

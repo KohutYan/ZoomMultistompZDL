@@ -39,6 +39,7 @@ OURS = {
     "Horizon": ("A huge, spacey reverb: eight long, slowly moving lines, from a room to a cathedral, a minute-long tail and a hold, a swell that blooms each note in.", "src/custom/horizon/README.md", None),
     "HorizonL": ("Horizon at half the sample rate inside: the same space for about half the DSP, for chains where Horizon crackles. Hi tops out at 10 kHz.", "src/custom/horizonl/README.md", "Not yet tried on the pedal."),
     "Cloud": ("A dense, diffuse ambient reverb: notes bloom into a wash with no attack left, the tail turns to fog instead of echoes. Diff sets the smear; Tone and Lo shape how long the highs and lows last without shortening the tail.", "src/custom/cloud/README.md", "Not yet tried on the pedal."),
+    "Aurora": ("A spectral reverb: the sound smears into a tone-coloured wash that can ring for a minute or freeze, and drifts to the octave up, the octave down or a fifth as it rings.", "src/custom/aurora/README.md", "Not yet tried on the pedal."),
     # Pitch, modulation and texture
     "Microlm": ("Microloom: a granular shimmer cloud. Grains are pitched and fed back, so it builds rather than repeats.", None, None),
     "Arrakis": ("A Dune-style detuned sub-octave drone: two subs beating against each other.", None, None),
@@ -64,14 +65,19 @@ OURS = {
     "Spectrum": ("A live spectrum analyser, 40 Hz to 16 kHz, with peak hold. Passes the sound through.", None, None),
     "Ring": ("A spinning ring that follows your signal, full screen. Passes the sound through.", None, None),
     "Skull": ("A shaded 3D skull that reacts to your playing: the jaw opens, the eyes light, it jolts on attacks and explodes at the loudest. Passes the sound through.", None, None),
+    # Modulators and a synth
+    "LFO": ("Moves one knob of one of these effects in another slot, with no computer connected: seven shapes, free or in time with MIDISTOMP, and it can snap to a scale. Your sound passes through untouched.", "src/custom/lfo/README.md", "Needs firmware 2.10 or MIDISTOMP."),
+    "ADSR": ("An envelope that each note you pick starts, moving one knob of one of these effects in another slot: a filter that opens on every note, a reverb that swells after each chord. Your sound passes through untouched.", "src/custom/adsr/README.md", "Needs firmware 2.10 or MIDISTOMP."),
+    "Osc": ("A tone in the chain: five waves through a low-pass filter, with a square an octave down. Add it to your guitar, let it follow your playing, ring-modulate with it or play it alone; LFO and ADSR can play it.", "src/custom/osc/README.md", "Not yet tried on the pedal."),
 }
 GROUPS = [
     ("Delays and loopers", ["Spiral", "Hydra", "Mangle", "Spool", "Dissolve", "Chopdly", "Droplets", "Gyre", "Stasis", "Loop"]),
-    ("Reverbs", ["Galactic", "Rooms", "Horizon", "HorizonL", "Cloud"]),
+    ("Reverbs", ["Galactic", "Rooms", "Horizon", "HorizonL", "Cloud", "Aurora"]),
     ("Pitch, modulation and texture", ["Microlm", "Arrakis", "Taffy", "GenLoss", "Shatter"]),
     ("Drive and lo-fi", ["Scorch", "Dustbox", "Corrupt", "Oxide", "Deform", "Rewire", "Tonic"]),
     ("Filters, resonators and voices", ["Flower", "Klang", "Howl", "Carillon", "Chimera"]),
     ("Live screens", ["Scope", "Spectrum", "Ring", "Skull"]),
+    ("Modulators and synth", ["LFO", "ADSR", "Osc"]),
 ]
 MATUJUICE = {
     "WaveFold": "A wavefolder on a Buchla 259 fold curve.",
@@ -117,8 +123,8 @@ def main() -> int:
            "which plays out what the effect does and redraws as you turn its knobs. Knob names "
            "are listed as the pedal shows them. Install them from the editor's "
            "**Effects Library**, or from [dist/](dist/) with Zoom Effect Manager.", "",
-           "Every effect ends with a **Mix** knob (dry/wet), except Dustbox (Power) and the "
-           "live screens (they pass the sound through). Sound demos, desktop previews and "
+           "Every effect ends with a **Mix** knob (dry/wet), except Dustbox (Power), Osc (Sub), "
+           "and the live screens, LFO and ADSR (they pass the sound through). Sound demos, desktop previews and "
            "build notes are in [CUSTOM_EFFECTS.md](CUSTOM_EFFECTS.md).", "",
            "**Jump to:** " + " · ".join(f"[{g}](#{g.lower().replace(',', '').replace(' ', '-')})" for g, _ in GROUPS)
            + " · [Matujuice pack](#matujuice-pack)", ""]

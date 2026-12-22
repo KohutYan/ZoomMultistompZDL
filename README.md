@@ -103,7 +103,7 @@ column, and it also opens offline after the first visit.
 ## The effects
 
 40 effects from [themanro](https://github.com/themanro/ZoomMultistompZDL) and 12 from
-[Luca Matturro's Matujuice pack](EFFECTS.md#matujuice-pack). **[EFFECTS.md](EFFECTS.md)** shows most of them
+[Luca Matturro's Matujuice pack](EFFECTS.md#matujuice-pack). **[EFFECTS.md](EFFECTS.md)** shows them all
 with their screens and knobs.
 
 | | |
