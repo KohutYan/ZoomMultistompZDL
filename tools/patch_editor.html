@@ -1153,13 +1153,36 @@ function fwCheck(){
   }
   if(off&&fwWarned!==fw){fwWarned=fw;banner(`Firmware ${fw}: effects work, but live screens need ${FW_SCREENS}. Modwerk (modwerk.app) can update it.`);}
 }
+// Does the edit buffer differ from the patch it belongs to on the pedal: name, tempo, any slot's effect,
+// on/off or values. null when it cannot be told (no patch, or which stored patch it is cannot be known).
+function bufferDiffersFromStored(){
+  if(!patch||patch.g1)return null;
+  // The number can be unknown exactly because the buffer was edited (it then matches no stored patch).
+  // The one stored patch carrying this name, if there is exactly one, is the patch it came from.
+  let at=curProg;
+  if(at==null){
+    const nm=(patch.name||"").trim();let hits=0;
+    for(let i=0;i<library.length;i++)if(library[i]&&libraryRaw[i]&&(library[i].name||"").trim()===nm){hits++;at=i;}
+    if(!nm||hits!==1)return null;
+  }
+  const raw=libraryRaw[at];
+  if(!raw||raw.length!==146)return null;
+  const stored=library[at]||decodePatch(raw);
+  if((stored.name||"").trim()!==(patch.name||"").trim())return true;
+  if((stored.tempo||120)!==(patch.tempo||120))return true;
+  return slotsChanged(stored,patch).length>0;
+}
 function updateEditorHeading(){
   if(!$("currentPatch"))return;
   const connected=!!midiOut&&midiOut.state!=="disconnected";
   // The model and firmware go in the pill, unless a page around the editor shows them itself (editor.html sets MW_SHELL).
   $("connectionState").textContent=!connected?"○ Offline":PEDAL_ID&&!window.MW_SHELL?"● "+PEDAL_ID.model+(PEDAL_ID.fw?" · "+fwLabel(PEDAL_ID):""):"● Connected";
   $("currentPatch").textContent=patch?((connected?(curProg==null?"--":String(curProg+1).padStart(2,"0"))+" · ":"")+(patch.name||"Untitled")):"No patch loaded";
-  $("editStatus").textContent=hasLocalEdits&&editPatchGeneration===patchGeneration?"Unsaved changes":"";
+  // "Unsaved" means the buffer differs from the patch stored under this number. When that patch is known
+  // the two are compared; the "something was edited" flag is only the fallback, since an edit undone, or a
+  // buffer read back from the pedal, left it saying Unsaved over an identical patch.
+  const differs=connected?bufferDiffersFromStored():null;
+  $("editStatus").textContent=(differs==null?hasLocalEdits&&editPatchGeneration===patchGeneration:differs)?"Unsaved changes":"";
   if($("emptyEditor"))$("emptyEditor").hidden=!!patch;
 }
 function updateActionState(){
@@ -1245,7 +1268,7 @@ function pcMessage(i){
 function send(bytes){
   if(!midiOut) return;
   if(actionCancelled&&midiActionActive) throw new Error("Patch changed on the pedal during this operation. Re-read before retrying.");
-  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; cancelDump(); bytes=pcMessage(bytes[1]);}
+  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; clearUndoHistory(); cancelDump(); bytes=pcMessage(bytes[1]);}
   if(READ_ONLY && bytes.length>4 && bytes[0]===0xf0 && bytes[1]===0x52 && WRITE_CMDS.has(bytes[4])){
     log(`blocked a write (cmd 0x${bytes[4].toString(16)}) — this pedal reports device `
        +`0x${DEVID.toString(16)}, and the patch layout here is mapped only for the `
@@ -1457,6 +1480,7 @@ window.addEventListener("pagehide",()=>{
 });
 async function connect(opts){
   const quick=!!(opts&&opts.quick===true);      // after a reload: restore from the snapshot when there is one
+  clearUndoHistory();                            // what was edited before connecting is not the pedal's patch
   try{
     const acc=await navigator.requestMIDIAccess({sysex:true});
     midiAccess=acc;
@@ -1619,6 +1643,7 @@ function onMidi(ev){
       if(midiOut&&midiOut.clear) midiOut.clear();
       nextSend=performance.now();
     }
+    if(curProg!==d[1])clearUndoHistory();          // another patch: its buffer is not this history's
     curProg=d[1]; renderLibrary(); log("program change -> "+d[1]);
     if(!busy&&!midiActionActive) requestPatch();
     return;
@@ -2763,6 +2788,7 @@ async function llWriteToSlot(fi,k,slot){       // library -> pedal slot (verifie
 async function llLoadToEditor(fi,k){                 // library -> edit buffer (not stored)
   const ent=(LLIB.folders[fi]||{}).patches?.[k]; if(!ent)return;
   const raw=bytesFromB64(ent.raw); raw[3]=DEVID;
+  pushUndo();                                    // loading over the buffer is an edit: Undo brings it back
   rawPatch=raw; rawFromPedal=raw.slice(); patch=decodePatch(raw); editModeActive=false; render();
   if(midiOut){
     send(zx([0x50])); lastEnable=performance.now(); editModeActive=true;
@@ -3102,11 +3128,15 @@ function presetWrite(o){
 function presetList(e){const l=presetStore()[e.name];return Array.isArray(l)?l.filter(p=>p&&typeof p.name==="string"&&Array.isArray(p.values)):[];}
 function presetLoad(s,e,values){
   if(!patch||typeof editingBlocked==="function"&&editingBlocked())return;
-  e.params.forEach((pd,k)=>{
+  // One undo step for the whole preset. Each knob's own "first move of a drag" push is held back, and each
+  // knob is released after its move: left unreleased it took its next real drag for the same gesture and
+  // that drag could not be undone.
+  undoBatch(()=>e.params.forEach((pd,k)=>{
     const kn=(KNOBREG[s]||[])[k], v=values[k];
     if(!kn||typeof v!=="number"||!kn._setNorm)return;
     kn._setNorm(Math.max(0,Math.min(pd.max||100,v))/(pd.max||100));
-  });
+    if(kn._release)kn._release();
+  }));
   if(!liveEditable(s))autoApplyMaybe();
 }
 function presetBar(s,e){
@@ -3688,6 +3718,7 @@ $("pastehex").onclick=midiAction(async()=>{
     // Buffer only, like everything else here: nothing reaches flash until Store.
     log("sent to the edit buffer — press Store to pedal to keep it");
   }
+  pushUndo();
   patch = pp; rawPatch = b.slice(); rawFromPedal = b.slice();
   hasLocalEdits=true;editPatchGeneration=patchGeneration;
   dirty.clear(); render();
@@ -3701,16 +3732,40 @@ function snapBytes(){
   try{return encodePatch(patch, rawPatch||rawFromPedal);}catch(_){return null;}
 }
 function bytesEqual(a,b){if(!a||!b||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+// undoHeld: several changes that are one step for the user (a preset moves every knob) push once, up front.
+let undoHeld=false;
+function undoBatch(fn){
+  pushUndo();
+  const was=undoHeld;undoHeld=true;
+  try{return fn();}finally{undoHeld=was;}
+}
 function pushUndo(){
+  if(undoHeld)return;
   const b=snapBytes();if(!b)return;
   if(undoStack.length&&bytesEqual(undoStack[undoStack.length-1],b))return;
   undoStack.push(b);if(undoStack.length>UNDO_MAX)undoStack.shift();
   redoStack.length=0;updateActionState();
 }
-function clearUndoHistory(){undoStack.length=0;redoStack.length=0;}
+// The history is snapshots of one patch's edit buffer. It is emptied whenever the buffer becomes another
+// patch's (a program change either way, a connect): undoing across that would write the old patch over
+// the new one, name and all.
+function clearUndoHistory(){
+  if(!undoStack.length&&!redoStack.length)return;
+  undoStack.length=0;redoStack.length=0;updateActionState();
+}
+// The slots whose effect or values differ between two patches
+function slotsChanged(a,b){
+  const out=[];
+  for(let s=0;s<6;s++){
+    const fa=a&&a.fx[s],fb=b&&b.fx[s];
+    if(!fa||!fb){if(fa||fb)out.push(s);continue;}
+    for(let k=0;k<11;k++)if((fa[k]|0)!==(fb[k]|0)){out.push(s);break;}
+  }
+  return out;
+}
 async function applyHistoryBytes(b){
   if(!b||b.length!==146)return;
-  const next=decodePatch(b);
+  const next=decodePatch(b), moved=slotsChanged(patch,next);
   // A history entry is a whole patch as it stood, so it also becomes the base the next write is encoded
   // on. With the pedal's latest dump as the base instead, encodePatch never lowers the slot count: an undo
   // after a re-read gave the effect back but left the pedal showing one empty slot too many.
@@ -3721,6 +3776,9 @@ async function applyHistoryBytes(b){
     await waitIdle(2500);
     send(zx([0x50]));lastEnable=performance.now();editModeActive=true;
     await sleep(20);sendFullPatch();await sleep(40);await materialize();
+    // The patch write updates what the pedal shows and stores, not what its running effects use: without
+    // this the knobs read the old value again while the sound stayed on the new one.
+    if(moved.length)replayParams(moved,"after undo / redo");
   }
 }
 const doUndo=midiAction(async()=>{
@@ -4823,6 +4881,7 @@ async function repairPatch(){
   if(!confirm("Repair "+(curProg==null?"this patch":"patch "+(curProg+1))+"?\n\nClears ALL SIX slots to empty and restores maxfx to 6 so every slot is usable again. The name \""+nm+"\" is kept.\n\nThe pedal may automatically save this cleared patch when AUTO SAVE is enabled.")) return;
   await waitIdle(3000);
   busy=true; busySince=performance.now();
+  pushUndo();
   const p={name:nm,fx:Array.from({length:6},()=>Array(11).fill(0)),maxfx:6,curfx:0,dsp:0};
   const d=encodePatch(p,null); d[3]=DEVID;
   d[130]=(d[130]&~0x1c)|(6<<2);          // force all six slots addressable again
@@ -4858,6 +4917,9 @@ function bounceMs(set){
 const AUTOAPPLY_MS=260;
 function autoApplyMaybe(){
   if(directEditTrial)return;
+  // Nothing to apply to. Without this, every knob let go of offline (and every Undo after one) ended with
+  // "Connect a writable pedal..." in the status bar, over whatever the action itself had just said.
+  if(!midiOut||READ_ONLY)return;
 
   if(midiActionActive||busy||syncing){ autoApplyPending=true; return; }
   clearTimeout(autoApplyT);
@@ -4973,6 +5035,7 @@ $("impsyx").onchange=midiAction(async ev=>{
   const d=Array.from(parsed.bytes);
   if(midiOut&&!msPatchCompatible(parsed.dev,DEVID))throw new Error("Patch device does not match the connected pedal.");
   if(midiOut&&parsed.dev!==DEVID)log(`converted patch header 0x${parsed.dev.toString(16)} -> 0x${DEVID.toString(16)}`);
+  pushUndo();
   d[3]=DEVID;rawPatch=d;rawFromPedal=d.slice();patch=decodePatch(d);dirty.clear();hasLocalEdits=true;editPatchGeneration=patchGeneration;render();
   if(midiOut)sendFullPatch();
 });

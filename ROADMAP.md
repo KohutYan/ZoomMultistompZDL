@@ -34,6 +34,13 @@ Also landed with Phase 1:
 ### Shell refactor (2026-12-22)
 - [x] `editor.html` split into `tools/editor/` (styles, pure logic with tests, one doorway to the engine, a part per feature); ESLint and Prettier for those files. No behavior change. See [docs/EDITOR-SHELL.md](docs/EDITOR-SHELL.md)
 
+### Undo fixes (2026-12-22)
+- [x] History is one patch's: emptied on a program change either way and on connect (it could write the previous patch over the current one)
+- [x] Undo / Redo send the values to the running effects, not only the patch
+- [x] A preset is one undo step; importing, pasting or loading a patch over the buffer, and Repair, can be undone
+- [x] "Unsaved changes" compares the buffer with the stored patch instead of trusting a flag
+- [ ] Not heard on real hardware: that the sound follows Undo is known from the messages sent, not by ear
+
 ## Phase 2 — Guitarist Workflow Essentials
 - [x] **[S · 2–3h]** Favorite Blocks + Copy/Paste Slot: Copy / Paste / Favorite in the slot header (⌘C / ⌘V on the selected slot), a Favorites group at the top of the effects list (click or drag onto a slot), kept in `localStorage`. Checked offline and on an MS-70CDR with MIDISTOMP 2.0.5 (2026-12-22): the pedal's own dump read back the pasted effect and all nine values; nothing was stored
 - [ ] **[S · 2–3h]** Stereo / Mono Summing Badges (`ST` / `M`) on chain blocks & browser items — blocked: `effects_db.json` has no stereo/mono field yet
