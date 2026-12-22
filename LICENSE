@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Roman Rusinov
+Copyright (c) 2026 Yan Kohut (MultiStomp Studio, the editor shell in tools/editor/)
 Copyright (c) 2024 Jannik Assfalg (the upstream toolchain, repeat98/ZoomMultistompZDL)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -29,6 +30,7 @@ The MIT grant above covers the ORIGINAL work in this fork, namely:
   * the custom effects in src/custom/ (DSP, manifests, build scripts)
   * the browser tools in tools/ (patch editor, cover editor, serve_editor.py,
     apply_cover.py, the desktop audio-preview renderers)
+  * MultiStomp Studio, the editor shell in tools/editor/, and its tests: Yan Kohut
   * the reverse-engineering notes in docs/ and the cover artwork in graphics/
 
 It does NOT and cannot cover the following, which are owned by others:
