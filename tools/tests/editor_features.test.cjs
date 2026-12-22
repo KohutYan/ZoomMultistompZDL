@@ -384,3 +384,40 @@ test("setSlotBlocks changes several slots as one edit, and a null block empties 
   assert.equal(await run(ctx, "setSlotBlocks([])"), false);
   assert.equal(await run(ctx, "setSlotBlock(0,null)"), false, "one block still needs to be a block");
 });
+
+test("likelyProg: the pedal's number, else the one stored patch of this name, else unknown", () => {
+  const { ctx, els } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  fakePedal(ctx);
+  const stored = at => run(ctx, `libraryRaw[${at}]=Array.from(snapBytes());library[${at}]=decodePatch(libraryRaw[${at}]);`);
+  const heading = () => (run(ctx, "updateEditorHeading()"), [els.get("currentPatch").textContent, els.get("currentPatch").title]);
+  assert.equal(run(ctx, "likelyProg()"), null, "nothing stored under this name");
+  assert.match(heading()[0], /^-- · Shoegaze/);
+  assert.match(heading()[1], /has not said which patch/);
+
+  stored(6);
+  run(ctx, "patch.fx[0][2]=(patch.fx[0][2]+1)%40"); // edited: no longer byte-equal to the stored patch
+  assert.equal(run(ctx, "likelyProg()"), 6);
+  assert.match(heading()[0], /^07 · Shoegaze/);
+  assert.match(heading()[1], /found by its name/);
+  assert.equal(run(ctx, "bufferDiffersFromStored()"), true);
+
+  stored(20); // a second patch of the same name: it can no longer be told
+  assert.equal(run(ctx, "likelyProg()"), null);
+  assert.match(heading()[0], /^-- · /);
+
+  run(ctx, "curProg=20"); // the pedal says so: that settles it, twins or not
+  assert.equal(run(ctx, "likelyProg()"), 20);
+  assert.deepEqual(heading(), ["21 · Shoegaze", ""]);
+
+  run(ctx, 'curProg=null;patch.name=""');
+  assert.equal(run(ctx, "likelyProg()"), null, "a patch with no name matches nothing");
+});
+
+test("a guess never decides where Store writes: it only fills in the question", () => {
+  const src = PE_HTML;
+  const store = src.slice(src.indexOf('$("storebtn").onclick'), src.indexOf("await waitIdle(3000)", src.indexOf('$("storebtn").onclick')));
+  assert.match(store, /if\(curProg==null\)\{/, "Store still asks whenever the pedal has not named the patch");
+  assert.match(store, /prompt\([\s\S]*likelyProg\(\)/, "and offers the likely number as the answer");
+  assert.doesNotMatch(store.replace(/prompt\([\s\S]*?\);/, ""), /curProg=likelyProg/);
+});

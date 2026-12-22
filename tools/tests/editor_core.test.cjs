@@ -107,13 +107,6 @@ test("clonePatch copies deeply", () => {
   assert.equal(core.clonePatch(null), null);
 });
 
-test("uniqueNameIndex finds one match and refuses none or several", () => {
-  assert.equal(core.uniqueNameIndex("Roland SPC", ["Empty", "Roland SPC ", "Empty"]), 1);
-  assert.equal(core.uniqueNameIndex("Empty", ["Empty", "Roland SPC", "Empty"]), -1);
-  assert.equal(core.uniqueNameIndex("Nope", ["Empty"]), -1);
-  assert.equal(core.uniqueNameIndex("  ", ["", null]), -1);
-});
-
 const EFFECTS = {
   10: {
     name: "Cho",
