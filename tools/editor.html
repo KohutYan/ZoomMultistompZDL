@@ -708,6 +708,15 @@
   .fav-item .fav-x:hover{background:var(--surface-hover);border-color:var(--line);color:var(--text)}
   .fav-empty{margin:2px 0;font-size:11.5px;line-height:1.45;color:var(--faint)}
 
+  /* Drop Anything: the veil shown while a file is dragged over the window */
+  .drop-veil{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--rubber) 62%,transparent);pointer-events:none}
+  .drop-veil[hidden]{display:none}
+  .drop-card{display:grid;gap:8px;min-width:min(380px,100%);padding:26px 30px;border-radius:14px;border:2px dashed var(--screen-fg);background:var(--screen-bg);color:var(--screen-fg);
+    font-family:var(--mono);font-size:12px;letter-spacing:.4px}
+  .drop-card b{font-size:15px;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:6px}
+  .drop-card span{display:flex;justify-content:space-between;gap:24px}
+  .drop-card i{font-style:normal;opacity:.72}
+
   /* ================= Narrow screens =================
      Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
   @media(max-width:960px){
@@ -990,6 +999,67 @@ function arrange(){
     m.scrollTop=0;
   };
   for(const [k,b] of Object.entries(navTabs))b.onclick=()=>setTab(k);
+
+  // Drop Anything: a file dropped anywhere on the window goes to the import that already handles its kind.
+  // Patches load right away (as Import .syx does). Effects, captures and cabinets are only chosen and their
+  // page opened: writing to the pedal stays behind that page's own Install button.
+  const DROP_KINDS=[
+    {key:"patch",re:/\.(syx|70cdr|50g|60b)$/i,input:"impsyx",tab:"grid",label:"patch"},
+    {key:"zdl",re:/\.zdl$/i,input:"fxFile",tab:"effects",label:".ZDL effect"},
+    {key:"nam",re:/\.nam$/i,input:"fxNamFile",tab:"nam",label:"NAM capture"},
+    {key:"cab",re:/\.wav$/i,input:"fxCabFile",tab:"nam",label:"cabinet"}
+  ];
+  const dropVeil=document.createElement("div");dropVeil.className="drop-veil";dropVeil.hidden=true;
+  dropVeil.innerHTML='<div class="drop-card"><b>Drop to import</b>'+
+    '<span>Patch <i>.syx .70cdr .50g .60b</i></span><span>Effect <i>.zdl</i></span>'+
+    '<span>NAM capture <i>.nam</i></span><span>Cabinet <i>.wav</i></span></div>';
+  document.body.appendChild(dropVeil);
+  const hasFiles=e=>!!e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files");
+  const giveFiles=(inp,files)=>{const dt=new DataTransfer();for(const f of files)dt.items.add(f);inp.files=dt.files;};
+  const reveal=el=>{for(let n=el;n;n=n.parentElement)if(n.tagName==="DETAILS")n.open=true;try{el.scrollIntoView({block:"center"});}catch(_){}};
+  async function importDropped(files){
+    const groups=new Map(), unknown=[];
+    for(const f of files){const k=DROP_KINDS.find(x=>x.re.test(f.name));if(k)(groups.get(k)||groups.set(k,[]).get(k)).push(f);else unknown.push(f.name);}
+    const notes=[];let tab=null,show=null;
+    for(const [k,list] of groups){
+      const inp=$(k.input);if(!inp)continue;
+      try{
+        if(k.key==="patch"){
+          giveFiles(inp,[list[0]]);
+          const ok=await inp.onchange({target:inp});
+          if(ok===false)return;                       // its own notice says why
+          const live=typeof midiOut!=="undefined"&&!!midiOut;
+          notes.push(`Loaded the patch from ${list[0].name}${live?" into the pedal's edit buffer: Save to pedal keeps it":""}`+
+            (list.length>1?` (${list.length-1} more patch file${list.length>2?"s":""} left out: one patch loads at a time)`:""));
+          tab=tab||"grid";
+        }else if(k.key==="zdl"){
+          giveFiles(inp,list);tab="effects";show=inp;
+          notes.push(`${list.length===1?list[0].name:list.length+" .ZDL files"} chosen: press Install it to write ${list.length===1?"it":"them"} to the pedal`);
+        }else{
+          giveFiles(inp,list);tab="nam";show=$(k.input+"Btn")||inp;
+          setTab(tab);reveal(show);                   // fitting a cabinet takes seconds: show the page that reports it now
+          await inp.onchange({target:inp});
+          notes.push(`${list.length===1?list[0].name:list.length+" files"} sent to ${k.key==="nam"?"NAM":"Cabinet"} on this page: its status and Install are there`);
+        }
+      }catch(err){notes.push(`${list[0].name} was not imported: ${err&&err.message||err}`);}
+    }
+    if(unknown.length)notes.push(`${unknown.length===1?unknown[0]+" is":unknown.length+" files are"} not a kind this editor imports (patch .syx, effect .zdl, capture .nam, cabinet .wav)`);
+    if(tab)setTab(tab);
+    if(show&&tab!=="grid")reveal(show);
+    if(notes.length)say(notes.join(". ")+".");
+  }
+  let dragDepth=0;
+  const veil=on=>{dropVeil.hidden=!on||!!document.querySelector("dialog[open]");};
+  window.addEventListener("dragenter",e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;veil(true);},true);
+  window.addEventListener("dragleave",e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)veil(false);},true);
+  window.addEventListener("dragover",e=>{if(!hasFiles(e))return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="copy";},true);
+  window.addEventListener("drop",e=>{
+    if(!hasFiles(e))return;
+    e.preventDefault();e.stopPropagation();dragDepth=0;veil(false);
+    if(document.querySelector("dialog[open]"))return;
+    const files=[...(e.dataTransfer.files||[])];
+    if(files.length)importDropped(files);
+  },true);
   // Loading a patch via Paste Hex returns cleanly to Grid view
   if($("pastehex"))$("pastehex").addEventListener("click",()=>setTab("grid"),true);
 
