@@ -714,6 +714,54 @@
   // Fifteen chunks, in order, back into the 208 bytes
   const performJoin = chunks => chunks.flat().slice(0, PERFORM_BYTES);
 
+  /* ---------- Effects a patch needs and the pedal lacks ---------- */
+
+  // The effect ID a patch stores for a file's group and effect number (the engine's fsPatchId)
+  const zdlPatchId = (gid, fxid) =>
+    (((fxid & 63) << 17) | (((fxid >> 6) & 1) << 30) | (((fxid >> 7) & 7) << 8) | (gid << 1)) >>> 0;
+
+  // The slots of one patch whose effect is not among `installed` (a Set of effect IDs, or null when the
+  // pedal has not been read: then nothing can be called missing)
+  function missingInPatch(fx, installed) {
+    if (!installed || !fx) return [];
+    const out = [];
+    fx.forEach((f, slot) => {
+      const id = f && f[1] ? f[1] >>> 0 : 0;
+      if (id && !installed.has(id)) out.push({ slot, id });
+    });
+    return out;
+  }
+
+  // The same over the whole bank: for each missing effect, the patches (0-based) that use it
+  function missingInBank(library, installed) {
+    const out = new Map();
+    if (!installed || !library) return out;
+    library.forEach((patch, n) => {
+      for (const { id } of missingInPatch(patch && patch.fx, installed)) {
+        if (!out.has(id)) out.set(id, []);
+        if (!out.get(id).includes(n)) out.get(id).push(n);
+      }
+    });
+    return out;
+  }
+
+  /* Where each missing effect can come from. `index` is dist/index.json's list (this project's builds),
+     `stock` Zoom's effects by ID, `updater` the IDs found in a Zoom updater the user has chosen.
+       project  in dist/: installed from here, checksum-checked
+       zoom     one of Zoom's, and the chosen updater holds it
+       updater  one of Zoom's, but no updater is chosen yet
+       unknown  neither: a NAM or cab slot, another maker's effect, or an ID nothing here knows */
+  function installPlan(ids, { index = [], stock = {}, updater = null, nameOf = () => null } = {}) {
+    const byId = new Map(index.map(e => [zdlPatchId(e.gid, e.fxid), e]));
+    return [...new Set(ids.map(id => id >>> 0))].map(id => {
+      const entry = byId.get(id);
+      if (entry) return { id, name: entry.name || entry.file, how: "project", entry };
+      const name = nameOf(id) || "0x" + id.toString(16);
+      if (stock[id]) return { id, name, how: updater && updater.has(id) ? "zoom" : "updater" };
+      return { id, name, how: "unknown" };
+    });
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -769,7 +817,11 @@
     performReadMessage,
     performWriteMessage,
     performReadReply,
-    performJoin
+    performJoin,
+    zdlPatchId,
+    missingInPatch,
+    missingInBank,
+    installPlan
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;

@@ -43,7 +43,10 @@ export default [
         midiIn: "writable",
         PEDAL_ID: "writable",
         READ_ONLY: "writable",
-        curProg: "writable"
+        curProg: "writable",
+        // the missing-effect checks stand in for a pedal whose effects were read
+        fsInstalled: "writable",
+        render: "readonly"
       }
     },
     rules

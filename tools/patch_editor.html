@@ -5610,6 +5610,28 @@ async function fsUpdateAll_(){
   fsSay(done+" effect"+(done>1?"s":"")+" updated and read back identical. Power-cycle the pedal to load them.");
 }
 function fsUpdateAll(){return fsJobRun(null,fsUpdateAll_);}
+// Effects from dist/ that the pedal lacks (the shell's missing-effect notice hands them over): asked once,
+// each installed and read back, then one read of the pedal. Returns how many went in, or false if declined.
+async function fsInstallMany_(list){
+  list=list.filter(e=>fsIndex&&fsIndex.includes(e));
+  if(!list.length)return 0;
+  if(!confirm("Install "+list.length+" effect"+(list.length>1?"s":"")+": "+list.map(e=>e.name+" "+e.version).join(", ")+"?\n\n"
+     +"Each is written, then read back to check, and added to the pedal's effect list. Don't touch the pedal or the cable until it's done, then power-cycle the pedal."))return false;
+  let done=0;
+  try{
+    for(const [i,e] of list.entries()){
+      fsSay("Installing "+(i+1)+" of "+list.length+": "+e.name+" "+e.version+"…");
+      if(await fsInstall(e.file,await fsFetchIndexed(e),{confirmed:true,rescan:false}))done++;
+    }
+  }catch(err){
+    await fsScan();
+    throw new Error(done+" of "+list.length+" installed; "+(list[done]?list[done].name+": ":"")+(err.message||err));
+  }
+  await fsScan();
+  fsSay(done+" effect"+(done>1?"s":"")+" installed and read back identical. Power-cycle the pedal to load them.");
+  return done;
+}
+function fsInstallMany(list){return fsJobRun(null,()=>fsInstallMany_(list));}
 function fsOffer(bytes,name){const a=$("fxSave");a.href=URL.createObjectURL(new Blob([new Uint8Array(bytes)]));a.download=name;a.textContent="Save "+name;a.hidden=false;}
 // Before the first change in a session, read the effect list and offer it for saving.
 async function fsKeepList(){

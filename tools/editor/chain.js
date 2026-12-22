@@ -138,6 +138,12 @@
       };
     }
 
+    // Read from a connected pedal and not among its effects: the slot is silent there
+    function isAbsent(s) {
+      const f = E.patch && E.patch.fx[s],
+        eid = f ? f[1] : 0;
+      return !!eid && !!E.midiOut && !!E.fsInstalled && !E.fsInstalled.has(eid >>> 0);
+    }
     function makeChainNode(s) {
       const f = E.patch.fx[s];
       const eid = f[1],
@@ -147,18 +153,22 @@
       const ck = e ? catKeyFor({ ...e, _custom: isCust }) : null;
       const meta = ck ? CAT_META[ck] : null;
 
+      const absent = isAbsent(s);
       const node = document.createElement("div");
       node.className =
         "chain-node" +
         (eid ? "" : " empty") +
         (on ? "" : " off") +
+        (absent ? " missing" : "") +
         (s === S.selectedSlot && !S.selectedMstNode ? " sel" : "");
       if (meta) node.style.setProperty("--c", meta.color);
       node.draggable = true;
       node.dataset.slot = String(s);
-      node.title = e
-        ? `Slot ${s + 1}: ${e.name} — click to edit, drag to swap or move bus`
-        : `Slot ${s + 1}: Empty — click or drop effect here`;
+      node.title = absent
+        ? `Slot ${s + 1}: ${e ? e.name : "this effect"} is not on the pedal, so the slot is silent there`
+        : e
+          ? `Slot ${s + 1}: ${e.name} — click to edit, drag to swap or move bus`
+          : `Slot ${s + 1}: Empty — click or drop effect here`;
       node.ondragstart = ev => {
         ev.dataTransfer.setData("text/plain", "S" + s);
         ev.dataTransfer.effectAllowed = "move";
@@ -212,7 +222,9 @@
       node.append(box, caps);
       keyable(
         node,
-        e ? `Slot ${s + 1}: ${e.name}${on ? "" : ", bypassed"}` : `Slot ${s + 1}: empty`,
+        e
+          ? `Slot ${s + 1}: ${e.name}${on ? "" : ", bypassed"}${absent ? ", not on the pedal" : ""}`
+          : `Slot ${s + 1}: empty`,
         s === S.selectedSlot && !S.selectedMstNode
       );
       return node;
@@ -473,6 +485,7 @@
           on = !!E.patch.fx[sl][0];
         n.classList.toggle("sel", sl === S.selectedSlot && !S.selectedMstNode);
         n.classList.toggle("off", !on);
+        n.classList.toggle("missing", isAbsent(sl)); // the pedal's effect list arrives after the first drawing
         const led = n.querySelector(".chain-led");
         if (led) {
           led.classList.toggle("on", on);
@@ -552,7 +565,7 @@
       };
     }
 
-    function renderLcdChain() {
+    function drawChain() {
       const hasPatch = !!E.patch;
       S.lcdChain.hidden = !hasPatch;
       if (!hasPatch) {
@@ -612,6 +625,12 @@
       patchState(view.nSlots);
       if (selectionMoved) revealSelected(scrollWrap);
       drawWires();
+    }
+
+    // Function declarations hoist, so the handlers above reach this one
+    function renderLcdChain() {
+      drawChain();
+      if (S.syncHealth) S.syncHealth(true); // the missing-effect notice follows whatever the chain now shows
     }
 
     Object.assign(S, { renderLcdChain });

@@ -20,6 +20,22 @@
     // The stylesheet's address carries no version, so a plain reload can show the browser's older copy
     link.href = cssUrl + "?v=" + Date.now().toString(36);
 
+    // The page itself can be the browser's older copy too, and then it loads the wrong list of scripts.
+    // Compare it with the file once; if they differ, fetch the page past the cache and load it again.
+    (async () => {
+      try {
+        if (sessionStorage.getItem("pe-dev-refreshed")) return sessionStorage.removeItem("pe-dev-refreshed");
+        const fresh = await text(location.pathname);
+        const listed = fresh.match(/const SHELL_MODULES=(\[[^\]]*\])/);
+        if (!listed) return;
+        const want = JSON.parse(listed[1]).map(n => "editor/" + n + ".js");
+        if (want.join() === root.EditorShell.modules.join()) return;
+        await fetch(location.pathname, { cache: "reload" });
+        sessionStorage.setItem("pe-dev-refreshed", "1");
+        location.reload();
+      } catch (e) {}
+    })();
+
     // A HEAD request is not answered from the offline copy, so it fails exactly when the server is down
     const badge = document.createElement("div");
     badge.className = "dev-offline";

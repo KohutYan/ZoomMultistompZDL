@@ -56,7 +56,7 @@ Also landed with Phase 1:
 
 ## Phase 4 — Ecosystem & Platform
 - [ ] **[L · 1–1.5d]** Effects Shop (cards with "Inspired by", DSP cost, `ST`/`M`, Dry/Wet audio previews) + Custom Packs JSON Registry
-- [ ] **[M · 3–4h]** Missing ZDL Detector (Patch Health Check + 1-click install from Shop)
+- [x] **[M · 3–4h]** Missing ZDL Detector (Patch Health Check + 1-click install): Once the pedal's effects are read, a slot whose effect the pedal lacks is marked on the chain and a notice under it names the effect and slot, and the other patches of the bank in the same state. This project's effects install from `dist/` in one click (asked once, each written and read back, then a power-cycle); Zoom's own point to the updater in the Effects tab. Checked against a stand-in pedal in the browser, and read-only on an MS-70CDR, where nothing was missing and nothing was reported. The install was then run on that pedal (2026-12-22): Hydra, unused by its patches, was removed, the notice offered it, one click put it back, and the file and the pedal's effect list read back byte for byte as before. Not done: an effect of the patch being played (the test used a patch held only in the editor), and hearing the effect after the power-cycle
 - [ ] **[L · 1–1.5d]** Dynamic NAM / CabIR Zero-Collision ID Allocator (read truth from pedal `.ZDL`s, auto-pick free `fxid`)
 
 ## Backlog / Later
