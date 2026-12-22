@@ -106,6 +106,38 @@
 
     /* ---------- The pieces ---------- */
 
+    /* The chain's nodes are drawn boxes, not buttons, so the keyboard needs telling: Tab reaches each one,
+       Enter or Space does what a click does, and the arrow keys step along the chain. Activating a node
+       redraws the chain, so the focus is handed to the node's new copy. */
+    const NODES = ".chain-node, .chain-io, .helix-diamond";
+    const nodeSelector = el =>
+      el.dataset.slot != null ? `[data-slot="${el.dataset.slot}"]` : `[data-node="${el.dataset.node}"]`;
+    function keyable(el, label, selected) {
+      el.tabIndex = 0;
+      el.setAttribute("role", "button");
+      el.setAttribute("aria-label", label);
+      el.setAttribute("aria-pressed", String(!!selected));
+      el.onkeydown = ev => {
+        if (ev.target !== el || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+        const step = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+        if (step) {
+          const all = [...S.lcdChain.querySelectorAll(NODES)];
+          const next = all[all.indexOf(el) + step];
+          if (next) next.focus();
+        } else if (ev.key === "Enter" || ev.key === " ") {
+          const again = nodeSelector(el);
+          el.click();
+          const now = S.lcdChain.querySelector(again);
+          if (now) now.focus();
+          // IN, OUT and the routing nodes are marked in place, not redrawn
+          for (const n of S.lcdChain.querySelectorAll(NODES))
+            n.setAttribute("aria-pressed", String(n.classList.contains("sel")));
+        } else return;
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+    }
+
     function makeChainNode(s) {
       const f = E.patch.fx[s];
       const eid = f[1],
@@ -178,6 +210,11 @@
       sub.textContent = e && Number.isFinite(e.cost) ? `${Math.round(e.cost)} DSP` : `Slot ${s + 1}`;
       caps.append(lbl, sub);
       node.append(box, caps);
+      keyable(
+        node,
+        e ? `Slot ${s + 1}: ${e.name}${on ? "" : ", bypassed"}` : `Slot ${s + 1}: empty`,
+        s === S.selectedSlot && !S.selectedMstNode
+      );
       return node;
     }
 
@@ -188,6 +225,7 @@
       el.textContent = label;
       el.title = `Click to inspect ${label} level`;
       el.onclick = () => toggleRoutingNode(key);
+      keyable(el, `${label} level`, S.selectedMstNode === key);
       return el;
     }
     function makeDiamond(label, sub, key) {
@@ -199,6 +237,7 @@
       diamond.title = `Click to inspect ${label} settings`;
       diamond.innerHTML = `<span class="helix-diamond-in">${label}<small>${sub}</small></span>`;
       diamond.onclick = () => toggleRoutingNode(key);
+      keyable(diamond, `${label} settings`, S.selectedMstNode === key);
       wrap.appendChild(diamond);
       return { wrap, diamond };
     }
