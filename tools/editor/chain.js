@@ -11,10 +11,13 @@
   Shell.parts.chain = function (S) {
     const { $, say } = S;
     const { CAT_META, catKeyFor, svgIcon } = root.EditorCategories;
-    const { ZONE_NAMES, slotsInZone, firstEmptySlot, parseDrop, chainStructure, serialWire, splitWires } =
+    const { VIBES, ZONE_NAMES, slotsInZone, firstEmptySlot, parseDrop, chainStructure, serialWire, splitWires } =
       root.EditorCore;
     const SVGNS = "http://www.w3.org/2000/svg";
     const PLUS_ICON = '<path d="M12 6v12M6 12h12"/>';
+    const LOCK_ICON = '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>';
+    const DICE_ICON =
+      '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="15" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="9" cy="15" r="1.1"/><circle cx="12" cy="12" r="1.1"/>';
 
     const effectOf = id => (id && E.BYID !== undefined ? E.BYID[id] : null);
     const slotCount = () => (E.patch.g1 ? 5 : 6);
@@ -155,6 +158,16 @@
         };
         box.appendChild(led);
       }
+      // The randomizer leaves a locked slot alone
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.className = "chain-lock";
+      lock.innerHTML = svgIcon(LOCK_ICON);
+      lock.onclick = ev => {
+        ev.stopPropagation();
+        S.toggleLock(s);
+      };
+      box.appendChild(lock);
       const caps = document.createElement("div");
       caps.className = "chain-captions";
       const lbl = document.createElement("div");
@@ -314,7 +327,30 @@
         if ($("modPanel")) $("modPanel").hidden = !S.showMod;
         renderLcdChain();
       };
-      right.append(Object.assign(document.createElement("span"), { className: "chain-head-status" }), modBtn);
+      // Chain Randomizer: pick a vibe, roll the dice
+      const vibe = document.createElement("select");
+      vibe.className = "chain-vibe";
+      vibe.setAttribute("aria-label", "Randomizer vibe");
+      vibe.title = "What kind of chain the dice rolls";
+      for (const [key, v] of Object.entries(VIBES)) {
+        const o = document.createElement("option");
+        o.value = key;
+        o.textContent = v.label;
+        vibe.appendChild(o);
+      }
+      vibe.value = S.vibe;
+      vibe.onchange = () => S.setVibe(vibe.value);
+      const dice = document.createElement("button");
+      dice.type = "button";
+      dice.className = "chain-dice";
+      dice.innerHTML = svgIcon(DICE_ICON);
+      dice.title = "Roll a random chain in this vibe. Locked slots stay; Undo brings the old chain back";
+      dice.setAttribute("aria-label", "Roll a random chain");
+      dice.onclick = () => S.rollChain();
+      const roller = document.createElement("span");
+      roller.className = "chain-roller";
+      roller.append(vibe, dice);
+      right.append(roller, Object.assign(document.createElement("span"), { className: "chain-head-status" }), modBtn);
       head.append(left, right);
       return head;
     }
@@ -411,6 +447,16 @@
         if (led) {
           led.classList.toggle("on", on);
           led.title = on ? "Bypass slot" : "Enable slot";
+        }
+        const isLocked = S.lockedSlots.has(sl);
+        n.classList.toggle("locked", isLocked);
+        const lock = n.querySelector(".chain-lock");
+        if (lock) {
+          lock.title = isLocked
+            ? "Locked: the dice leaves this slot alone. Click to unlock"
+            : "Lock this slot against the dice";
+          lock.setAttribute("aria-label", `${isLocked ? "Unlock" : "Lock"} slot ${sl + 1}`);
+          lock.setAttribute("aria-pressed", String(isLocked));
         }
       });
       S.lcdChain

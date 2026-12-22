@@ -27,7 +27,7 @@ export default async function smoke() {
   if (typeof midiOut !== "undefined" && midiOut)
     return { pass: 0, fail: 1, failed: ["a pedal is connected: this test only runs offline"] };
 
-  const KEYS = ["pe-slot-clip-v1", "pe-fav-blocks-v1", "pe-pedal-theme-v1", "pe-layout-view-v1"];
+  const KEYS = ["pe-slot-clip-v1", "pe-fav-blocks-v1", "pe-pedal-theme-v1", "pe-layout-view-v1", "pe-vibe-v1"];
   const saved = KEYS.map(k => [k, localStorage.getItem(k)]);
   const realPrompt = window.prompt,
     realConfirm = window.confirm;
@@ -201,6 +201,31 @@ export default async function smoke() {
     check("an unknown file is named in the notice", /notes\.pdf/.test(note()), note());
     q("#navGrid").click();
     await wait(40);
+
+    // Chain Randomizer
+    const namesNow = () => patch.fx.map(f => f[1]).join();
+    q('.chain-node[data-slot="0"] .chain-lock').click();
+    await wait(80);
+    check("a lock marks its node", q('.chain-node[data-slot="0"]').classList.contains("locked"));
+    const lockedFx = patch.fx[0].join(),
+      beforeRoll = namesNow(),
+      depth = undoStack.length;
+    q(".chain-vibe").value = "ambient";
+    q(".chain-vibe").onchange();
+    q(".chain-dice").click();
+    await wait(700);
+    check("the dice changes the chain", namesNow() !== beforeRoll, namesNow());
+    check("a locked slot is left alone", patch.fx[0].join() === lockedFx);
+    const rolledCost = patch.fx.reduce((t, f) => t + (f[1] && BYID[f[1]] ? BYID[f[1]].cost : 0), 0);
+    check("the roll stays under the DSP budget", rolledCost <= dspBudget(), [rolledCost, dspBudget()]);
+    check("the roll is one undo step", undoStack.length === depth + 1, [depth, undoStack.length]);
+    check("the notice names the vibe", /^Ambient: /.test(note()), note());
+    q("#undoBtn").click();
+    await wait(500);
+    check("undo brings the old chain back", namesNow() === beforeRoll, namesNow());
+    q('.chain-node[data-slot="0"] .chain-lock').click();
+    await wait(80);
+    check("unlocking clears the mark", !q('.chain-node[data-slot="0"]').classList.contains("locked"));
 
     // Patch diff
     const base = Uint8Array.from(encodePatch(patch, null));

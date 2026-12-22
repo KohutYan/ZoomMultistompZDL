@@ -3867,6 +3867,117 @@ input[type="file"]::file-selector-button:hover {
   background: var(--rubber);
 }
 
+/* Chain Randomizer: vibe and dice in the chain's head, a lock on each node */
+.chain-roller {
+  display: inline-flex;
+  align-items: stretch;
+  height: 24px;
+  border: 1px solid var(--line-hover);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.chain-roller .chain-vibe {
+  min-height: 0;
+  height: 100%;
+  padding: 0 22px 0 8px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-position: right 6px center;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.chain-roller .chain-dice {
+  min-height: 0;
+  width: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid var(--line-hover);
+  border-radius: 0;
+  background: var(--screen-fg);
+  color: var(--screen-bg);
+}
+.chain-roller .chain-dice:hover:not(:disabled) {
+  background: var(--screen-fg);
+  color: var(--screen-bg);
+  opacity: 0.82;
+}
+.chain-dice svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chain-dice svg circle {
+  fill: currentColor;
+  stroke: none;
+}
+/* The lock sits on the node's lower right corner: there while the pointer is over the node, and always
+   once the slot is locked */
+.chain-box .chain-lock {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-hover);
+  background: var(--screen-bg);
+  color: var(--faint);
+  opacity: 0;
+  box-shadow: none;
+  transition: opacity 0.12s;
+}
+.chain-node:hover .chain-lock,
+.chain-lock:focus-visible,
+.chain-node.locked .chain-lock {
+  opacity: 1;
+}
+.chain-box .chain-lock:hover:not(:disabled) {
+  background: var(--screen-bg);
+  border-color: var(--screen-fg);
+  color: var(--screen-fg);
+}
+.chain-node.locked .chain-box .chain-lock,
+.chain-node.locked .chain-box .chain-lock:hover:not(:disabled) {
+  background: var(--screen-fg);
+  border-color: var(--screen-fg);
+  color: var(--screen-bg);
+}
+.chain-box .chain-lock svg {
+  width: 10px;
+  height: 10px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* With the sidebar open on a small laptop the patch row has no room for the words "Unsaved changes": they
+   pushed the buttons to a second line the moment anything was edited. There the status is a dot. */
+@media (min-width: 961px) and (max-width: 1120px) {
+  .mw:not(.side-collapsed) #editStatus {
+    font-size: 0;
+  }
+  .mw:not(.side-collapsed) #editStatus:not(:empty)::before {
+    content: "\25CF";
+    font-size: 11px;
+  }
+}
+
 /* ================= Narrow screens =================
    Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
 @media (max-width: 960px) {
