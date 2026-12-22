@@ -1609,6 +1609,31 @@ function arrange(){
     applyPedalTheme(true);}catch(e){}};
   syncModel();setInterval(syncModel,2000);
 }
+/* Development aid (localhost only): pick up edits to this file's <style> without reloading, so a
+   connected pedal stays connected while the look is being worked on. Changes outside <style> cannot
+   be applied live; the status bar then says a reload is needed. */
+if(location.hostname==="localhost"||location.hostname==="127.0.0.1"){
+  const parts=t=>{const m=t.match(/<style>([\s\S]*?)<\/style>/);return m?{css:m[1],rest:t.replace(m[0],"")}:null;};
+  let css=null,rest=null,stale=false;
+  setInterval(async()=>{
+    if(document.hidden)return;
+    try{
+      const r=await fetch(location.pathname,{cache:"no-store"});if(!r.ok)return;
+      const p=parts(await r.text());if(!p)return;
+      if(css===null){css=p.css;rest=p.rest;return;}
+      if(p.css!==css){
+        css=p.css;
+        const el=document.querySelector("head style");if(el)el.textContent=css;
+        window.dispatchEvent(new Event("resize"));              // chain wires are measured from the layout
+      }
+      if(p.rest!==rest&&!stale){
+        stale=true;
+        const n=document.getElementById("footNotice");
+        if(n)n.textContent="editor.html changed outside its styles: reload the page to apply it.";
+      }
+    }catch(e){}
+  },1200);
+}
 if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
   navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }

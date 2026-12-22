@@ -1392,7 +1392,69 @@ function loaderDraw(t){
   ctx.putImageData(img,0,0);
 }
 
-async function connect(){
+/* ---------- quick reconnect ------------------------------------------------
+   A page reload drops the MIDI ports, and a full Connect then reads every effect
+   file and walks all 50 patches again. The last full read is kept as a snapshot
+   in this browser (per pedal model and firmware); after a reload the page
+   reconnects by itself and restores the bank and the effect list from it, so
+   only the identity and the current patch are read. Clicking Connect, Read all
+   or Read the pedal always reads the pedal itself. The snapshot is only as
+   current as the last read: patches changed on the pedal while the page was
+   closed show their old contents until the next full read. */
+const SNAP_KEY=()=>"pe-snapshot-v1:"+DEVID, AUTO_KEY="pe-autoconnect-v1";
+let snapRestoredAt=0;                          // when the restored snapshot was taken (0: this session read the pedal)
+function snapSave(){
+  try{
+    if(!midiOut||!PEDAL_ID||g1fam())return;
+    const N=bankSize(), raws=libraryRaw.slice(0,N);
+    if(!raws.every(d=>d&&d.length>=patchLen()))return;          // only a complete bank is worth restoring
+    const files=fsFiles&&fsFiles.files?fsFiles.files.map(f=>({name:f.name,size:f.size,info:f.info})):null;
+    localStorage.setItem(SNAP_KEY(),JSON.stringify({t:snapRestoredAt||Date.now(),dev:DEVID,fw:String(PEDAL_ID.fw||""),cur:curProg,
+      raws:raws.map(d=>btoa(String.fromCharCode(...d))),files}));
+  }catch(e){}
+}
+function snapLoad(){
+  try{
+    const o=JSON.parse(localStorage.getItem(SNAP_KEY())||"null");
+    if(!o||o.dev!==DEVID||!Array.isArray(o.raws))return null;
+    if(PEDAL_ID&&String(PEDAL_ID.fw||"")!==o.fw)return null;    // another firmware: read it afresh
+    return o;
+  }catch(e){return null;}
+}
+async function snapRestore(snap){
+  try{
+    const N=bankSize(), L=patchLen();
+    if(snap.raws.length!==N||!snap.raws.every(Boolean)||!rawFromPedal)return false;
+    const raws=snap.raws.map(b=>Array.from(atob(b),c=>c.charCodeAt(0)));
+    if(raws.some(d=>d.length<L))return false;
+    for(let i=0;i<N;i++){libraryRaw[i]=raws[i];library[i]=decodePatch(raws[i]);noteSeenIds(raws[i]);}
+    // Which patch the pedal is on: the one it was on if that still matches its buffer, else whichever does.
+    const same=d=>!!d&&rawFromPedal.every((b,k)=>b===d[k]);
+    const at=snap.cur!=null&&same(libraryRaw[snap.cur])?snap.cur:libraryRaw.slice(0,N).findIndex(same);
+    curProg=at>=0?at:null;
+    renderLibrary();
+    loaderStep("bank","done",N+" of "+N+" · from the last read");
+    if(DEVID===0x61){
+      loaderStep("effects","active");
+      if(snap.files&&snap.files.length){
+        busy=true;busySince=performance.now();
+        try{await fsLoadIndex();fsHeadsLoad();fsInstalled=null;await fsShowFiles(snap.files.map(f=>({...f})));}
+        catch(e){fsInstalled=null;}
+        finally{busy=false;}
+      }
+      if(!fsInstalled)await fsReadInstalled();                   // no usable list in the snapshot: read it
+      loaderStep("effects",fsInstalled?"done":"fail",fsInstalled?fsInstalled.size+" effects · from the last read":"not read");
+    }else loaderStep("effects","skip","not on this model");
+    snapRestoredAt=snap.t||Date.now();
+    return true;
+  }catch(e){log("quick reconnect: the snapshot was not usable ("+(e.message||e)+"), reading the pedal","warn");return false;}
+}
+window.addEventListener("pagehide",()=>{
+  snapSave();
+  try{ if(midiOut&&midiOut.state!=="disconnected"&&PEDAL_ID)sessionStorage.setItem(AUTO_KEY,"1"); }catch(e){}
+});
+async function connect(opts){
+  const quick=!!(opts&&opts.quick===true);      // after a reload: restore from the snapshot when there is one
   try{
     const acc=await navigator.requestMIDIAccess({sysex:true});
     midiAccess=acc;
@@ -1459,6 +1521,16 @@ async function connect(){
     // patches. Reading a stored patch means a program change to it, so the pedal plays each one for a moment:
     // the dialog says to turn the amp down first.
     // Connect already holds the MIDI lock (midiAction(connect)): call these directly, or midiAction refuses them.
+    const snap=quick&&patch&&PEDAL_ID?snapLoad():null;
+    if(snap&&await snapRestore(snap)){
+      updateActionState();
+      const when=new Date(snapRestoredAt), hh=String(when.getHours()).padStart(2,"0")+":"+String(when.getMinutes()).padStart(2,"0");
+      log("quick reconnect: patches and effects restored from the read of "+when.toLocaleString());
+      await loaderClose("Ready");
+      banner("Reconnected. Patches and effects are from the last full read ("+hh+"): Connect reads the pedal again.");
+      return;
+    }
+    snapRestoredAt=0;
     if(DEVID===0x61){
       loaderStep("effects","active"); await fsReadInstalled();
       if(!fsInstalled&&!actionCancelled&&rxCount>0){ log("effects on the pedal: trying once more","warn"); await sleep(400); await fsReadInstalled(); }
@@ -1467,6 +1539,7 @@ async function connect(){
     if(patch||g1){ loaderStep("bank","active"); await readAll(); }
     const n=library.filter(Boolean).length;
     loaderStep("bank",n?"done":"fail",n?n+" of "+bankSize():"not read");
+    snapSave();
     await loaderClose(PEDAL_ID?"Ready":rxCount===0?"The pedal isn't answering: power-cycle it":"Connected, but the pedal didn't say who it is");
   }catch(e){
     await loaderClose("Connect stopped");
@@ -2130,6 +2203,7 @@ async function readOnce(i,settle,timeout){   // PC to slot i, request, await one
 async function readAll(){
   if(!midiOut){banner("Connect MIDI first.");return;}
   const N=bankSize();
+  snapRestoredAt=0;                             // the bank is being read from the pedal itself now
   log(`reading bank — the pedal will cycle through all ${N} patches OUT LOUD (mute your amp). ~${N===50?8:15}s…`,"warn");
   busy=true; busySince=performance.now();
   const cur=curProg;
@@ -6590,6 +6664,18 @@ function setupNavigation(){
 }
 setupNavigation();
 window.addEventListener("error",e=>banner("Script error: "+e.message));
+// Reconnect by itself after a reload, when the pedal was connected before it and the browser still
+// holds the MIDI permission (no prompt is ever raised from here).
+setTimeout(async()=>{
+  try{
+    if(sessionStorage.getItem(AUTO_KEY)!=="1")return;
+    sessionStorage.removeItem(AUTO_KEY);
+    if(!navigator.requestMIDIAccess||!navigator.permissions)return;
+    const perm=await navigator.permissions.query({name:"midi",sysex:true});
+    if(perm.state!=="granted")return;
+    await midiAction(connect)({quick:true});
+  }catch(e){}
+},80);
 if(!navigator.requestMIDIAccess)
   banner("This browser has no Web MIDI. Use Chrome, Edge, or Opera (Safari and Firefox won't work).");
 else if(location.protocol==="file:")
