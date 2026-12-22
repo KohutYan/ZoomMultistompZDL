@@ -2171,11 +2171,19 @@ function sendFullPatch(){
   send(rawPatch);
   log("patch sent ("+patch.name+")");
 }
+// A store is a flash write: for up to about two seconds after it the pedal drops a program change and answers
+// a read late, with the patch it is still on. Asked too early, a good write looked failed, and the slot just
+// written was then shown as the current patch, where Store would have put it over the real one.
+const STORE_SETTLE=2200, STORE_RECENT=6000;
+let lastStore=-1e9;
+const storedJustNow=()=>performance.now()-lastStore<STORE_RECENT;
+const storeSettled=()=>sleep(Math.max(0,lastStore+STORE_SETTLE-performance.now()));
 function storeTo(slotNum){
   // The G1on stores a patch it is sent while on that patch (ToneLib: program change, then the 134-byte write,
   // answered F0 52 00 63 00 00 F7; issue #13). It has no store command for the editor to send.
   if(g1fam())return;
   send(zx([0x32,0x01,0x00,0x00,slotNum,0x00,0x00,0x00,0x00,0x00]));
+  lastStore=performance.now();
 }
 // Reliable effect-TYPE reload: the MS-70CDR won't swap a slot's effect type from
 // a live edit-buffer write, so commit the buffer to the current slot and recall
@@ -2277,10 +2285,19 @@ async function readCurrent(settle,timeout){
   return (d&&d.length>=patchLen()) ? d.slice(0,patchLen()) : null;
 }
 async function readOnce(i,settle,timeout){   // PC to slot i, request, await one dump
-  send([0xc0,i]); await sleep(settle);
-  send(zx([0x50]));                            // re-assert edit-enable (a PC can drop it) so the dump comes
+  const stored=storedJustNow();
+  if(stored)await storeSettled();
   const seq=badDumpSeq;
-  const d=await awaitDump(timeout);
+  const ask=async(wait,limit)=>{
+    send([0xc0,i]); await sleep(wait);
+    send(zx([0x50]));                          // re-assert edit-enable (a PC can drop it) so the dump comes
+    return awaitDump(limit);
+  };
+  let d=await ask(settle,stored?Math.max(timeout,2600):timeout);
+  if(!d&&stored&&badDumpSeq===seq){            // still busy with the store: once more, then let a late
+    await sleep(700); d=await ask(150,2600);   // answer to the first question pass before the next read
+    await sleep(400);
+  }
   if(!d && badDumpSeq!==seq) badBank[i]=lastBadBytes;   // answered, in a format we can't read
   return (d&&d.length>=patchLen()) ? d.slice(0,patchLen()) : null;
 }
@@ -2449,6 +2466,7 @@ async function clearBank(){
   }
 }
 async function refreshCurrent(){
+  await storeSettled();                        // or the pedal misses the program change below
   if(curProg!=null){ send([0xc0,curProg]); await sleep(60); }
   await reread();
 }
@@ -2517,12 +2535,7 @@ async function libRename(i){
   // name on screen -- renaming it back then looked like it did nothing, even
   // though the pedal had taken the new name.
   libraryRaw[i]=raw.slice(); library[i]=decodePatch(raw); renderLibrary();
-  // A 0x32 store is a flash write: the pedal goes quiet for ~2 s and then answers
-  // with a short busy reply, so the old 1.8 s read-back timed out almost every
-  // time. Settle first, wait longer, and retry once before crying wolf.
-  await sleep(500);
-  let back=await readOnce(i,120,2600);
-  if(!back){ await sleep(700); back=await readOnce(i,150,2600); }
+  const back=await readOnce(i,120,2600);        // waits out the store, and asks twice (STORE_SETTLE)
   busy=false;
   if(back){ libraryRaw[i]=back; library[i]=decodePatch(back); }
   renderLibrary(); await refreshCurrent();
