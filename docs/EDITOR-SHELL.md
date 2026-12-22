@@ -72,3 +72,7 @@ repository, open `tools/editor.html` with no pedal connected, and in the console
 
 It returns `{pass, fail, failed}`. The same file exports `styleSnapshot()` and `styleDiff()`: take a snapshot
 before a stylesheet change and compare after it, to restyle without changing how anything looks.
+
+For the signal chain there is `chainSnapshot()` with `chainDiff()`: a fixed walk through serial, parallel and
+split that records the chain's markup, wires and scroll position after each step. Record it on a fresh page
+load before a change to `chain.js` and again after.

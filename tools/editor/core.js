@@ -190,6 +190,70 @@
     return PEDAL_THEMES[pedalId] || DEFAULT_THEME;
   }
 
+  // The signal chain. In Parallel and Split every slot sits in one of four zones.
+  const ZONE_NAMES = ["Pre", "Bus A", "Bus B", "Post"];
+
+  // The occupied slots of zone `z`, in slot order. `fx` is the patch's slots, `zones` one zone per slot.
+  function slotsInZone(fx, zones, nSlots, z) {
+    const out = [];
+    for (let i = 0; i < nSlots; i++) if (fx[i][1] && (zones[i] & 3) === z) out.push(i);
+    return out;
+  }
+  // The first slot with no effect in it, or -1.
+  const firstEmptySlot = (fx, nSlots) => fx.findIndex((f, i) => i < nSlots && !f[1]);
+
+  // What a drag carries, from its text: a slot ("S2"), an effect ("FX:123") or a favorite ("FAV:key").
+  function parseDrop(text) {
+    const t = String(text || "");
+    if (t.startsWith("FX:")) return { kind: "effect", id: +t.slice(3) };
+    if (t.startsWith("FAV:")) return { kind: "favorite", key: t.slice(4) };
+    if (t.startsWith("S")) return { kind: "slot", slot: +t.slice(1) };
+    return null;
+  }
+
+  // What must be rebuilt when it changes: the effects in the slots and, in the two-bus view, where they sit
+  // and what the ROUTE and MIX nodes read. Everything else (selection, bypass, mute) is patched in place.
+  function chainStructure({ nSlots, fx, effectOf, twoBus, zones, sendText, mixText }) {
+    return JSON.stringify([
+      nSlots,
+      fx.slice(0, nSlots).map(f => {
+        const e = f[1] ? effectOf(f[1]) : null;
+        return [f[1], e ? e.name : "", e ? e.cost : 0];
+      }),
+      twoBus,
+      twoBus ? [zones, sendText, mixText] : 0
+    ]);
+  }
+
+  const WIRE = 'stroke="var(--line-hover)" stroke-width="2.2" stroke-linecap="round"';
+  const n1 = v => v.toFixed(1);
+  const straight = (x1, x2, y) => `<line x1="${n1(x1)}" y1="${n1(y)}" x2="${n1(x2)}" y2="${n1(y)}" ${WIRE}/>`;
+
+  // Serial: one wire from the IN node's right edge to the OUT node's left edge.
+  const serialWire = ({ y, inRight, outLeft }) => straight(inRight, outLeft, y);
+
+  // Parallel / Split: IN to ROUTE, a curve out to each bus and back in to MIX, MIX to OUT. All in the
+  // chain body's own coordinates. A muted bus (or the one not soloed) is drawn thin and dashed.
+  function splitWires({ mainY, inRight, outLeft, route, mix, busLeft, busRight, busA, busB }) {
+    const routeIn = route.left + 2,
+      routeOut = route.right - 2,
+      mixIn = mix.left + 2,
+      mixOut = mix.right - 2;
+    const bendL = Math.max(14, (busLeft - routeOut) * 0.5),
+      bendR = Math.max(14, (mixIn - busRight) * 0.5);
+    const lane = y =>
+      `M ${n1(routeOut)} ${n1(mainY)} C ${n1(routeOut + bendL)} ${n1(mainY)}, ${n1(busLeft - bendL)} ${n1(y)}, ${n1(busLeft)} ${n1(y)}` +
+      ` L ${n1(busRight)} ${n1(y)} C ${n1(busRight + bendR)} ${n1(y)}, ${n1(mixIn - bendR)} ${n1(mainY)}, ${n1(mixIn)} ${n1(mainY)}`;
+    const bus = (b, color) =>
+      `<path d="${lane(b.y)}" fill="none" stroke="${color}" stroke-width="${b.muted ? 1.8 : 2.4}" stroke-opacity="${b.muted ? 0.3 : 0.85}" ${b.muted ? 'stroke-dasharray="5 5"' : ""} stroke-linecap="round"/>`;
+    return (
+      straight(inRight, routeIn, mainY) +
+      bus(busA, "var(--cat-reverb)") +
+      bus(busB, "var(--cat-delay)") +
+      straight(mixOut, outLeft, mainY)
+    );
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -204,7 +268,14 @@
     valueText,
     diffPatches,
     diffSummary,
-    resolvePedalTheme
+    resolvePedalTheme,
+    ZONE_NAMES,
+    slotsInZone,
+    firstEmptySlot,
+    parseDrop,
+    chainStructure,
+    serialWire,
+    splitWires
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;

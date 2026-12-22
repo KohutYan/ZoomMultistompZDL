@@ -222,6 +222,114 @@ test("theme: a chosen one wins, else the pedal decides, else MS-70CDR", () => {
   assert.equal(core.resolvePedalTheme("dark", 0x58), "ms50g");
 });
 
+test("slots are found by zone, in slot order, empty ones left out", () => {
+  const slots = [fx(1, 1), fx(), fx(2, 1), fx(3, 0), fx(4, 1), fx()];
+  const zones = [1, 1, 0, 1, 3, 2];
+  assert.deepEqual(core.slotsInZone(slots, zones, 6, 0), [2]);
+  assert.deepEqual(core.slotsInZone(slots, zones, 6, 1), [0, 3]);
+  assert.deepEqual(core.slotsInZone(slots, zones, 6, 2), []);
+  assert.deepEqual(core.slotsInZone(slots, zones, 4, 3), []); // a five-slot pedal never sees slot 6
+  assert.deepEqual(core.slotsInZone(slots, [5, 1, 0, 1, 3, 2], 6, 1), [0, 3]); // only the low two bits name the zone
+  assert.deepEqual(core.ZONE_NAMES, ["Pre", "Bus A", "Bus B", "Post"]);
+});
+
+test("the first empty slot, within the slots the pedal has", () => {
+  assert.equal(core.firstEmptySlot([fx(1), fx(), fx(2), fx()], 4), 1);
+  assert.equal(core.firstEmptySlot([fx(1), fx(2), fx()], 2), -1);
+  assert.equal(core.firstEmptySlot([fx(1), fx(2)], 2), -1);
+});
+
+test("a drag's text says what it carries", () => {
+  assert.deepEqual(core.parseDrop("S3"), { kind: "slot", slot: 3 });
+  assert.deepEqual(core.parseDrop("FX:4194572"), { kind: "effect", id: 4194572 });
+  assert.deepEqual(core.parseDrop("FAV:abc"), { kind: "favorite", key: "abc" });
+  assert.equal(core.parseDrop(""), null);
+  assert.equal(core.parseDrop("L4"), null); // a bank row dragged out of the patch list
+  assert.equal(core.parseDrop(null), null);
+});
+
+test("the chain is rebuilt for a new effect, zone or routing readout, and for nothing else", () => {
+  const view = {
+    nSlots: 6,
+    fx: [fx(10, 1, 80), fx(20, 1), fx(), fx(), fx(), fx()],
+    effectOf: id => ({ 10: { name: "Cho", cost: 19 }, 20: { name: "Dly", cost: 20 } })[id] || null,
+    twoBus: false,
+    zones: [0, 1, 2, 3, 3, 3],
+    sendText: "AB",
+    mixText: "AB"
+  };
+  const base = core.chainStructure(view);
+  const withFx = change => core.chainStructure({ ...view, fx: view.fx.map((f, i) => change(f.slice(), i)) });
+  assert.equal(
+    withFx(f => f),
+    base
+  );
+  assert.equal(
+    withFx((f, i) => (i === 0 ? ((f[0] = 0), f) : f)),
+    base,
+    "bypass is patched in place"
+  );
+  assert.equal(
+    withFx((f, i) => (i === 0 ? ((f[2] = 5), f) : f)),
+    base,
+    "a knob move is not structure"
+  );
+  assert.notEqual(
+    withFx((f, i) => (i === 2 ? ((f[1] = 20), f) : f)),
+    base,
+    "a new effect is"
+  );
+  assert.equal(core.chainStructure({ ...view, zones: [1, 1, 1, 1, 1, 1] }), base, "zones do not show in serial");
+  const split = core.chainStructure({ ...view, twoBus: true });
+  assert.notEqual(split, base);
+  assert.notEqual(core.chainStructure({ ...view, twoBus: true, zones: [1, 1, 2, 3, 3, 3] }), split);
+  assert.notEqual(core.chainStructure({ ...view, twoBus: true, sendText: "A70" }), split);
+  assert.notEqual(core.chainStructure({ ...view, nSlots: 5 }), base);
+});
+
+test("the serial wire runs from IN to OUT at their height", () => {
+  assert.equal(
+    core.serialWire({ y: 33.25, inRight: 10, outLeft: 200.04 }),
+    '<line x1="10.0" y1="33.3" x2="200.0" y2="33.3" stroke="var(--line-hover)" stroke-width="2.2" stroke-linecap="round"/>'
+  );
+});
+
+test("the split wires leave ROUTE, pass through each bus at its own height and meet at MIX", () => {
+  const geo = {
+    mainY: 100,
+    inRight: 50,
+    outLeft: 700,
+    route: { left: 150, right: 190 },
+    mix: { left: 510, right: 550 },
+    busLeft: 240,
+    busRight: 460,
+    busA: { y: 60, muted: false },
+    busB: { y: 140, muted: true }
+  };
+  const svg = core.splitWires(geo);
+  const lines = svg.match(/<line [^>]*>/g),
+    paths = svg.match(/<path [^>]*>/g);
+  assert.equal(lines.length, 2);
+  assert.equal(paths.length, 2);
+  assert.match(lines[0], /x1="50\.0" y1="100\.0" x2="152\.0"/); // IN to just inside ROUTE
+  assert.match(lines[1], /x1="548\.0" y1="100\.0" x2="700\.0"/); // just inside MIX to OUT
+  // Bus A: out of ROUTE at 188, bends over half the gap (26), flat across the bus at y 60, back to MIX at 512
+  assert.match(
+    paths[0],
+    /d="M 188\.0 100\.0 C 214\.0 100\.0, 214\.0 60\.0, 240\.0 60\.0 L 460\.0 60\.0 C 486\.0 60\.0, 486\.0 100\.0, 512\.0 100\.0"/
+  );
+  assert.match(paths[0], /stroke="var\(--cat-reverb\)" stroke-width="2\.4" stroke-opacity="0\.85"/);
+  assert.doesNotMatch(paths[0], /dasharray/);
+  assert.match(paths[1], /140\.0/);
+  assert.match(
+    paths[1],
+    /stroke="var\(--cat-delay\)" stroke-width="1\.8" stroke-opacity="0\.3" stroke-dasharray="5 5"/
+  );
+  // Nodes packed close together: the bend never gets shorter than 14
+  const tight = core.splitWires({ ...geo, busLeft: 196, busRight: 504 });
+  assert.match(tight, /M 188\.0 100\.0 C 202\.0 100\.0, 182\.0 60\.0, 196\.0 60\.0/);
+});
+
 const cats = require("../editor/categories.js");
 
 test("effects are filed under a category the sidebar knows", () => {
