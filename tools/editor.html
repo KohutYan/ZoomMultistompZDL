@@ -55,6 +55,9 @@
     --accent:#ffffff; --accent-hover:#ffe6e9; --accent-ink:#7b1220; --accent-soft:rgba(255,255,255,.17); --accent-line:rgba(255,255,255,.6);
     --ok:#a8ffcb; --warn:#ffdc91; --err:#ffffff;
     --screen-bg:#c2c8c8; --screen-fg:#2a353a;
+    /* Category colors of its own: light, and kept away from red, pink and orange, which melt into crimson */
+    --cat-custom:#fbf3e6; --cat-delay:#63e6d2; --cat-reverb:#7fc6ff; --cat-mod:#b9a8ff; --cat-drive:#ffc247;
+    --cat-dyn:#7fe08f; --cat-filter:#d9ef5c; --cat-amp:#e8c79d; --cat-sfx:#e3abff;
     color-scheme:dark;
   }
 
@@ -483,10 +486,13 @@
   .mw-brand-txt b{font-weight:800;letter-spacing:.6px;text-transform:uppercase;border-bottom:2px solid currentColor;padding-bottom:1px}
   .theme-pill .swatch{background:var(--background);box-shadow:0 0 0 1px var(--accent-line)}
 
-  /* Black rubber: knob wells, effect tiles */
+  /* Black rubber: knob wells */
   .knob canvas{background:var(--rubber);box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
-  .cat-ico,.fxb-mini-ico{background:var(--rubber);border-color:var(--rubber);color:var(--c,var(--rubber-ink));box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 2px rgba(0,0,0,.3)}
-  .fxb-item.not-installed .fxb-mini-ico{border-color:var(--rubber)}
+  /* Effect tiles: a solid block of the category color with a dark pictogram, as on the NeuRig screen */
+  .cat-ico,.fxb-mini-ico{--tile:color-mix(in srgb,var(--c,var(--muted)) 88%,#1b1c1f);background:var(--tile);
+    border-color:color-mix(in srgb,var(--tile) 68%,#000);color:var(--rubber);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 2px rgba(0,0,0,.3)}
+  .fxb-item.not-installed .fxb-mini-ico{background:transparent;border-color:var(--line-hover);color:var(--faint);box-shadow:none}
   .fxb-item.active{background:var(--accent-soft);border-color:var(--accent-line)}
   .fxb-item:hover{border-color:var(--line-hover)}
   .fxb-item .dot{background:var(--ok)}
