@@ -131,19 +131,8 @@
       note = "";
 
     const online = () => !!(E.mstOn && E.mstOn());
-    // The pedal's patch. Its number is unknown whenever the buffer has unsaved edits (it then matches no
-    // stored patch); the one stored patch that carries the same name is it.
-    function currentPatch() {
-      if (E.curProg != null) return E.curProg;
-      const lib = E.library,
-        raws = E.libraryRaw;
-      if (!E.patch || !lib || !raws) return null;
-      const at = C.uniqueNameIndex(
-        E.patch.name,
-        lib.map((p, i) => (p && raws[i] ? p.name : null))
-      );
-      return at >= 0 ? at : null;
-    }
+    // The stored patch the pedal is playing: by number, or by name while the number is unknown
+    const currentPatch = () => (E.likelyProg ? E.likelyProg() : null);
     const edited = () => JSON.stringify(entry) !== loaded;
     const patchLabel = n =>
       `${String(n + 1).padStart(2, "0")} ${((E.library && E.library[n] && E.library[n].name) || "").trim()}`;

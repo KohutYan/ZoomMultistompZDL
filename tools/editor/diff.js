@@ -5,7 +5,7 @@
   const E = root.EditorEngine;
   Shell.parts.diff = function (S) {
     const { $ } = S;
-    const { patchesFromBytes, clonePatch, uniqueNameIndex, diffPatches, diffSummary } = root.EditorCore;
+    const { patchesFromBytes, clonePatch, diffPatches, diffSummary } = root.EditorCore;
 
     // Visual Patch Diff: any two patches side by side, slot by slot. Sources are the patch being edited, the
     // one stored on the pedal under its number, the pedal's bank, the browser's library and files added here
@@ -26,11 +26,13 @@
       const here = [];
       if (cur)
         here.push({ key: "cur", label: "Being edited: " + (cur.name || "Untitled"), get: () => clonePatch(cur) });
-      if (live && E.curProg != null && E.libraryRaw[E.curProg])
+      // The stored patch this buffer belongs to, by number or (the number unknown) by name
+      const at = live && E.likelyProg ? E.likelyProg() : null;
+      if (at != null && E.libraryRaw[at])
         here.push({
           key: "stored",
-          label: `Stored on the pedal: ${String(E.curProg + 1).padStart(2, "0")} ${(E.library[E.curProg] && E.library[E.curProg].name) || ""}`,
-          get: () => decodeRaw(E.libraryRaw[E.curProg])
+          label: `Stored on the pedal: ${String(at + 1).padStart(2, "0")} ${(E.library[at] && E.library[at].name) || ""}`,
+          get: () => decodeRaw(E.libraryRaw[at])
         });
       if (here.length) groups.push(["This patch", here]);
       if (diffFiles.length)
@@ -190,18 +192,7 @@
       const keys = diffSources()
         .flatMap(g => g[1])
         .map(x => x.key);
-      const hasStored = keys.includes("stored");
-      // The patch number can be unknown (shown as "--") while the buffer has edits: then the bank patch that
-      // carries the same name, if there is exactly one, is the likely "before".
-      let twin = null;
-      if (!hasStored && E.patch && E.library !== undefined) {
-        const at = uniqueNameIndex(
-          E.patch.name,
-          E.library.map((p, i) => (p && E.libraryRaw[i] ? p.name : null))
-        );
-        if (at >= 0 && keys.includes("bank:" + at)) twin = "bank:" + at;
-      }
-      diffRender.wantA = hasStored ? "stored" : twin || keys.find(k => k !== "cur") || keys[0];
+      diffRender.wantA = keys.includes("stored") ? "stored" : keys.find(k => k !== "cur") || keys[0];
       diffRender.wantB = keys.includes("cur") ? "cur" : keys[1];
       diffRender();
       if (!diffDlg.open) diffDlg.showModal();

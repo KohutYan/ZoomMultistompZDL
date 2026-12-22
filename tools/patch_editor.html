@@ -1153,18 +1153,31 @@ function fwCheck(){
   }
   if(off&&fwWarned!==fw){fwWarned=fw;banner(`Firmware ${fw}: effects work, but live screens need ${FW_SCREENS}. Modwerk (modwerk.app) can update it.`);}
 }
+// Which stored patch the edit buffer belongs to. curProg when the pedal has said so. Otherwise the one
+// stored patch that carries the buffer's name: the number is unknown exactly when the buffer was edited
+// (it then matches no stored patch byte for byte), and an edit rarely touches the name. null when no stored
+// patch has that name, or several do.
+// This is for showing and comparing. What writes to a numbered patch (Store) still goes by curProg and
+// asks when that is unknown: a guess must not decide which stored patch gets overwritten.
+function likelyProg(){
+  if(curProg!=null)return curProg;
+  if(!patch||patch.g1)return null;
+  const nm=(patch.name||"").trim();
+  if(!nm)return null;
+  let at=null;
+  for(let i=0;i<library.length;i++){
+    if(!library[i]||!libraryRaw[i]||(library[i].name||"").trim()!==nm)continue;
+    if(at!=null)return null;
+    at=i;
+  }
+  return at;
+}
 // Does the edit buffer differ from the patch it belongs to on the pedal: name, tempo, any slot's effect,
 // on/off or values. null when it cannot be told (no patch, or which stored patch it is cannot be known).
 function bufferDiffersFromStored(){
   if(!patch||patch.g1)return null;
-  // The number can be unknown exactly because the buffer was edited (it then matches no stored patch).
-  // The one stored patch carrying this name, if there is exactly one, is the patch it came from.
-  let at=curProg;
-  if(at==null){
-    const nm=(patch.name||"").trim();let hits=0;
-    for(let i=0;i<library.length;i++)if(library[i]&&libraryRaw[i]&&(library[i].name||"").trim()===nm){hits++;at=i;}
-    if(!nm||hits!==1)return null;
-  }
+  const at=likelyProg();
+  if(at==null)return null;
   const raw=libraryRaw[at];
   if(!raw||raw.length!==146)return null;
   const stored=library[at]||decodePatch(raw);
@@ -1177,7 +1190,11 @@ function updateEditorHeading(){
   const connected=!!midiOut&&midiOut.state!=="disconnected";
   // The model and firmware go in the pill, unless a page around the editor shows them itself (editor.html sets MW_SHELL).
   $("connectionState").textContent=!connected?"○ Offline":PEDAL_ID&&!window.MW_SHELL?"● "+PEDAL_ID.model+(PEDAL_ID.fw?" · "+fwLabel(PEDAL_ID):""):"● Connected";
-  $("currentPatch").textContent=patch?((connected?(curProg==null?"--":String(curProg+1).padStart(2,"0"))+" · ":"")+(patch.name||"Untitled")):"No patch loaded";
+  // The number: the pedal's word for it, else the stored patch of this name, else unknown
+  const at=connected&&patch?likelyProg():null;
+  $("currentPatch").textContent=patch?((connected?(at==null?"--":String(at+1).padStart(2,"0"))+" · ":"")+(patch.name||"Untitled")):"No patch loaded";
+  $("currentPatch").title=!connected||!patch?"":at==null?"The pedal has not said which patch this is, and no stored patch (or more than one) has this name"
+    :curProg==null?"Patch "+(at+1)+", found by its name: the pedal has not said which patch this is":"";
   // "Unsaved" means the buffer differs from the patch stored under this number. When that patch is known
   // the two are compared; the "something was edited" flag is only the fallback, since an edit undone, or a
   // buffer read back from the pedal, left it saying Unsaved over an identical patch.
@@ -2700,7 +2717,7 @@ function renderLibrary(){
       if(!label.includes(q)) return;
     }
     const row=document.createElement("div");
-    row.className="librow"+(i===curProg?" cur":"");
+    row.className="librow"+(i===likelyProg()?" cur":"");
     // every row is a drop target: "L" = swap two pedal slots, "P" = write a
     // local-library patch into this slot (works on empty slots too)
     row.ondragover=ev=>{ev.preventDefault();row.style.outline="2px dashed var(--accent)";};
@@ -3616,7 +3633,7 @@ $("storebtn").onclick=midiAction(async()=>{
   if(!patch){banner("No patch loaded.");return;}
   // Until the editor knows which patch the pedal is on, ask: guessing patch 1 could overwrite it.
   if(curProg==null){
-    const answer=prompt("The pedal hasn't said which patch this is (a patch chosen on the pedal doesn't tell the editor). Store "+JSON.stringify(patch.name)+" into which patch number, 1 to "+bankSize()+"?\n\nOr cancel, and click the patch in the list on the left first.","");
+    const answer=prompt("The pedal hasn't said which patch this is (a patch chosen on the pedal doesn't tell the editor). Store "+JSON.stringify(patch.name)+" into which patch number, 1 to "+bankSize()+"?\n\nOr cancel, and click the patch in the list on the left first.","",likelyProg()==null?"":String(likelyProg()+1));
     if(answer==null)return;
     const k=Number(answer.trim());
     if(!Number.isInteger(k)||k<1||k>bankSize()){banner("Nothing stored: "+JSON.stringify(answer)+" isn't a patch number from 1 to "+bankSize()+".");return;}

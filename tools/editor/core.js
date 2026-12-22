@@ -96,19 +96,6 @@
 
   const clonePatch = p => (p ? { name: p.name || "", tempo: p.tempo, fx: p.fx.map(f => Array.from(f)) } : null);
 
-  // The one index whose name equals `name`, or -1 when none or several do.
-  function uniqueNameIndex(name, names) {
-    const want = String(name || "").trim();
-    if (!want) return -1;
-    let hit = -1;
-    for (let i = 0; i < names.length; i++) {
-      if (String(names[i] == null ? "" : names[i]).trim() !== want) continue;
-      if (hit >= 0) return -1;
-      hit = i;
-    }
-    return hit;
-  }
-
   // How a knob value reads on the pedal: a choice's label, else the engine's formatter, else the number.
   function valueText(param, value, formatKnobVal) {
     if (param && param.choices && param.choices.length > 1) {
@@ -737,7 +724,6 @@
     validBlock,
     sameBlock,
     clonePatch,
-    uniqueNameIndex,
     valueText,
     diffPatches,
     diffSummary,
