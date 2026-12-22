@@ -15,6 +15,7 @@ const CORE = [
   "./editor/chain.js",
   "./editor/fxbrowser.js",
   "./editor/randomizer.js",
+  "./editor/clock.js",
   "./editor/modulation.js",
   "./editor/theme.js",
   "./editor/main.js",

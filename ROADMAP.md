@@ -51,7 +51,7 @@ Also landed with Phase 1:
 
 ## Phase 3 — Deep MIDISTOMP v2.0.5 Integration (Hardware Verified)
 - [x] **[M · 4–6h]** MIDISTOMP Split / Parallel Routing (`Pre → Bus A / Bus B → Post`) inside the Signal Chain
-- [ ] **[S · 2h]** Built-in Browser MIDI Clock (`▶ Clock`, `0xF8` + `0xFA`/`0xFC` from top-bar BPM)
+- [x] **[S · 2h]** Built-in Browser MIDI Clock: the Clock button in the status bar sends Start, 24 ticks a beat at the patch tempo, then Stop; offered only with MIDISTOMP. Ticks are queued ahead with their due times from a worker-driven timer, so the beat holds in a background tab. Checked on an MS-70CDR with MIDISTOMP 2.0.5: 139 of 139 tick gaps exact at 120 BPM, and a patch read worked while the clock ran. Not checked: that the pedal's tempo-synced effects actually lock to it, which needs eyes or ears on the pedal
 - [ ] **[L · 1–2d]** Native MIDISTOMP Perform Mode Editor (`SysEx 04` / `05` read/write for 208-byte `PRF3` entries)
 
 ## Phase 4 — Ecosystem & Platform

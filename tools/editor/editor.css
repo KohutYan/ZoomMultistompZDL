@@ -3978,6 +3978,28 @@ input[type="file"]::file-selector-button:hover {
   }
 }
 
+/* MIDI clock button in the status bar: the LED lights while the clock runs */
+#clockBtn::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--line-hover);
+  vertical-align: 1px;
+}
+#clockBtn.on {
+  color: var(--text);
+}
+#clockBtn.on::before {
+  background: var(--led);
+  box-shadow: 0 0 6px var(--led);
+}
+#clockBtn.na {
+  opacity: 0.45;
+}
+
 /* ================= Narrow screens =================
    Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
 @media (max-width: 960px) {

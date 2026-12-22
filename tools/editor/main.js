@@ -17,7 +17,18 @@
       selectedMstNode: null,
       showMod: false
     };
-    for (const part of ["layout", "drop", "diff", "blocks", "routing", "inspector", "chain", "fxbrowser", "randomizer"])
+    for (const part of [
+      "layout",
+      "drop",
+      "diff",
+      "blocks",
+      "routing",
+      "inspector",
+      "chain",
+      "fxbrowser",
+      "randomizer",
+      "clock"
+    ])
       Shell.parts[part](S);
 
     // Keep drawers/dialogs visible outside #pe
@@ -79,6 +90,7 @@
         if (cs && cb) cb.title = (cs.textContent || "").replace(/^[●○]\s*/, "");
         S.lcdChain.classList.toggle("offline-demo", !on && !E.PEDAL_ID);
         S.applyPedalTheme(true);
+        if (S.syncClock) S.syncClock();
       } catch (e) {}
     };
     syncModel();

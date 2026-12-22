@@ -227,6 +227,14 @@ export default async function smoke() {
     await wait(80);
     check("unlocking clears the mark", !q('.chain-node[data-slot="0"]').classList.contains("locked"));
 
+    // MIDI clock: offline it explains itself and sends nothing
+    const clock = q("#clockBtn");
+    check("the clock button is in the tempo group", !!clock && clock.closest("#bpmPill") === q("#bpmPill"));
+    check("without a pedal the clock is marked unavailable", clock.classList.contains("na"));
+    clock.click();
+    await wait(60);
+    check("and says what it needs", /MIDISTOMP/.test(note()) && !clock.classList.contains("on"), note());
+
     // Patch diff
     const base = Uint8Array.from(encodePatch(patch, null));
     patch.fx[0][2] = patch.fx[0][2] > 0 ? patch.fx[0][2] - 1 : 1;
