@@ -1,3 +1,30 @@
+/* ================= The size scale =================
+   Every size of type, space, corner and control comes from here (editor_core.test.cjs fails on a new odd
+   one). Smaller raw values (under 4px) are hairlines and marks, not layout. */
+:root {
+  --fs-label: 11px; /* capitals, counts, captions on the pedal's screens */
+  --fs-small: 12px; /* secondary lines */
+  --fs-body: 14px; /* text, controls, card titles */
+  --fs-name: 16px; /* the name of a row */
+  --fs-title: 18px; /* the name of an effect on its card */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --card-x: 20px; /* a card's sides; 16px above and below */
+  --r-1: 6px; /* small parts */
+  --r-2: 10px; /* buttons, fields */
+  --r-3: 14px; /* cards */
+  --ctl-s: 28px; /* controls inside a screen or a row */
+  --ctl: 36px; /* every other button, field and select */
+}
+@media (max-width: 640px) {
+  :root {
+    --ctl: 44px;
+  }
+}
+
 /* MultiStomp Studio: the editor shell's styles (tools/editor.html). */
 /* The app is dressed as the pedal it edits: enamel body, black rubber controls, an LCD for the
    signal chain and previews, silkscreen ink for text, one red LED. There is no generic dark theme. */
@@ -10,7 +37,7 @@
   --jack-hole: #08090c;
   --mono: "SFMono-Regular", ui-monospace, Consolas, monospace;
   --radius: 10px;
-  --radius-sm: 7px;
+  --radius-sm: var(--r-2);
   --knob-bg: #2b2d32;
   --knob-fg: #f2f4f7;
   --knob-dim: #5c6068;
@@ -178,9 +205,9 @@ button {
   background: var(--surface-raised);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
-  padding: 6px 11px;
+  padding: var(--sp-2) var(--sp-3);
   cursor: pointer;
-  min-height: 30px;
+  min-height: var(--ctl-s);
   transition:
     background 0.12s,
     border-color 0.12s,
@@ -216,13 +243,13 @@ textarea {
   background-color: var(--field);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
-  padding: 6px 10px;
+  padding: var(--sp-2) var(--sp-3);
 }
 select {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
-  padding-right: 26px;
+  padding-right: var(--sp-5);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238e94a8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 8px center;
@@ -235,7 +262,7 @@ a {
 }
 .hint {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 [hidden] {
   display: none !important;
@@ -272,8 +299,8 @@ a {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 0 12px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
   background: var(--top-bg);
   border-bottom: 1px solid var(--line);
   z-index: 25;
@@ -281,14 +308,14 @@ a {
 .mw-top-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
   overflow: hidden;
 }
 .mw-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
   overflow: hidden;
   flex-shrink: 1;
@@ -296,7 +323,7 @@ a {
 .mw-brand-mark {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: var(--accent-soft);
   border: 1px solid var(--accent-line);
   display: grid;
@@ -312,9 +339,9 @@ a {
   overflow: hidden;
 }
 .mw-brand-txt b {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -324,23 +351,23 @@ a {
 }
 .mw-brand-txt small {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   color: var(--faint);
-  letter-spacing: 0.8px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 #connect {
-  min-height: 28px;
-  padding: 0 11px;
-  font-size: 12px;
-  border-radius: 6px;
+  min-height: var(--ctl-s);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-small);
+  border-radius: var(--r-1);
   flex: none;
 }
 #connectionState {
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-family: var(--mono);
   color: var(--muted);
   white-space: nowrap;
@@ -349,8 +376,8 @@ a {
   min-width: 0;
 }
 #toggleSideBtn {
-  min-height: 32px;
-  height: 32px;
+  min-height: var(--ctl);
+  height: var(--ctl);
   width: 32px;
   padding: 0;
   display: grid;
@@ -358,7 +385,7 @@ a {
   background: transparent;
   border-color: transparent;
   color: var(--text-secondary);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   flex: none;
 }
 #toggleSideBtn svg {
@@ -382,7 +409,7 @@ a {
 .mw-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   height: 48px;
 }
 .mw-nav button {
@@ -392,10 +419,10 @@ a {
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
-  padding: 0 16px;
-  font-size: 11px;
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-label);
   font-weight: 600;
-  letter-spacing: 1.3px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -414,7 +441,7 @@ a {
 .tab-view {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sp-4);
   min-width: 0;
 }
 .tab-page {
@@ -423,46 +450,46 @@ a {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--sp-4);
 }
 /* The tab already says where this is: the page's own title and subtitle are not shown */
 .tab-page-head {
   display: none;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
-  padding-bottom: 10px;
+  padding-bottom: var(--sp-3);
   border-bottom: 1px solid var(--line);
 }
 .tab-page-head h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--fs-title);
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: 0;
 }
 .tab-page section,
 .tab-page details {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px 18px;
+  border-radius: var(--r-3);
+  padding: var(--sp-4) var(--sp-4);
 }
 .tab-page details summary {
   cursor: pointer;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .tab-page .bar {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   align-items: center;
-  padding: 6px 0;
+  padding: var(--sp-2) 0;
 }
 .tab-page h3 {
-  font-size: 12px;
-  letter-spacing: 0.8px;
+  font-size: var(--fs-small);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
   margin: 10px 0 6px;
@@ -480,12 +507,12 @@ a {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 5px;
+  gap: var(--sp-1);
   min-width: 0;
 }
 .icon-btn {
-  min-height: 32px;
-  height: 32px;
+  min-height: var(--ctl);
+  height: var(--ctl);
   width: 32px;
   padding: 0;
   display: grid;
@@ -493,7 +520,7 @@ a {
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-secondary);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   flex: none;
 }
 .icon-btn svg {
@@ -516,8 +543,8 @@ a {
 .theme-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 2px 0 8px;
+  gap: var(--sp-1);
+  padding: 0 2px 0 var(--sp-2);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -535,8 +562,8 @@ a {
 .theme-pill select {
   background-color: transparent;
   border: 0;
-  padding: 2px 20px 2px 2px;
-  font-size: 11px;
+  padding: 2px var(--card-x) 2px 2px;
+  font-size: var(--fs-label);
   color: var(--text-secondary);
   cursor: pointer;
   min-height: 0;
@@ -557,20 +584,20 @@ a {
   overflow: hidden;
 }
 .mw-side-top {
-  padding: 12px 12px 10px;
+  padding: var(--sp-3) var(--sp-3) var(--sp-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   border-bottom: 1px solid var(--line);
 }
 #fxBrowserSearch {
   width: 100%;
-  padding: 7px 10px;
-  border-radius: 7px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-1);
   border: 1px solid var(--line);
   background: var(--field);
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 #fxBrowserSearch:focus {
   border-color: var(--accent);
@@ -580,10 +607,10 @@ a {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px 10px 18px;
+  padding: var(--sp-3) var(--sp-3) var(--sp-4);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .cat-group {
   display: flex;
@@ -594,11 +621,11 @@ a {
 .cat-tile {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: var(--sp-3);
   width: 100%;
   flex: none;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-2);
   background: transparent;
   border: 1px solid transparent;
   text-align: left;
@@ -616,7 +643,7 @@ a {
 .cat-ico {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   border: 1.5px solid var(--c, var(--line-hover));
   background: color-mix(in srgb, var(--c, var(--accent)) 8%, var(--field));
   display: grid;
@@ -641,14 +668,14 @@ a {
   gap: 1px;
 }
 .cat-tile-txt b {
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 1.1px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--text);
 }
 .cat-tile-txt span {
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--faint);
   font-family: var(--mono);
 }
@@ -680,20 +707,20 @@ a {
 .cat-children {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   flex: none;
   margin: 6px 0 10px 21px;
-  padding: 2px 0 2px 12px;
+  padding: 2px 0 2px var(--sp-3);
   border-left: 1.5px solid color-mix(in srgb, var(--c, var(--line-hover)) 32%, var(--line));
 }
 .fxb-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   width: 100%;
   flex: none;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--surface) 52%, transparent);
   border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   cursor: grab;
@@ -714,7 +741,7 @@ a {
 .fxb-mini-ico {
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   border: 1.5px solid var(--c, var(--line-hover));
   background: color-mix(in srgb, var(--c, var(--accent)) 10%, var(--field));
   display: grid;
@@ -738,16 +765,16 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 500;
 }
 .fxb-item .meta {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
   flex: none;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   color: var(--faint);
 }
 .fxb-item .dot {
@@ -771,11 +798,11 @@ a {
 }
 .cat-sep {
   font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 1.2px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
-  padding: 8px 2px 2px;
+  padding: var(--sp-2) 2px 2px;
 }
 
 /* ---- Main Workspace: Preset Strip + Signal Chain Canvas + Bottom Inspector ---- */
@@ -785,8 +812,8 @@ a {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 8px 20px 12px;
-  gap: 10px;
+  padding: var(--sp-2) var(--card-x) var(--sp-3);
+  gap: var(--sp-3);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, #fff 16%, var(--background)),
@@ -799,7 +826,7 @@ a {
 .preset-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 .preset-bar-top {
@@ -807,7 +834,7 @@ a {
   align-items: stretch;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   overflow: hidden;
   height: 36px;
   flex: 1;
@@ -819,8 +846,8 @@ a {
   border-radius: 0;
   background: transparent;
   min-height: 0;
-  padding: 0 11px;
-  font-size: 12px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-small);
   color: var(--muted);
 }
 .preset-bar-top button:hover {
@@ -832,36 +859,36 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 14px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4);
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
   color: var(--text);
   min-width: 0;
 }
 #currentPatch {
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 #editStatus {
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--warn);
   font-family: var(--mono);
 }
 .strip-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   margin-left: auto;
   flex-wrap: wrap;
 }
 .strip-actions button {
-  min-height: 32px;
-  padding: 0 12px;
-  font-size: 12px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-small);
   background: var(--surface);
   border-color: var(--line);
 }
@@ -877,8 +904,8 @@ a {
 /* ---- Signal Chain Canvas (SVG-wired Helix Path Split + Cortex/NeuRig square nodes) ---- */
 .chain-stage {
   position: relative;
-  padding: 12px 20px 14px;
-  border-radius: 14px;
+  padding: var(--sp-3) var(--card-x) var(--sp-4);
+  border-radius: var(--r-3);
   background: var(--screen-bg);
   border: 1px solid var(--line);
   box-shadow: inset 0 2px 18px rgba(0, 0, 0, 0.55);
@@ -893,16 +920,16 @@ a {
   right: 0;
   bottom: 0;
   z-index: 5;
-  padding: 5px 12px;
+  padding: var(--sp-1) var(--sp-3);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 2.4px;
+  letter-spacing: 1px;
   color: color-mix(in srgb, var(--warn) 85%, transparent);
   background: repeating-linear-gradient(
     135deg,
@@ -921,10 +948,10 @@ a {
   text-decoration-color: var(--faint);
 }
 .chain-in-mode {
-  min-height: 24px;
-  padding: 0 9px;
+  min-height: var(--ctl-s);
+  padding: 0 var(--sp-2);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -933,7 +960,7 @@ a {
   overflow-x: auto;
   overflow-y: hidden;
   margin: 0 -6px;
-  padding: 0 6px 4px;
+  padding: 0 var(--sp-2) var(--sp-1);
   scrollbar-width: thin;
   scrollbar-color: var(--line-hover) transparent;
 }
@@ -943,20 +970,20 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
   margin-bottom: 16px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--faint);
-  letter-spacing: 0.9px;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 .chain-head-left,
 .chain-head-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 .chain-stage-head .live-tag {
@@ -967,22 +994,22 @@ a {
   display: inline-flex;
   background: var(--field);
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--r-1);
   overflow: hidden;
 }
 .mode-seg button {
-  min-height: 24px;
-  height: 24px;
-  padding: 0 9px;
+  min-height: var(--ctl-s);
+  height: var(--ctl-s);
+  padding: 0 var(--sp-2);
   border: 0;
   border-right: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   font-weight: 600;
-  letter-spacing: 0.6px;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 .mode-seg button:last-child {
@@ -1017,8 +1044,8 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 24px 6px 40px;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-2) 40px;
   min-width: max-content;
 }
 .chain-io {
@@ -1027,7 +1054,7 @@ a {
   width: 44px;
   height: 48px;
   flex: none;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--surface);
   border: 1.5px solid var(--line);
   display: flex;
@@ -1035,10 +1062,10 @@ a {
   align-items: center;
   justify-content: center;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   font-weight: 700;
   color: var(--muted);
-  letter-spacing: 0.8px;
+  letter-spacing: 1px;
   cursor: pointer;
   transition:
     border-color 0.15s,
@@ -1069,7 +1096,7 @@ a {
   position: relative;
   width: 64px;
   height: 64px;
-  border-radius: 14px;
+  border-radius: var(--r-3);
   border: 2px solid var(--c, var(--line-hover));
   background: color-mix(in srgb, var(--c, var(--accent)) 12%, var(--surface));
   color: var(--c, var(--text));
@@ -1149,7 +1176,7 @@ a {
   pointer-events: none;
 }
 .chain-node-lbl {
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 600;
   color: var(--text-secondary);
   max-width: 100px;
@@ -1164,11 +1191,11 @@ a {
 .chain-node.empty .chain-node-lbl {
   color: var(--faint);
   font-weight: 400;
-  font-size: 11px;
+  font-size: var(--fs-label);
 }
 .chain-node-sub {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   color: var(--faint);
   line-height: 1.1;
 }
@@ -1183,8 +1210,8 @@ a {
     44px minmax(max-content, 0.85fr) 52px minmax(max-content, 2.25fr) 52px minmax(max-content, 0.85fr)
     44px;
   align-items: center;
-  gap: 10px;
-  padding: 6px 2px 6px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 2px var(--sp-2);
   min-width: max-content;
 }
 .helix-zone {
@@ -1192,11 +1219,11 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  gap: 12px;
+  gap: var(--sp-3);
   height: 64px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   min-width: max-content;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   border: 1px dashed transparent;
   transition:
     background 0.12s,
@@ -1212,8 +1239,8 @@ a {
   left: 50%;
   transform: translateX(-50%);
   font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 1.2px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
   pointer-events: none;
@@ -1222,9 +1249,9 @@ a {
 .helix-buses {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
   position: relative;
-  padding: 4px 26px 0;
+  padding: var(--sp-1) var(--sp-5) 0;
   min-width: max-content;
 }
 .helix-bus {
@@ -1232,11 +1259,11 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  gap: 12px;
+  gap: var(--sp-3);
   height: 136px;
-  padding: 34px 12px 38px;
+  padding: 34px var(--sp-3) 38px;
   min-width: max-content;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: color-mix(in srgb, var(--bus-c) 5%, transparent);
   border: 1px solid color-mix(in srgb, var(--bus-c) 24%, transparent);
   transition:
@@ -1260,9 +1287,9 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: var(--fs-label);
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -1270,14 +1297,14 @@ a {
 }
 .helix-bus-ms {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--sp-1);
   align-items: center;
 }
 .helix-bus-ms button {
   min-height: 17px;
   height: 17px;
-  padding: 0 6px;
-  font-size: 9px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-label);
   font-weight: 700;
   border-radius: 4px;
   background: var(--surface);
@@ -1304,7 +1331,7 @@ a {
 .helix-diamond {
   width: 40px;
   height: 40px;
-  border-radius: 9px;
+  border-radius: var(--r-2);
   transform: rotate(45deg);
   background: var(--surface-raised);
   border: 1.5px solid var(--line-hover);
@@ -1343,13 +1370,13 @@ a {
   z-index: 2;
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--r-3);
   border: 1.5px dashed var(--line-hover);
   background: var(--field);
   color: var(--faint);
   display: grid;
   place-items: center;
-  font-size: 18px;
+  font-size: var(--fs-title);
   cursor: pointer;
   flex: none;
   transition:
@@ -1364,38 +1391,38 @@ a {
 #routeInspector {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 18px 22px;
+  border-radius: var(--r-3);
+  padding: var(--sp-4) var(--card-x);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--sp-4);
 }
 #routeInspector .ri-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 #routeInspector .ri-head h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--accent);
 }
 #routeInspector .ri-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px 20px;
+  gap: var(--sp-3) var(--sp-4);
 }
 #routeInspector .ri-row {
   display: grid;
   grid-template-columns: 6.5em minmax(0, 1fr) 3.8em;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
   color: var(--text-secondary);
 }
 #routeInspector .ri-row input[type="range"] {
@@ -1419,13 +1446,13 @@ a {
 #emptyEditor {
   background: var(--surface);
   border: 1px dashed var(--line-hover);
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: var(--r-3);
+  padding: var(--sp-5);
   text-align: center;
 }
 #emptyEditor h2 {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: var(--fs-name);
 }
 #emptyEditor p {
   margin: 0;
@@ -1441,24 +1468,24 @@ a {
   & {
     display: grid;
     grid-template-columns: 252px minmax(0, 1fr);
-    gap: 10px 26px;
+    gap: var(--sp-3) var(--sp-5);
     align-items: start;
-    padding: 12px 20px;
+    padding: var(--sp-3) var(--card-x);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--r-3);
   }
   & .slot-left {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--sp-2);
     min-width: 0;
   }
   & .knobs {
     display: grid;
     grid-template-columns: repeat(3, minmax(90px, 116px));
     justify-content: start;
-    gap: 6px 20px;
+    gap: var(--sp-2) var(--sp-4);
     padding: 0;
   }
   & .knob {
@@ -1469,11 +1496,11 @@ a {
     max-width: 48px;
   }
   & .knob .kl {
-    font-size: 12px;
+    font-size: var(--fs-small);
     color: var(--text-secondary);
   }
   & .knob .kv {
-    font-size: 12px;
+    font-size: var(--fs-small);
     color: var(--muted);
   }
 }
@@ -1482,29 +1509,29 @@ a {
 #slots[data-view="grid"] {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--sp-3);
   align-items: start;
 }
 #slots[data-view="grid"] .slot {
-  padding: 10px;
+  padding: var(--sp-3);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 /* The card's own controls live in .slot-left (built for the inspector), so the spacing has to be set on it too */
 #slots[data-view="grid"] .slot .slot-left {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 #slots[data-view="grid"] .slot {
-  padding: 12px;
-  gap: 12px;
+  padding: var(--sp-3);
+  gap: var(--sp-3);
 }
 #slots[data-view="grid"] .slot h3 {
   margin-bottom: 2px;
@@ -1512,7 +1539,7 @@ a {
 #slots[data-view="grid"] .knobs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px 4px;
+  gap: var(--sp-2) var(--sp-1);
 }
 @media (max-width: 1280px) {
   #slots[data-view="grid"] {
@@ -1530,17 +1557,17 @@ a {
 .slot h3 {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   margin: 0;
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 1.3px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
 }
 .slot .slot-state {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   text-transform: none;
   color: var(--muted);
 }
@@ -1580,7 +1607,7 @@ a {
 }
 .slot .sel-row {
   display: flex;
-  gap: 4px;
+  gap: var(--sp-1);
   align-items: stretch;
 }
 .slot .sel-row > select,
@@ -1594,7 +1621,7 @@ a {
   flex: none;
   width: 28px;
   padding: 0;
-  font-size: 14px;
+  font-size: var(--fs-body);
   background: var(--field);
   border: 1px solid var(--control-border);
   color: var(--muted);
@@ -1605,38 +1632,38 @@ a {
 }
 .preset-bar {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-2);
   align-items: center;
 }
 .preset-bar select {
   flex: 1;
   min-width: 0;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  font-size: 12px;
+  padding-top: var(--sp-1);
+  padding-bottom: var(--sp-1);
+  font-size: var(--fs-small);
 }
 .preset-bar button {
   min-height: 0;
-  padding: 4px 9px;
-  font-size: 11px;
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-label);
 }
 .variant-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .variant-bar button {
-  min-height: 24px;
+  min-height: var(--ctl-s);
   width: 28px;
   padding: 0;
-  font-size: 11px;
+  font-size: var(--fs-label);
 }
 .variant-label {
   flex: 1;
   min-width: 0;
   text-align: center;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1651,8 +1678,8 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
-  border-radius: 8px;
+  padding: var(--sp-2);
+  border-radius: var(--r-2);
   border: 1px solid var(--line);
   background: var(--screen-bg);
 }
@@ -1672,7 +1699,7 @@ a {
   height: auto;
   aspect-ratio: 2/1;
   display: block;
-  border-radius: 8px;
+  border-radius: var(--r-2);
   border: 1px solid var(--line);
   background: var(--screen-bg);
   cursor: pointer;
@@ -1681,8 +1708,8 @@ a {
 .slot .fxview .fxplay {
   position: absolute;
   bottom: 6px;
-  font-size: 10px;
-  padding: 2px 7px;
+  font-size: var(--fs-label);
+  padding: 2px var(--sp-2);
   min-height: 0;
   border-radius: 999px;
   background: var(--screen-bg);
@@ -1705,7 +1732,7 @@ a {
   opacity: 1;
 }
 .slot .bypassHint {
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--warn) !important;
 }
 .knob {
@@ -1717,7 +1744,7 @@ a {
   min-width: 0;
 }
 .knob .kl {
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--muted);
   max-width: 100%;
   overflow: hidden;
@@ -1726,7 +1753,7 @@ a {
 }
 .knob .kv {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--text-secondary);
 }
 .knob canvas {
@@ -1738,9 +1765,9 @@ a {
 }
 .knob.mode-selector select {
   max-width: 100%;
-  font-size: 11px;
-  padding: 2px 20px 2px 6px;
-  min-height: 24px;
+  font-size: var(--fs-label);
+  padding: 2px var(--card-x) 2px var(--sp-2);
+  min-height: var(--ctl-s);
   background-position: right 6px center;
 }
 .mod-jack {
@@ -1792,40 +1819,40 @@ a {
   --mst-mono: var(--mono);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px 16px;
+  border-radius: var(--r-3);
+  padding: var(--sp-4) var(--sp-4);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .mod-head,
 .mst-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
 }
 .mod-head h2,
 .mst-head h2 {
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 1.6px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
 }
 .mod-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .mod-src {
   border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: var(--r-2);
+  padding: var(--sp-3) var(--sp-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   background: var(--field);
 }
 .mod-src-top {
@@ -1834,8 +1861,8 @@ a {
   justify-content: space-between;
 }
 .mod-name {
-  font-size: 11px;
-  letter-spacing: 1.4px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: rgb(var(--src));
 }
@@ -1853,18 +1880,18 @@ a {
 .mod-scope {
   width: 100%;
   height: 40px;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: var(--screen-bg);
 }
 .mod-shapes {
   display: flex;
-  gap: 4px;
+  gap: var(--sp-1);
   flex-wrap: wrap;
 }
 .mod-shapes button {
   min-height: 0;
-  padding: 2px 7px;
-  font-size: 10px;
+  padding: 2px var(--sp-2);
+  font-size: var(--fs-label);
   border-radius: 999px;
 }
 .mod-shapes button[aria-checked="true"] {
@@ -1873,14 +1900,14 @@ a {
 }
 .mod-ctl {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 .mod-ctl label {
   display: grid;
   grid-template-columns: 3.5em minmax(0, 1fr) 4em;
   align-items: center;
-  gap: 8px;
-  font-size: 11px;
+  gap: var(--sp-2);
+  font-size: var(--fs-label);
   color: var(--muted);
 }
 .mod-ctl input {
@@ -1908,8 +1935,8 @@ a {
 }
 .mst-diagram {
   overflow-x: auto;
-  padding: 4px;
-  border-radius: 8px;
+  padding: var(--sp-1);
+  border-radius: var(--r-2);
   background: var(--screen-bg);
 }
 .mst-diagram svg {
@@ -1944,14 +1971,14 @@ a {
 .mst-node-label,
 .mst-bus-letter {
   fill: var(--mst-text);
-  font-size: 11px;
+  font-size: var(--fs-label);
   text-anchor: middle;
 }
 .mst-chip-slot,
 .mst-node-sub,
 .mst-lane-label {
   fill: var(--mst-muted);
-  font-size: 9px;
+  font-size: var(--fs-label);
   font-family: var(--mono);
 }
 
@@ -1961,19 +1988,19 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 0 14px;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-4);
   background: var(--top-bg);
   border-top: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--muted);
   z-index: 20;
 }
 .mw-foot-grp {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   min-width: 0;
 }
 #mwFootLeft {
@@ -1993,12 +2020,12 @@ a {
   flex: none;
 }
 .mw-foot button {
-  min-height: 22px;
-  height: 22px;
-  padding: 0 8px;
-  font-size: 10px;
+  min-height: var(--ctl-s);
+  height: var(--ctl-s);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-label);
   font-weight: 600;
-  letter-spacing: 0.8px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   background: transparent;
   border: 1px solid transparent;
@@ -2014,7 +2041,7 @@ a {
 .bpm-inline {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   white-space: nowrap;
   flex: none;
 }
@@ -2024,7 +2051,7 @@ a {
   background: transparent;
   color: var(--text);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
   text-align: right;
   padding: 0;
@@ -2038,9 +2065,9 @@ a {
 .dspmeter {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 2px var(--sp-2);
   border-radius: 4px;
   white-space: nowrap;
   flex: none;
@@ -2088,8 +2115,8 @@ dialog {
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 20px;
+  border-radius: var(--r-3);
+  padding: var(--card-x);
 }
 dialog::backdrop {
   background: rgba(4, 5, 8, 0.7);
@@ -2106,7 +2133,7 @@ dialog.drawer {
   border-radius: 0;
   border-width: 0 0 0 1px;
   overflow: auto;
-  padding: 20px 22px 64px;
+  padding: var(--card-x) var(--card-x) 64px;
   background: var(--sidebar);
 }
 .drawer-head {
@@ -2117,31 +2144,31 @@ dialog.drawer {
 }
 .drawer-head h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--fs-title);
   font-weight: 600;
 }
 .drawer-head button {
-  min-height: 30px;
+  min-height: var(--ctl-s);
   width: 30px;
   padding: 0;
 }
 .drawer h3 {
-  font-size: 12px;
-  letter-spacing: 0.6px;
+  font-size: var(--fs-small);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
   margin: 16px 0 6px;
 }
 .drawer .bar {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
-  padding: 8px 0;
+  padding: var(--sp-2) 0;
   align-items: center;
 }
 .drawer details {
   border-top: 1px solid var(--line);
-  padding: 12px 0;
+  padding: var(--sp-3) 0;
 }
 .drawer summary {
   cursor: pointer;
@@ -2166,18 +2193,18 @@ dialog.drawer {
 }
 #bankDialog .bank-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-name);
 }
 #bankDialog .bank-tools {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
 #bankFilter {
   width: 100%;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 #bankDialog #librows {
   display: flex;
@@ -2189,9 +2216,9 @@ dialog.drawer {
 .librow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
-  border-radius: 7px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-2);
+  border-radius: var(--r-1);
   cursor: pointer;
 }
 .librow:hover {
@@ -2203,7 +2230,7 @@ dialog.drawer {
 }
 .librow .num {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--faint);
   width: 22px;
   text-align: right;
@@ -2217,9 +2244,9 @@ dialog.drawer {
   white-space: nowrap;
 }
 .librow button {
-  min-height: 22px;
-  padding: 0 6px;
-  font-size: 11px;
+  min-height: var(--ctl-s);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-label);
   background: transparent;
   border-color: transparent;
   color: var(--faint);
@@ -2239,7 +2266,7 @@ dialog.drawer {
 #fxPickerList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-1);
   max-height: 46vh;
   overflow: auto;
 }
@@ -2247,7 +2274,7 @@ dialog.drawer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 10px;
+  padding: var(--sp-2) var(--sp-3);
   background: var(--field);
   border: 1px solid var(--line);
 }
@@ -2260,7 +2287,7 @@ dialog.drawer {
 #fxNamRows {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 6px 10px;
+  gap: var(--sp-2) var(--sp-3);
   align-items: center;
   margin: 8px 0;
 }
@@ -2268,22 +2295,22 @@ dialog.drawer {
 #fxStockRows .head,
 #fxZoomRows .head,
 #fxNamRows .head {
-  font-size: 10px;
-  letter-spacing: 1.2px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
 }
 #log {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--muted);
   white-space: pre-wrap;
   max-height: 260px;
   overflow: auto;
   background: var(--field);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px;
+  border-radius: var(--r-2);
+  padding: var(--sp-2);
 }
 .connect-dialog {
   width: min(440px, 92vw);
@@ -2294,7 +2321,7 @@ dialog.drawer {
   aspect-ratio: 2/1;
   image-rendering: pixelated;
   background: var(--screen-bg);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   border: 1px solid var(--line);
 }
 .connect-dialog ol {
@@ -2303,8 +2330,8 @@ dialog.drawer {
   margin: 12px 0 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
 }
 #mwLoading {
   padding: 40px;
@@ -2316,8 +2343,8 @@ dialog.drawer {
     display: none;
   }
   .mw-nav button {
-    padding: 0 10px;
-    font-size: 10.5px;
+    padding: 0 var(--sp-3);
+    font-size: var(--fs-label);
     letter-spacing: 1px;
   }
 }
@@ -2344,12 +2371,12 @@ dialog.drawer {
   }
   /* Compact node scale so split-screen (~720px) fits the entire Parallel chain without scrolling */
   .chain-stage {
-    padding: 10px 14px 12px;
+    padding: var(--sp-3) var(--sp-4) var(--sp-3);
   }
   .chain-io {
     width: 36px;
     height: 42px;
-    font-size: 9px;
+    font-size: var(--fs-label);
   }
   .chain-node {
     width: 52px;
@@ -2358,7 +2385,7 @@ dialog.drawer {
   .chain-box {
     width: 52px;
     height: 52px;
-    border-radius: 11px;
+    border-radius: var(--r-2);
   }
   .chain-box svg {
     width: 22px;
@@ -2373,22 +2400,22 @@ dialog.drawer {
     top: 56px;
   }
   .chain-node-lbl {
-    font-size: 11px;
+    font-size: var(--fs-label);
     max-width: 82px;
   }
   .chain-node-sub {
-    font-size: 9px;
+    font-size: var(--fs-label);
   }
   .helix-wrap {
     grid-template-columns:
       36px minmax(max-content, 0.8fr) 42px minmax(max-content, 2.1fr) 42px minmax(max-content, 0.8fr)
       36px;
-    gap: 6px;
+    gap: var(--sp-2);
   }
   .helix-zone {
     height: 52px;
-    gap: 8px;
-    padding: 0 8px;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-2);
   }
   .helix-diamond-wrap {
     width: 42px;
@@ -2397,7 +2424,7 @@ dialog.drawer {
   .helix-diamond {
     width: 34px;
     height: 34px;
-    border-radius: 8px;
+    border-radius: var(--r-2);
   }
   .helix-diamond-in {
     font-size: 7.5px;
@@ -2408,33 +2435,33 @@ dialog.drawer {
   .helix-drop-plus {
     width: 42px;
     height: 42px;
-    font-size: 16px;
+    font-size: var(--fs-name);
   }
   /* Compact symmetry: 30px top + 52px box + 36px bottom = 118px; gap = 10px; padding-top = 6px (36 - 30 = 6) -> exact mirror symmetry & LED/header clearance! */
   .helix-buses {
-    padding: 6px 16px 0;
-    gap: 10px;
+    padding: var(--sp-2) var(--sp-4) 0;
+    gap: var(--sp-3);
   }
   .helix-bus {
     height: 118px;
-    padding: 30px 8px 36px;
-    gap: 8px;
+    padding: 30px var(--sp-2) 36px;
+    gap: var(--sp-2);
   }
   .helix-bus-ms button {
     min-height: 16px;
     height: 16px;
-    padding: 0 5px;
+    padding: 0 var(--sp-1);
     font-size: 8.5px;
   }
   #slots[data-view="inspector"] .slot.mw-selected {
     & {
       grid-template-columns: 216px minmax(0, 1fr);
-      gap: 10px 18px;
-      padding: 12px 14px;
+      gap: var(--sp-3) var(--sp-4);
+      padding: var(--sp-3) var(--sp-4);
     }
     & .knobs {
       grid-template-columns: repeat(3, minmax(76px, 104px));
-      gap: 6px 12px;
+      gap: var(--sp-2) var(--sp-3);
     }
     & .knob {
       width: 80px;
@@ -2443,8 +2470,8 @@ dialog.drawer {
 }
 @media (max-width: 640px) {
   .mw-top {
-    padding: 0 8px;
-    gap: 4px;
+    padding: 0 var(--sp-2);
+    gap: var(--sp-1);
   }
   .mw-brand {
     display: none;
@@ -2453,26 +2480,26 @@ dialog.drawer {
     gap: 1px;
   }
   .mw-nav button {
-    padding: 0 6px;
-    font-size: 9.5px;
-    letter-spacing: 0.5px;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-label);
+    letter-spacing: 0;
   }
   #undoBtn,
   #redoBtn {
     display: none;
   }
   .mw-main {
-    padding: 8px 12px 12px;
+    padding: var(--sp-2) var(--sp-3) var(--sp-3);
   }
   #slots[data-view="inspector"] .slot.mw-selected {
     grid-template-columns: 1fr;
   }
   .mw-foot {
-    padding: 0 8px;
-    gap: 6px;
+    padding: 0 var(--sp-2);
+    gap: var(--sp-2);
   }
   #mwFootLeft {
-    gap: 6px;
+    gap: var(--sp-2);
   }
   .dspmeter .bar {
     width: 36px;
@@ -2524,14 +2551,14 @@ button.primary,
 }
 .mw-brand-txt b {
   font-weight: 800;
-  letter-spacing: 0.6px;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 /* Theme switcher: Auto and three miniature pedals in their body colors */
 .pedal-pick {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--sp-2);
   flex: none;
   margin: 0 6px;
 }
@@ -2543,14 +2570,14 @@ button.primary,
 }
 .pedal-auto {
   height: 22px;
-  padding: 0 7px !important;
+  padding: 0 var(--sp-2) !important;
   border: 1px dashed var(--accent-line);
-  border-radius: 5px;
+  border-radius: var(--r-1);
   background: transparent;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -2631,10 +2658,10 @@ button.primary,
 /* One left gutter for the whole column: the icon button, the search field and the category tiles all
    start 12px in, the divider sits on the sidebar's edge and Connect starts where the workspace does. */
 .mw-top {
-  padding-left: 12px;
+  padding-left: var(--sp-3);
 }
 .mw-top-left {
-  gap: 10px;
+  gap: var(--sp-3);
 }
 #toggleSideBtn {
   margin-right: -6px;
@@ -2652,17 +2679,17 @@ button.primary,
   opacity: 0.65;
 }
 #fxBrowserBody {
-  padding-left: 12px;
-  padding-right: 12px;
+  padding-left: var(--sp-3);
+  padding-right: var(--sp-3);
 }
 /* One spacing system for the Grid screen:
    16px under the top bar and between blocks; search and patch row are one 36px line;
    the sidebar's divider sits level with the top of the signal chain; both cards inset their content 24px. */
 .mw-main {
-  padding-top: 16px;
+  padding-top: var(--sp-4);
 }
 .mw-side-top {
-  padding: 16px 12px 15px;
+  padding: var(--sp-4) var(--sp-3) var(--sp-4);
 }
 #fxBrowserSearch {
   height: 36px;
@@ -2670,25 +2697,25 @@ button.primary,
   padding-bottom: 0;
 }
 #fxBrowserBody {
-  padding-top: 8px;
+  padding-top: var(--sp-2);
 }
 .preset-bar-top {
   height: 36px;
 }
 .strip-actions button {
-  height: 36px;
-  min-height: 36px;
+  height: var(--ctl);
+  min-height: var(--ctl);
 }
 .chain-stage {
-  padding-left: 17px;
-  padding-right: 17px;
+  padding-left: var(--sp-4);
+  padding-right: var(--sp-4);
 }
 /* Balance the signal chain vertically: as much room under the captions as above the nodes */
 .chain-wire-wrap {
   padding-bottom: 52px;
 }
 .helix-wrap {
-  padding-bottom: 12px;
+  padding-bottom: var(--sp-3);
 }
 .mw.side-collapsed .mw-brand {
   width: auto;
@@ -2699,7 +2726,7 @@ button.primary,
 #connect {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--sp-2);
 }
 #connect::before {
   content: "";
@@ -2726,7 +2753,7 @@ button.primary,
     display: none;
   }
   .mw-top-left {
-    gap: 8px;
+    gap: var(--sp-2);
   }
   #toggleSideBtn {
     margin-right: 0;
@@ -2794,7 +2821,7 @@ button.primary,
   overflow-y: auto;
   overflow-x: hidden;
   margin-right: -16px;
-  padding-right: 16px;
+  padding-right: var(--sp-4);
   overscroll-behavior: contain;
   --ft: 0px;
   --fb: 0px;
@@ -2838,7 +2865,7 @@ button.primary,
     align-items: center;
     align-content: start;
     grid-template-rows: minmax(26px, 34px);
-    gap: 0 16px;
+    gap: 0 var(--sp-4);
     width: auto;
     min-height: 0;
     height: var(--pitch, 46px);
@@ -2849,13 +2876,13 @@ button.primary,
     display: none;
   }
   & .knob .kl {
-    font-size: 12px;
+    font-size: var(--fs-small);
     color: var(--text-secondary);
     text-align: left;
   }
   & .knob .kv {
     text-align: right;
-    font-size: 12px;
+    font-size: var(--fs-small);
     color: var(--text);
   }
   & .knob.mode-selector {
@@ -2863,10 +2890,10 @@ button.primary,
   }
   & .knob.mode-selector select {
     width: 100%;
-    font-size: 12px;
-    padding: 2px 22px 2px 8px;
-    min-height: 22px;
-    height: 22px;
+    font-size: var(--fs-small);
+    padding: 2px var(--card-x) 2px var(--sp-2);
+    min-height: var(--ctl-s);
+    height: var(--ctl-s);
   }
   & .kslider {
     display: block;
@@ -2874,7 +2901,7 @@ button.primary,
     height: 22px;
     cursor: ew-resize;
     touch-action: none;
-    border-radius: 6px;
+    border-radius: var(--r-1);
     --p: 0;
   }
   /* Modulation jacks get their own narrow column after the value instead of sitting on top of it */
@@ -2946,41 +2973,41 @@ button.primary,
   & .slot-strip {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--sp-2);
     height: 38px;
     margin: 0 0 10px;
-    padding: 0 0 13px;
+    padding: 0 0 var(--sp-3);
     flex: none;
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--fs-label);
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--text-secondary);
   }
   & .slot-state {
-    font-size: 11px;
+    font-size: var(--fs-label);
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 1px;
     text-transform: uppercase;
   }
   & {
     position: relative;
     grid-template-columns: 300px minmax(0, 1fr);
-    padding: 11px 23px 18px;
+    padding: var(--sp-3) var(--card-x) var(--sp-4);
   }
   &::before {
     content: "";
     position: absolute;
-    left: 23px;
-    right: 23px;
+    left: var(--card-x);
+    right: var(--card-x);
     top: 48px;
     height: 1px;
     background: var(--line);
   }
   /* Left column: one 12px rhythm, both control rows the same height and split the same way */
   & .slot-left {
-    gap: 12px;
+    gap: var(--sp-3);
   }
   & h3 {
     margin-bottom: 6px;
@@ -2991,24 +3018,24 @@ button.primary,
   & .sel-row,
   & .preset-bar {
     display: flex;
-    gap: 8px;
+    gap: var(--sp-2);
     align-items: stretch;
   }
   & .sel-row > select,
   & .preset-bar select {
-    height: 34px;
-    min-height: 34px;
+    height: var(--ctl);
+    min-height: var(--ctl);
     padding-top: 0;
     padding-bottom: 0;
-    font-size: 13px;
+    font-size: var(--fs-body);
   }
   & .fx-pick-btn,
   & .preset-bar button {
-    height: 34px;
-    min-height: 34px;
+    height: var(--ctl);
+    min-height: var(--ctl);
     width: 64px;
     padding: 0;
-    font-size: 12px;
+    font-size: var(--fs-small);
     flex: none;
   }
   & .fx-pick-btn {
@@ -3036,10 +3063,10 @@ button.primary,
     center/contain no-repeat;
 }
 .strip-chip {
-  padding: 2px 7px;
+  padding: 2px var(--sp-2);
   border: 1px solid var(--accent-line);
   border-radius: 4px;
-  font-size: 10px;
+  font-size: var(--fs-label);
   letter-spacing: 1px;
   white-space: nowrap;
   color: var(--text);
@@ -3051,7 +3078,7 @@ button.primary,
 .strip-dsp {
   white-space: nowrap;
   font-weight: 600;
-  letter-spacing: 0.6px;
+  letter-spacing: 1px;
   color: var(--text);
 }
 .strip-bar {
@@ -3077,18 +3104,18 @@ button.primary,
 }
 /* file pickers: the system button drawn as one of ours */
 input[type="file"] {
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--muted);
   max-width: 100%;
 }
 input[type="file"]::file-selector-button {
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--text);
   background: var(--surface-raised);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
-  padding: 6px 11px;
+  padding: var(--sp-2) var(--sp-3);
   margin-right: 10px;
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -3098,10 +3125,10 @@ input[type="file"]::file-selector-button:hover {
   border-color: var(--line-hover);
 }
 #shareTools {
-  gap: 8px;
+  gap: var(--sp-2);
 }
 #shareTools label {
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--muted);
   margin-left: 6px;
 }
@@ -3109,8 +3136,8 @@ input[type="file"]::file-selector-button:hover {
 .tab-page #libpanel {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 14px 18px;
+  border-radius: var(--r-3);
+  padding: var(--sp-4) var(--sp-4);
   margin: 0;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.38),
@@ -3120,24 +3147,24 @@ input[type="file"]::file-selector-button:hover {
 .tab-page #libpanel > h2 {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
 }
 .tab-page #libpanel > h2 .hint {
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
 }
 .tab-page #libpanel .striptools {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   align-items: center;
 }
@@ -3148,8 +3175,8 @@ input[type="file"]::file-selector-button:hover {
 #fxNamBox {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 16px 18px;
+  border-radius: var(--r-3);
+  padding: var(--sp-4) var(--sp-4);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.38),
     0 1px 0 rgba(0, 0, 0, 0.18),
@@ -3158,9 +3185,9 @@ input[type="file"]::file-selector-button:hover {
 #fxNamBox .t3k-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
-  padding-bottom: 14px;
+  padding-bottom: var(--sp-4);
   margin-bottom: 6px;
   border-bottom: 1px solid var(--line);
 }
@@ -3176,7 +3203,7 @@ input[type="file"]::file-selector-button:hover {
 #fxNamBox h3 {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   margin: 14px 0 8px;
 }
@@ -3195,7 +3222,7 @@ input[type="file"]::file-selector-button:hover {
 }
 #fxNamBox details.info summary {
   font-weight: 400;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--muted);
   list-style: none;
 }
@@ -3204,7 +3231,7 @@ input[type="file"]::file-selector-button:hover {
 }
 #fxNamBox details.info p {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-small);
   line-height: 1.5;
   color: var(--muted);
   max-width: 760px;
@@ -3212,22 +3239,22 @@ input[type="file"]::file-selector-button:hover {
 #fxNamBox .src-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
   margin: 0 0 6px;
 }
 #fxNamBox .src-row .or {
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--muted);
 }
 #fxNamBox .t3k-btn {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 13px;
-  font-size: 12px;
+  gap: var(--sp-2);
+  height: var(--ctl);
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-small);
 }
 #fxNamBox .t3k-btn .t3k-mark {
   height: 15px;
@@ -3235,19 +3262,19 @@ input[type="file"]::file-selector-button:hover {
   display: block;
 }
 #fxNamBox .src-row > button:not(.t3k-btn) {
-  height: 34px;
-  min-height: 34px;
+  height: var(--ctl);
+  min-height: var(--ctl);
 }
 #fxNamBox .nam-links {
   margin: 16px 0 0;
   display: flex;
-  gap: 16px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
 }
 /* Effects table: rows on a rule so long lists stay readable on enamel */
 #fxRows > div {
-  padding-top: 5px;
-  padding-bottom: 5px;
+  padding-top: var(--sp-1);
+  padding-bottom: var(--sp-1);
 }
 /* The one LED */
 .slot .toggle.on::after {
@@ -3301,7 +3328,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .chain-stage {
   border: 7px solid var(--rubber);
-  border-radius: 16px;
+  border-radius: var(--r-3);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 3px 14px rgba(0, 0, 0, 0.28),
@@ -3326,7 +3353,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .chain-box {
   background: var(--screen-bg);
-  border-radius: 6px;
+  border-radius: var(--r-1);
 }
 .chain-node:hover .chain-box {
   box-shadow: none;
@@ -3378,7 +3405,7 @@ input[type="file"]::file-selector-button:hover {
 .chain-io,
 .helix-diamond {
   background: var(--screen-bg);
-  border-radius: 6px;
+  border-radius: var(--r-1);
 }
 .chain-io.sel,
 .helix-diamond.sel {
@@ -3398,7 +3425,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .chain-node-lbl {
   font-weight: 700;
-  letter-spacing: 0.2px;
+  letter-spacing: 0;
 }
 .mode-seg button.on {
   background: var(--screen-fg);
@@ -3422,7 +3449,7 @@ input[type="file"]::file-selector-button:hover {
 .slot .fxview[data-mode="screen"],
 .slot canvas.fxvis {
   border: 4px solid var(--rubber);
-  border-radius: 10px;
+  border-radius: var(--r-2);
 }
 
 /* Blocks: Copy / Paste / Favorite in the slot header, and the Favorites group in the effects list */
@@ -3444,7 +3471,7 @@ input[type="file"]::file-selector-button:hover {
   flex: none;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   color: var(--muted);
   box-shadow: none;
 }
@@ -3490,8 +3517,8 @@ input[type="file"]::file-selector-button:hover {
 }
 .fav-item {
   cursor: pointer;
-  padding-top: 5px;
-  padding-bottom: 5px;
+  padding-top: var(--sp-1);
+  padding-bottom: var(--sp-1);
 }
 .fav-item .fav-txt {
   flex: 1;
@@ -3507,7 +3534,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .fav-item .fav-fx {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   color: var(--faint);
 }
 .fav-item .fav-x {
@@ -3519,9 +3546,9 @@ input[type="file"]::file-selector-button:hover {
   place-items: center;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   color: var(--faint);
-  font-size: 15px;
+  font-size: var(--fs-name);
   line-height: 1;
   box-shadow: none;
 }
@@ -3532,7 +3559,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .fav-empty {
   margin: 2px 0;
-  font-size: 11.5px;
+  font-size: var(--fs-small);
   line-height: 1.45;
   color: var(--faint);
 }
@@ -3544,7 +3571,7 @@ input[type="file"]::file-selector-button:hover {
   z-index: 200;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--sp-5);
   background: color-mix(in srgb, var(--rubber) 62%, transparent);
   pointer-events: none;
 }
@@ -3553,27 +3580,27 @@ input[type="file"]::file-selector-button:hover {
 }
 .drop-card {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: min(380px, 100%);
-  padding: 26px 30px;
-  border-radius: 14px;
+  padding: var(--sp-5) 30px;
+  border-radius: var(--r-3);
   border: 2px dashed var(--screen-fg);
   background: var(--screen-bg);
   color: var(--screen-fg);
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.4px;
+  font-size: var(--fs-small);
+  letter-spacing: 0;
 }
 .drop-card b {
-  font-size: 15px;
-  letter-spacing: 1.6px;
+  font-size: var(--fs-name);
+  letter-spacing: 1px;
   text-transform: uppercase;
   margin-bottom: 6px;
 }
 .drop-card span {
   display: flex;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--sp-5);
 }
 .drop-card i {
   font-style: normal;
@@ -3593,64 +3620,64 @@ input[type="file"]::file-selector-button:hover {
 }
 #diffDialog .bank-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--fs-name);
 }
 .diff-pick {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
 .diff-pick label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-1);
   flex: 1 1 200px;
   min-width: 0;
 }
 .diff-pick label span {
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 1.2px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
 }
 .diff-pick select {
   width: 100%;
-  height: 34px;
-  min-height: 34px;
+  height: var(--ctl);
+  min-height: var(--ctl);
   padding-top: 0;
   padding-bottom: 0;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .diff-pick button {
-  height: 34px;
-  min-height: 34px;
-  padding: 0 12px;
-  font-size: 12px;
+  height: var(--ctl);
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-small);
   flex: none;
 }
 .diff-sum {
   font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: 0.3px;
+  font-size: var(--fs-small);
+  letter-spacing: 0;
   color: var(--text-secondary);
-  padding: 0 0 10px;
+  padding: 0 0 var(--sp-3);
   border-bottom: 1px solid var(--line);
   margin-bottom: 10px;
 }
 .diff-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   max-height: 56vh;
   overflow: auto;
   padding-right: 2px;
 }
 .diff-slot {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--surface);
 }
 .diff-slot.same,
@@ -3662,13 +3689,13 @@ input[type="file"]::file-selector-button:hover {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) 18px minmax(0, 1fr) 82px;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  font-size: 13px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-body);
 }
 .diff-row.meta {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: var(--surface);
 }
 .diff-row > span {
@@ -3678,8 +3705,8 @@ input[type="file"]::file-selector-button:hover {
 }
 .diff-no {
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 1.2px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--faint);
 }
@@ -3706,10 +3733,10 @@ input[type="file"]::file-selector-button:hover {
 .diff-tag {
   justify-self: end;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   letter-spacing: 1px;
   text-transform: uppercase;
-  padding: 2px 7px;
+  padding: 2px var(--sp-2);
   border-radius: 4px;
   border: 1px solid var(--accent-line);
   color: var(--text);
@@ -3726,11 +3753,11 @@ input[type="file"]::file-selector-button:hover {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(70px, 1.5fr) minmax(0, 0.8fr);
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px 5px 82px;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3) var(--sp-1) 82px;
   border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-small);
 }
 .diff-knob > span {
   overflow: hidden;
@@ -3817,7 +3844,7 @@ input[type="file"]::file-selector-button:hover {
     display: none;
   }
   .diff-knob {
-    padding-left: 10px;
+    padding-left: var(--sp-3);
   }
 }
 
@@ -3877,20 +3904,20 @@ input[type="file"]::file-selector-button:hover {
   align-items: stretch;
   height: 24px;
   border: 1px solid var(--line-hover);
-  border-radius: 6px;
+  border-radius: var(--r-1);
   overflow: hidden;
 }
 .chain-roller .chain-vibe {
   min-height: 0;
   height: 100%;
-  padding: 0 22px 0 8px;
+  padding: 0 var(--card-x) 0 var(--sp-2);
   border: 0;
   border-radius: 0;
   background-color: transparent;
   background-position: right 6px center;
   color: var(--text);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
@@ -3978,7 +4005,7 @@ input[type="file"]::file-selector-button:hover {
   }
   .mw:not(.side-collapsed) #editStatus:not(:empty)::before {
     content: "\25CF";
-    font-size: 11px;
+    font-size: var(--fs-label);
   }
 }
 
@@ -4006,17 +4033,17 @@ input[type="file"]::file-selector-button:hover {
 
 /* PERFORM editor: the pedal's Perform screen on top, the selected control's target and moves below it */
 .pf-panel {
-  padding: 16px 18px;
+  padding: var(--sp-4) var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-3);
   background: var(--surface);
 }
 .pf-panel h3 {
   margin: 0 0 4px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
@@ -4034,7 +4061,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .pf-status {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: var(--fs-small);
   line-height: 1.45;
   color: var(--text-secondary);
   margin-bottom: 12px;
@@ -4042,17 +4069,17 @@ input[type="file"]::file-selector-button:hover {
 .pf-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 /* The screen is the LCD: one ink, the selected tile inverted */
 .pf-screen {
   --ink: var(--screen-fg);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px 14px;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
   border: 3px solid var(--rubber);
-  border-radius: 12px;
+  border-radius: var(--r-3);
   background: var(--screen-bg);
   color: var(--screen-fg);
   font-family: var(--mono);
@@ -4061,41 +4088,41 @@ input[type="file"]::file-selector-button:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 8px;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-2);
   border-bottom: 1px solid var(--screen-fg);
-  font-size: 11px;
-  letter-spacing: 1.4px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 .pf-cycle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .pf-screen .pf-cycle select {
-  height: 24px;
-  min-height: 24px;
-  padding: 0 22px 0 8px;
+  height: var(--ctl-s);
+  min-height: var(--ctl-s);
+  padding: 0 var(--card-x) 0 var(--sp-2);
   border: 1px solid var(--screen-fg);
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background-color: transparent;
   background-position: right 6px center;
   color: var(--screen-fg);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 .pf-knobs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .pf-keys {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr) minmax(0, 1.25fr);
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .pf-screen .pf-tile {
   display: flex;
@@ -4104,9 +4131,9 @@ input[type="file"]::file-selector-button:hover {
   gap: 2px;
   min-width: 0;
   min-height: 0;
-  padding: 7px 9px;
+  padding: var(--sp-2) var(--sp-2);
   border: 1px solid var(--screen-fg);
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: transparent;
   color: var(--screen-fg);
   font-family: var(--mono);
@@ -4134,8 +4161,8 @@ input[type="file"]::file-selector-button:hover {
   color: var(--screen-bg);
 }
 .pf-tile-cap {
-  font-size: 10px;
-  letter-spacing: 1.2px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
   opacity: 0.85;
 }
@@ -4144,49 +4171,49 @@ input[type="file"]::file-selector-button:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 700;
 }
 .pf-tile:not(.tall) .pf-tile-name {
-  font-size: 11.5px;
+  font-size: var(--fs-small);
 }
 .pf-tile-moves {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   opacity: 0.85;
 }
 /* The selected control */
 .pf-detail {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--surface-raised);
 }
 .pf-detail select,
 .pf-detail input[type="number"] {
   height: 30px;
-  min-height: 30px;
+  min-height: var(--ctl-s);
   padding-top: 0;
   padding-bottom: 0;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .pf-detail-head {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   margin-bottom: 4px;
 }
 .pf-detail-head b {
   font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 1.2px;
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 .pf-target {
@@ -4195,7 +4222,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .pf-hint {
   margin: 2px 0;
-  font-size: 12px;
+  font-size: var(--fs-small);
   line-height: 1.45;
   color: var(--faint);
 }
@@ -4203,17 +4230,17 @@ input[type="file"]::file-selector-button:hover {
   display: grid;
   grid-template-columns: 150px 76px minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  font-size: 12px;
+  gap: var(--sp-2);
+  min-height: var(--ctl-s);
+  font-size: var(--fs-small);
 }
 .pf-move-name,
 .pf-even,
 .pf-loop-on {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -4228,7 +4255,7 @@ input[type="file"]::file-selector-button:hover {
 .pf-loop-row {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--sp-2);
   align-items: center;
 }
 .pf-loop-row .pf-move {
@@ -4236,11 +4263,11 @@ input[type="file"]::file-selector-button:hover {
 }
 .pf-foot {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   justify-content: flex-end;
   flex-wrap: wrap;
   margin-top: 12px;
-  padding-top: 12px;
+  padding-top: var(--sp-3);
   border-top: 1px solid var(--line);
 }
 .pf-foot #performWrite {
@@ -4255,7 +4282,7 @@ input[type="file"]::file-selector-button:hover {
   }
   .pf-detail-head {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--sp-1);
   }
   .pf-move,
   .pf-loop-row .pf-move {
@@ -4271,12 +4298,12 @@ input[type="file"]::file-selector-button:hover {
 .mod-disclosure {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   width: 100%;
   min-height: 0;
-  padding: 9px 14px;
+  padding: var(--sp-2) var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: transparent;
   color: var(--muted);
   text-align: left;
@@ -4306,14 +4333,14 @@ input[type="file"]::file-selector-button:hover {
 }
 .mod-disclosure b {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 .mod-disclosure span {
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--faint);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4329,7 +4356,7 @@ input[type="file"]::file-selector-button:hover {
 @media (max-width: 640px) {
   .pf-ctl-head {
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--sp-1);
   }
   .pf-move,
   .pf-loop-row .pf-move {
@@ -4344,11 +4371,11 @@ input[type="file"]::file-selector-button:hover {
 /* ================= Small fixes to the frame (2026-12-22) ================= */
 /* The model line sat right under the name */
 .mw-brand-txt {
-  gap: 4px;
+  gap: var(--sp-1);
 }
 /* Category names: large enough to read as the tile's title */
 .cat-tile-txt b {
-  font-size: 12.5px;
+  font-size: var(--fs-small);
   letter-spacing: 1px;
 }
 .cat-tile-txt {
@@ -4357,7 +4384,7 @@ input[type="file"]::file-selector-button:hover {
 /* The inspector's two selects: text further from the left edge, and optically centred (it sat low) */
 #slots[data-view="inspector"] .slot.mw-selected .sel-row > select,
 #slots[data-view="inspector"] .slot.mw-selected .preset-bar select {
-  padding-left: 14px;
+  padding-left: var(--sp-4);
   padding-bottom: 2px;
 }
 /* The patch name: the same lift */
@@ -4386,7 +4413,7 @@ input[type="file"]::file-selector-button:hover {
   height: 24px;
   min-height: 0;
   border: 1px solid var(--line-hover);
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: transparent;
   color: var(--text);
   box-shadow: none;
@@ -4406,7 +4433,7 @@ input[type="file"]::file-selector-button:hover {
   min-height: 0;
   padding: 0;
   border: 1px solid var(--line-hover);
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: transparent;
   color: var(--text);
   box-shadow: none;
@@ -4455,53 +4482,53 @@ input[type="file"]::file-selector-button:hover {
 .pp {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--sp-4);
   align-items: start;
 }
 .pp-col {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
   min-width: 0;
 }
 /* The title sat low under the card's edge: less room above it, and a title row no taller than its text
    needs (the filter and the menu are 28px, as the buttons under them) */
 .tab-page .pp-col {
-  padding: 10px 16px 14px;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
 }
 .pp-head {
-  min-height: 28px;
+  min-height: var(--ctl-s);
 }
 .pp-head input[type="search"] {
-  height: 28px;
-  min-height: 28px;
-  font-size: 12.5px;
+  height: var(--ctl-s);
+  min-height: var(--ctl-s);
+  font-size: var(--fs-small);
 }
 /* The right column: the library, then sharing */
 .pp-side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sp-4);
   min-width: 0;
 }
 .tab-page .pp-share h3 {
   margin: 0;
-  min-height: 28px;
+  min-height: var(--ctl-s);
   display: flex;
   align-items: center;
 }
 .pp-share .hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .pp-share .bar {
   padding: 0;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .pp-share .bar button {
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
+  min-height: var(--ctl-s);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-small);
 }
 .pp-share [hidden] {
   display: none;
@@ -4513,7 +4540,7 @@ input[type="file"]::file-selector-button:hover {
 .pp-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 .tab-page .pp-head h3 {
   margin: 0;
@@ -4521,7 +4548,7 @@ input[type="file"]::file-selector-button:hover {
 .pp-count {
   margin-right: auto;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--faint);
 }
 .pp-head input[type="search"] {
@@ -4530,12 +4557,12 @@ input[type="file"]::file-selector-button:hover {
 .pp-tools {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .pp-tools button {
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
+  min-height: var(--ctl-s);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-small);
 }
 .pp-tools button.danger {
   margin-left: auto;
@@ -4564,15 +4591,15 @@ input[type="file"]::file-selector-button:hover {
   min-height: 120px;
   overflow-y: auto;
   border-top: 1px solid var(--line);
-  padding-top: 4px;
+  padding-top: var(--sp-1);
 }
 .pp-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  padding: 0 6px;
-  border-radius: 7px;
+  gap: var(--sp-3);
+  min-height: var(--ctl);
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-1);
 }
 .pp-row:hover {
   background: var(--surface-raised);
@@ -4596,19 +4623,19 @@ input[type="file"]::file-selector-button:hover {
   flex: none;
   width: 20px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--faint);
 }
 .pp-row .pp-name {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 6px 0;
+  padding: var(--sp-2) 0;
   border: 0;
   background: none;
   box-shadow: none;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   text-align: left;
   overflow: hidden;
@@ -4648,7 +4675,7 @@ input[type="file"]::file-selector-button:hover {
   width: 30px;
   margin-left: 4px;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--faint);
   text-align: right;
 }
@@ -4690,7 +4717,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .pp-empty {
   margin: 14px 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--muted);
 }
 @media (max-width: 820px) {
@@ -4706,7 +4733,7 @@ input[type="file"]::file-selector-button:hover {
 .pp-frow .pp-name {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--sp-2);
   font-weight: 700;
 }
 .pp-frow .pp-name svg {
@@ -4725,7 +4752,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .pp-frow .pp-name small {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   font-weight: 400;
   color: var(--faint);
 }
@@ -4737,7 +4764,7 @@ input[type="file"]::file-selector-button:hover {
   display: flex;
   flex-direction: column;
   margin: 0 0 6px 12px;
-  padding-left: 8px;
+  padding-left: var(--sp-2);
   border-left: 1px solid var(--line);
 }
 .pp-kids.pp-over {
@@ -4746,7 +4773,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .pp-kids .pp-empty {
   margin: 6px;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .pp-menu {
   position: relative;
@@ -4758,7 +4785,7 @@ input[type="file"]::file-selector-button:hover {
   width: 30px;
   height: 28px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   cursor: pointer;
   list-style: none;
   color: var(--text-secondary);
@@ -4794,7 +4821,7 @@ input[type="file"]::file-selector-button:hover {
   min-height: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   background: none;
   box-shadow: none;
   color: var(--text-secondary);
@@ -4828,20 +4855,20 @@ input[type="file"]::file-selector-button:hover {
   display: flex;
   flex-direction: column;
   min-width: 170px;
-  padding: 5px;
+  padding: var(--sp-1);
   border: 1px solid var(--line-hover);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--surface);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
 }
 .pp-menu-items button {
-  min-height: 30px;
-  padding: 0 10px;
+  min-height: var(--ctl-s);
+  padding: 0 var(--sp-3);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-1);
   background: none;
   box-shadow: none;
-  font-size: 12.5px;
+  font-size: var(--fs-small);
   text-align: left;
   white-space: nowrap;
 }
@@ -4883,14 +4910,14 @@ input[type="file"]::file-selector-button:hover {
 /* The preview's screen sits inside its frame */
 .slot .fxview::after {
   inset: 4px;
-  border-radius: 6px;
+  border-radius: var(--r-1);
 }
 
 /* ================= Effect library (the Effects page's first section) ================= */
 .shop-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 .tab-page .shop-head h3 {
@@ -4899,7 +4926,7 @@ input[type="file"]::file-selector-button:hover {
 .shop-count {
   margin-right: auto;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--fs-label);
   color: var(--faint);
 }
 .shop-head input[type="search"] {
@@ -4912,10 +4939,10 @@ input[type="file"]::file-selector-button:hover {
 }
 .shop-note {
   margin: 10px 0 0;
-  padding: 8px 12px;
+  padding: var(--sp-2) var(--sp-3);
   border-left: 3px solid var(--warn);
   background: color-mix(in srgb, var(--warn) 8%, transparent);
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .shop-note[hidden] {
   display: none;
@@ -4923,7 +4950,7 @@ input[type="file"]::file-selector-button:hover {
 .shop-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 14px;
+  gap: var(--sp-4);
   margin-top: 14px;
 }
 .shop-card {
@@ -4931,7 +4958,7 @@ input[type="file"]::file-selector-button:hover {
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: var(--field);
   overflow: hidden;
 }
@@ -4943,7 +4970,7 @@ input[type="file"]::file-selector-button:hover {
   border-bottom: 1px solid var(--line);
   color: var(--faint);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-small);
   letter-spacing: 1px;
   text-transform: uppercase;
 }
@@ -4958,21 +4985,21 @@ input[type="file"]::file-selector-button:hover {
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: 8px;
-  padding: 12px 14px 14px;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
 }
 .shop-title {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .shop-title b {
-  font-size: 15px;
+  font-size: var(--fs-name);
   font-weight: 700;
 }
 .shop-title small {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--faint);
 }
 .shop-title .shop-chip {
@@ -4982,7 +5009,7 @@ input[type="file"]::file-selector-button:hover {
 .shop-warn,
 .shop-knobs {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-small);
   line-height: 1.45;
 }
 .shop-warn {
@@ -4991,22 +5018,22 @@ input[type="file"]::file-selector-button:hover {
 }
 .shop-knobs {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: var(--fs-label);
   color: var(--faint);
 }
 .shop-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 .shop-chip {
-  padding: 2px 7px;
+  padding: 2px var(--sp-2);
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--r-1);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 0.8px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--text-secondary);
@@ -5028,9 +5055,9 @@ input[type="file"]::file-selector-button:hover {
 .shop-acts {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   margin-top: auto;
-  padding-top: 4px;
+  padding-top: var(--sp-1);
 }
 .shop-acts > button.primary {
   margin-left: auto;
@@ -5042,16 +5069,16 @@ input[type="file"]::file-selector-button:hover {
   display: none;
 }
 .shop-ab button {
-  min-height: 28px;
-  padding: 0 10px;
-  font-size: 11px;
+  min-height: var(--ctl-s);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-label);
   border-radius: 0;
 }
 .shop-ab button:first-child {
-  border-radius: 7px 0 0 7px;
+  border-radius: var(--r-1) 0 0 var(--r-1);
 }
 .shop-ab button:last-child {
-  border-radius: 0 7px 7px 0;
+  border-radius: 0 var(--r-1) var(--r-1) 0;
   margin-left: -1px;
 }
 .shop-ab button[aria-pressed="true"],
@@ -5074,7 +5101,7 @@ input[type="file"]::file-selector-button:hover {
 }
 .shop-credits {
   margin: 14px 0 0;
-  font-size: 11.5px;
+  font-size: var(--fs-small);
   color: var(--faint);
 }
 
@@ -5082,11 +5109,11 @@ input[type="file"]::file-selector-button:hover {
 .health-strip {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 11px 16px;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--line));
   border-left-width: 4px;
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--warn) 9%, var(--surface));
   color: var(--text);
 }
@@ -5108,9 +5135,9 @@ input[type="file"]::file-selector-button:hover {
 }
 .health-text b {
   display: block;
-  font-size: 11px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--warn);
 }
@@ -5121,17 +5148,17 @@ input[type="file"]::file-selector-button:hover {
 }
 .health-text p {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.4;
 }
 .health-text p.sub {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .health-acts {
   display: flex;
   flex: none;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .health-acts button {
   white-space: nowrap;
@@ -5185,7 +5212,7 @@ input[type="file"]::file-selector-button:hover {
   left: 0;
   right: 0;
   z-index: 1000;
-  padding: 6px 14px;
+  padding: var(--sp-2) var(--sp-4);
   background: #b3261e;
   color: #fff;
   font: 600 12px/1.4 var(--ui, system-ui, sans-serif);
@@ -5213,7 +5240,7 @@ input[type="file"]::file-selector-button:hover {
   #slots[data-view="inspector"] .slot.mw-selected {
     & {
       grid-template-columns: 240px minmax(0, 1fr);
-      padding: 16px;
+      padding: var(--sp-4);
     }
     &::before {
       left: 16px;
@@ -5231,7 +5258,7 @@ input[type="file"]::file-selector-button:hover {
   .mw-top {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "left right" "nav nav";
-    gap: 0 6px;
+    gap: 0 var(--sp-2);
   }
   .mw-top-left {
     grid-area: left;
@@ -5247,14 +5274,14 @@ input[type="file"]::file-selector-button:hover {
     gap: 0;
     border-top: 1px solid var(--line);
     margin: 0 -12px;
-    padding: 0 12px;
+    padding: 0 var(--sp-3);
   }
   .mw-nav button {
     flex: 1;
     height: 40px;
-    padding: 0 4px;
-    font-size: 10.5px;
-    letter-spacing: 0.8px;
+    padding: 0 var(--sp-1);
+    font-size: var(--fs-label);
+    letter-spacing: 1px;
   }
   .mw-side {
     top: 88px;
@@ -5265,14 +5292,14 @@ input[type="file"]::file-selector-button:hover {
 }
 @media (max-width: 640px) {
   .mw-top {
-    padding: 0 8px;
+    padding: 0 var(--sp-2);
   }
   .mw-top-right {
     gap: 2px;
   }
   .mw-nav {
     margin: 0 -8px;
-    padding: 0 8px;
+    padding: 0 var(--sp-2);
   }
   #undoBtn,
   #redoBtn {
@@ -5283,10 +5310,10 @@ input[type="file"]::file-selector-button:hover {
   }
   .pedal-pick {
     margin: 0 4px;
-    gap: 7px;
+    gap: var(--sp-2);
   }
   .mw-main {
-    padding: 12px;
+    padding: var(--sp-3);
   }
   .preset-bar-top {
     max-width: none;
@@ -5298,18 +5325,18 @@ input[type="file"]::file-selector-button:hover {
   }
   .strip-actions button {
     flex: 1;
-    padding: 0 6px;
-    font-size: 11px;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-label);
   }
   .chain-stage {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-3);
   }
   /* inspector as one column: each header carries its own rule, and the fader list is not scrolled inside the page scroll */
   #slots[data-view="inspector"] .slot.mw-selected {
     & {
       grid-template-columns: minmax(0, 1fr);
-      padding: 14px;
+      padding: var(--sp-4);
     }
     &::before {
       display: none;
@@ -5328,7 +5355,7 @@ input[type="file"]::file-selector-button:hover {
     }
     & .knob {
       grid-template-columns: 72px minmax(0, 1fr) 52px;
-      gap: 0 12px;
+      gap: 0 var(--sp-3);
     }
   }
   .tab-page-head .hint {
@@ -5336,11 +5363,11 @@ input[type="file"]::file-selector-button:hover {
   }
   /* status bar: drop the TEMPO caption and the separators so the DSP meter fits */
   .mw-foot {
-    padding: 0 8px;
-    gap: 4px;
+    padding: 0 var(--sp-2);
+    gap: var(--sp-1);
   }
   #mwFootLeft {
-    gap: 5px;
+    gap: var(--sp-1);
     min-width: 0;
   }
   .mw-foot .foot-sep,
@@ -5348,11 +5375,11 @@ input[type="file"]::file-selector-button:hover {
     display: none;
   }
   .mw-foot button {
-    padding: 0 5px;
+    padding: 0 var(--sp-1);
   }
   .dspmeter {
     padding: 2px 2px;
-    gap: 4px;
+    gap: var(--sp-1);
   }
 }
 
@@ -5363,33 +5390,33 @@ input[type="file"]::file-selector-button:hover {
   max-width: 1360px;
 }
 .tab-page h3 {
-  font-size: 13px;
+  font-size: var(--fs-body);
   letter-spacing: 1px;
 }
 /* Patches */
 /* The head row is as tall as its buttons (32px) and the title is centred in it: 9px above the row puts
    the title 16px under the card's edge and leaves the buttons room of their own */
 .tab-page .pp-col {
-  padding: 9px 20px 18px;
-  gap: 10px;
+  padding: var(--sp-2) var(--card-x) var(--sp-4);
+  gap: var(--sp-3);
 }
 .pp {
-  gap: 20px;
+  gap: var(--sp-4);
 }
 .pp-side {
-  gap: 20px;
+  gap: var(--sp-4);
 }
 .pp-head {
-  min-height: 32px;
+  min-height: var(--ctl);
 }
 .pp-count {
-  font-size: 12.5px;
+  font-size: var(--fs-small);
 }
 .pp-headbtn,
 .pp-menu summary {
   width: 36px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .pp-headbtn svg,
 .pp-menu summary svg {
@@ -5398,34 +5425,34 @@ input[type="file"]::file-selector-button:hover {
 }
 .pp-head input[type="search"] {
   width: 210px;
-  height: 32px;
-  min-height: 32px;
-  font-size: 14px;
+  height: var(--ctl);
+  min-height: var(--ctl);
+  font-size: var(--fs-body);
 }
 .pp-tools button {
-  min-height: 36px;
-  padding: 0 14px;
-  font-size: 14px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-body);
 }
 .pp-list {
   max-height: calc(100vh - 290px);
-  padding-top: 6px;
+  padding-top: var(--sp-2);
 }
 #ppLib .pp-list {
   max-height: calc(100vh - 500px);
 }
 .pp-row {
   min-height: 46px;
-  gap: 12px;
-  padding: 0 10px;
-  border-radius: 9px;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-2);
 }
 .pp-num {
   width: 24px;
-  font-size: 12.5px;
+  font-size: var(--fs-small);
 }
 .pp-row .pp-name {
-  font-size: 15.5px;
+  font-size: var(--fs-name);
 }
 .pp-frow .pp-name svg {
   width: 15px;
@@ -5433,10 +5460,10 @@ input[type="file"]::file-selector-button:hover {
 }
 .pp-frow .pp-name small,
 .pp-glance small {
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .pp-glance {
-  gap: 4px;
+  gap: var(--sp-1);
 }
 .pp-glance small {
   width: 36px;
@@ -5447,12 +5474,12 @@ input[type="file"]::file-selector-button:hover {
   border-radius: 4px;
 }
 .pp-acts {
-  gap: 4px;
+  gap: var(--sp-1);
 }
 .pp-acts .pp-act {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--r-2);
 }
 .pp-act svg {
   width: 18px;
@@ -5460,101 +5487,101 @@ input[type="file"]::file-selector-button:hover {
 }
 .pp-kids {
   margin-left: 16px;
-  padding-left: 10px;
+  padding-left: var(--sp-3);
 }
 .pp-empty,
 .pp-kids .pp-empty {
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 .pp-menu-items {
   min-width: 210px;
-  padding: 6px;
+  padding: var(--sp-2);
 }
 .pp-menu-items button {
-  min-height: 38px;
-  padding: 0 12px;
-  font-size: 14px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-body);
 }
 .tab-page .pp-share h3 {
-  min-height: 32px;
+  min-height: var(--ctl);
 }
 .pp-share .hint {
-  font-size: 14px;
+  font-size: var(--fs-body);
   line-height: 1.45;
 }
 .pp-share .bar {
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .pp-share .bar button {
-  min-height: 36px;
-  padding: 0 14px;
-  font-size: 14px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-body);
 }
 /* Effects */
 .tab-page .shop {
-  padding: 10px 20px 20px;
+  padding: var(--sp-3) var(--card-x) var(--card-x);
 }
 .shop-count {
-  font-size: 12.5px;
+  font-size: var(--fs-small);
 }
 .shop-head input[type="search"] {
   width: 260px;
 }
 .shop-head input[type="search"],
 .shop-head select {
-  height: 34px;
-  min-height: 34px;
-  font-size: 14px;
+  height: var(--ctl);
+  min-height: var(--ctl);
+  font-size: var(--fs-body);
 }
 .shop-grid {
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
+  gap: var(--sp-4);
   margin-top: 16px;
 }
 .shop-body {
-  gap: 10px;
-  padding: 16px 18px 18px;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
 }
 .shop-title b {
-  font-size: 18px;
+  font-size: var(--fs-title);
 }
 .shop-title small {
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .shop-text,
 .shop-warn {
-  font-size: 14.5px;
+  font-size: var(--fs-body);
   line-height: 1.5;
 }
 .shop-knobs {
-  font-size: 12px;
+  font-size: var(--fs-small);
   line-height: 1.5;
 }
 .shop-chip {
-  padding: 3px 9px;
-  font-size: 11.5px;
+  padding: 3px var(--sp-2);
+  font-size: var(--fs-small);
 }
 .shop-acts button {
-  min-height: 38px;
-  padding: 0 16px;
-  font-size: 14px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-body);
 }
 .shop-ab button {
-  min-height: 38px;
-  padding: 0 14px;
-  font-size: 13px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-body);
 }
 .shop-note,
 .shop-empty {
-  font-size: 14.5px;
+  font-size: var(--fs-body);
 }
 .shop-credits {
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .shop-more {
-  min-height: 40px;
-  padding: 0 18px;
-  font-size: 14px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-body);
 }
 @media (max-width: 820px) {
   .pp-list,
@@ -5567,7 +5594,7 @@ input[type="file"]::file-selector-button:hover {
    cards are, not in the screen's mono type. The words beside it (ON, the DSP count) stay as they were. */
 #slots .slot h3 > span:not([class]) {
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -5578,7 +5605,7 @@ input[type="file"]::file-selector-button:hover {
 /* The Share card gets the line the other two have under their head */
 .pp-share .hint {
   border-top: 1px solid var(--line);
-  padding-top: 12px;
+  padding-top: var(--sp-3);
 }
 
 /* The top tabs are one segmented control, as Serial / Parallel / Split is on the chain: the four in one
@@ -5588,15 +5615,15 @@ input[type="file"]::file-selector-button:hover {
   height: 38px; /* the same size as the Effects page's Library / On the pedal */
   padding: 2px;
   border: 1px solid var(--line-hover);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .mw-nav button {
   height: 32px;
-  padding: 0 18px;
+  padding: 0 var(--sp-4);
   border: 0;
-  border-radius: 7px;
-  font-size: 13px;
+  border-radius: var(--r-1);
+  font-size: var(--fs-body);
 }
 .mw-nav button.active {
   background: var(--text);
@@ -5617,8 +5644,8 @@ input[type="file"]::file-selector-button:hover {
   .mw-nav button {
     flex: 1;
     height: 30px;
-    padding: 0 4px;
-    font-size: 10.5px;
+    padding: 0 var(--sp-1);
+    font-size: var(--fs-label);
   }
 }
 
@@ -5626,8 +5653,8 @@ input[type="file"]::file-selector-button:hover {
    the other cards' titles, one line of explanation under it, then the content 14px below. */
 #performPanel,
 #modPanel {
-  padding: 16px 23px 18px;
-  border-radius: 14px;
+  padding: var(--sp-4) var(--card-x) var(--sp-4);
+  border-radius: var(--r-3);
   gap: 0;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.38),
@@ -5639,7 +5666,7 @@ input[type="file"]::file-selector-button:hover {
   display: block;
   margin: 0 0 6px;
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 1px;
@@ -5654,7 +5681,7 @@ input[type="file"]::file-selector-button:hover {
   margin: 0 0 14px;
   max-width: none;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -5674,17 +5701,17 @@ input[type="file"]::file-selector-button:hover {
   align-self: center;
   padding: 2px;
   border: 1px solid var(--line-hover);
-  border-radius: 10px;
+  border-radius: var(--r-2);
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .fxp-modes button {
-  min-height: 32px;
-  padding: 0 18px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r-1);
   background: none;
   box-shadow: none;
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -5696,15 +5723,15 @@ input[type="file"]::file-selector-button:hover {
 .fxp-room {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--sp-4);
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--fs-small);
   color: var(--text-secondary);
 }
 .fxp-bar {
   flex: 1;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--r-1);
   overflow: hidden;
   background: color-mix(in srgb, var(--text) 16%, transparent);
 }
@@ -5719,27 +5746,27 @@ input[type="file"]::file-selector-button:hover {
 .fxp-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .fxp-filters button {
-  min-height: 34px;
-  padding: 0 14px;
-  font-size: 14px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-body);
 }
 .fxp-filters small {
   margin-left: 7px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-small);
   opacity: 0.7;
 }
 .fxp-sel {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
-  min-height: 36px;
-  padding: 0 10px;
-  font-size: 14px;
+  gap: var(--sp-4);
+  min-height: var(--ctl);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-body);
 }
 .fxp-room[hidden],
 .fxp-filters[hidden],
@@ -5749,7 +5776,7 @@ input[type="file"]::file-selector-button:hover {
 .fxp-every {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   margin-right: auto;
   color: var(--text-secondary);
 }
@@ -5757,9 +5784,9 @@ input[type="file"]::file-selector-button:hover {
   color: var(--warn);
 }
 .fxp-sel button.danger {
-  min-height: 34px;
-  padding: 0 16px;
-  font-size: 14px;
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--err);
 }
@@ -5774,12 +5801,12 @@ input[type="file"]::file-selector-button:hover {
   min-height: 240px;
 }
 .fxp-row b {
-  font-size: 15.5px;
+  font-size: var(--fs-name);
   font-weight: 600;
 }
 .fxp-use {
   margin-left: auto;
-  font-size: 13px;
+  font-size: var(--fs-body);
   color: var(--text-secondary);
 }
 .fxp-use.none {
@@ -5788,7 +5815,7 @@ input[type="file"]::file-selector-button:hover {
 .fxp-size {
   width: 56px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: var(--fs-small);
   text-align: right;
   color: var(--faint);
 }
@@ -5811,10 +5838,10 @@ input[type="file"]::file-selector-button:hover {
 /* Connect: a little lower than the tabs' frame, as tall as the tab inside it */
 @media (min-width: 901px) {
   #connect {
-    height: 32px;
-    min-height: 32px;
-    padding: 0 14px;
-    border-radius: 8px;
+    height: var(--ctl);
+    min-height: var(--ctl);
+    padding: 0 var(--sp-4);
+    border-radius: var(--r-2);
   }
   #connect::before {
     width: 8px;
@@ -5823,9 +5850,9 @@ input[type="file"]::file-selector-button:hover {
 }
 /* ...and is set as they are */
 #connect {
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 600;
-  letter-spacing: 1.2px;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 /* The pedal mark: a little smaller than the theme switch's pedals (about 17 x 25 to their 20 x 30) */
@@ -5836,4 +5863,188 @@ input[type="file"]::file-selector-button:hover {
   width: 30px;
   height: 30px;
   stroke-width: 1.4;
+}
+
+/* ================= Pieces brought onto the scale by role ================= */
+.cat-tile-txt b,
+.mw-side input[type="search"],
+#fxNamBox,
+.tab-page {
+  font-size: var(--fs-body);
+}
+/* Every page's cards: one frame, one distance between them */
+.tab-page,
+.pp,
+.pp-side {
+  gap: var(--sp-4);
+}
+.tab-page section,
+.tab-page details:not(.pp-menu, .info),
+.tab-page .pp-col,
+.tab-page .shop,
+#fxNamBox,
+#performPanel,
+#modPanel {
+  border-radius: var(--r-3);
+}
+.tab-page details:not(.pp-menu, .info),
+#fxNamBox,
+#performPanel,
+#modPanel {
+  padding: var(--sp-4) var(--card-x);
+}
+.pp-head,
+.pp-headbtn,
+.pp-menu summary,
+.pp-head input[type="search"],
+.shop-head input[type="search"],
+.shop-head select,
+.shop-acts button,
+.tab-page button:not(.pp-act, .pp-name, .link, .fxp-modes button),
+.tab-page select {
+  min-height: var(--ctl);
+}
+.pp-headbtn,
+.pp-menu summary,
+.pp-head input[type="search"],
+.shop-head input[type="search"],
+.shop-head select {
+  height: var(--ctl);
+}
+#slots[data-view="inspector"] .slot.mw-selected .knob .kl,
+#slots[data-view="inspector"] .slot.mw-selected .knob .kv,
+#slots[data-view="inspector"] .slot.mw-selected .preset-bar button {
+  font-size: var(--fs-body);
+}
+.shop-head input[type="search"] {
+  width: 240px;
+}
+.tab-page .pp-head h3 {
+  white-space: nowrap;
+}
+.pp-count {
+  min-width: 0;
+}
+/* The openers of Perform and Modulation are closed cards: the slot card's frame, the height of its header,
+   its title and text */
+.mod-disclosure {
+  min-height: 48px;
+  padding: 0 var(--card-x);
+  gap: var(--sp-3);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 1px 0 rgba(0, 0, 0, 0.18),
+    0 3px 8px rgba(0, 0, 0, 0.14);
+}
+.mod-disclosure b {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  font-size: var(--fs-body);
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.mod-disclosure span,
+#performStatus,
+#modPanel .mod-head .hint {
+  font-size: var(--fs-body);
+}
+/* The slot header's small capitals (ON, the tags, the DSP count) are one size */
+#slots[data-view="inspector"] .slot.mw-selected .slot-state,
+#slots[data-view="inspector"] .slot.mw-selected .slot-strip span {
+  font-size: var(--fs-small);
+}
+
+/* ================= The other pages measured against Grid =================
+   Grid's numbers: the page fills the width; the first piece is 36px, the next starts 16px under it; a card's
+   head is 48px with a line under it, and the content starts 20px below the line; rows are 46px apart; the
+   names in them are 14px; the small icon buttons are 26px. */
+.tab-page {
+  max-width: none;
+}
+.tab-page .pp-col,
+.tab-page .shop,
+.tab-page #fxNamBox {
+  padding: 0 var(--card-x) var(--sp-4);
+}
+.tab-page .pp-head,
+.tab-page .shop-head,
+.tab-page .pp-share > h3,
+.tab-page #fxNamBox .t3k-row {
+  box-sizing: content-box;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.tab-page #fxNamBox .t3k-row {
+  align-items: center;
+}
+/* The column's own 12px gap makes it 20 */
+.tab-page .pp-col > .pp-head,
+.tab-page .pp-share > h3 {
+  margin-bottom: var(--sp-2);
+}
+.tab-page .shop-grid,
+.tab-page .shop-note,
+.tab-page #fxNamBox .t3k-row + h3 {
+  margin-top: 20px;
+}
+.tab-page .pp-list {
+  border-top: 0;
+  padding-top: 0;
+}
+.pp-share .hint {
+  border-top: 0;
+  padding-top: 0;
+}
+.tab-page .pp-row .pp-name,
+.shop-title b,
+.fxp-row b {
+  font-size: var(--fs-body);
+}
+.pp-acts .pp-act {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-1);
+}
+.pp-act svg {
+  width: 15px;
+  height: 15px;
+}
+.fxp-modes {
+  box-sizing: border-box;
+  height: var(--ctl);
+}
+.tab-page .fxp-modes button {
+  min-height: 0;
+  height: 100%;
+}
+#fxNamBox .t3k-row > button {
+  height: var(--ctl);
+}
+#fxNamBox .t3k-btn {
+  font-size: var(--fs-body);
+}
+/* On a phone the library's head wraps, so it needs its own air; the row's icons stay large enough to tap */
+@media (max-width: 640px) {
+  .tab-page .shop-head {
+    padding: var(--sp-3) 0;
+  }
+  .shop-head input[type="search"] {
+    width: 100%;
+  }
+  .shop-head select {
+    flex: 1 1 0;
+    max-width: none;
+  }
+  .pp-count {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pp-acts .pp-act {
+    width: 36px;
+    height: 36px;
+  }
 }
