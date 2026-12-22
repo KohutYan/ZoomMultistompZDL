@@ -3677,7 +3677,10 @@ function clearUndoHistory(){undoStack.length=0;redoStack.length=0;}
 async function applyHistoryBytes(b){
   if(!b||b.length!==146)return;
   const next=decodePatch(b);
-  patch=next; rawPatch=b.slice();
+  // A history entry is a whole patch as it stood, so it also becomes the base the next write is encoded
+  // on. With the pedal's latest dump as the base instead, encodePatch never lowers the slot count: an undo
+  // after a re-read gave the effect back but left the pedal showing one empty slot too many.
+  patch=next; rawPatch=b.slice(); rawFromPedal=b.slice();
   for(let s=0;s<6;s++)for(let k=0;k<11;k++)markDirty(s,k);
   render();
   if(midiOut&&!READ_ONLY){
