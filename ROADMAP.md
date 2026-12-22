@@ -28,7 +28,8 @@ Also landed with Phase 1:
 - [x] **Narrow screens**: two-row top bar below 900 px, drawer with a backdrop that closes on an outside tap or after picking an effect, one-column inspector and a status bar that fits at 375 px
 - [x] **Inspector decisions** (2026-12-22): the scrollable fader list stays; the mouse wheel only scrolls the list and never changes a fader; modulation range on the track moved to the backlog as a proposal
 - [ ] **Keyboard access** to chain nodes, IN/OUT and ROUTE/MIX
-- [ ] Effect preview is blank until the first click; faint preview on the grey LCDs (`MS-50G`, `MS-60B`)
+- [ ] Effect preview is blank until the first click
+- [x] Faint effect preview on the grey LCD: the animations' pale tone was always mixed toward white, which is right for light ink on a dark screen and nearly invisible for dark ink on grey. It now moves away from the screen either way
 - [ ] Not yet heard on real hardware: the values a fader sends were compared byte for byte, not listened to
 
 ### Shell refactor (2026-12-22)
@@ -50,7 +51,7 @@ Also landed with Phase 1:
 
 ## Phase 3 — Deep MIDISTOMP v2.0.5 Integration (Hardware Verified)
 - [x] **[M · 4–6h]** MIDISTOMP Split / Parallel Routing (`Pre → Bus A / Bus B → Post`) inside the Signal Chain
-- [ ] **[S · 2h]** Built-in Browser MIDI Clock (`▶ Clock`, `0xF8` + `0xFA`/`0xFC` from top-bar BPM)
+- [x] **[S · 2h]** Built-in Browser MIDI Clock: the Clock button in the status bar sends Start, 24 ticks a beat at the patch tempo, then Stop; offered only with MIDISTOMP. Ticks are queued ahead with their due times from a worker-driven timer, so the beat holds in a background tab. Checked on an MS-70CDR with MIDISTOMP 2.0.5: 139 of 139 tick gaps exact at 120 BPM, and a patch read worked while the clock ran. Not checked: that the pedal's tempo-synced effects actually lock to it, which needs eyes or ears on the pedal
 - [ ] **[L · 1–2d]** Native MIDISTOMP Perform Mode Editor (`SysEx 04` / `05` read/write for 208-byte `PRF3` entries)
 
 ## Phase 4 — Ecosystem & Platform

@@ -163,8 +163,12 @@
     const [a, bb, cc] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
     return [a, bb, cc].map(v => Math.round((v + m) * 255));
   }
+  // The ink pushed further from the screen: toward white for light ink on a dark screen, toward black for
+  // dark ink on a light one. Always toward white, it left dark ink on a grey LCD nearly the screen's own grey.
+  const luma = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const pale = (fg, bg) => lerp3(fg, luma(fg) >= luma(bg) ? [255, 255, 255] : [0, 0, 0], 0.55);
   // Two colours, as Deform has them: the screen colour made vivid, and a pale one.
-  const tones = C => { const bg = rgbOf(C.bg), fg = rgbOf(C.fg); return { bg, fg, hi: vivid(fg), lo: lerp3(fg, [255, 255, 255], 0.55) }; };
+  const tones = C => { const bg = rgbOf(C.bg), fg = rgbOf(C.fg); return { bg, fg, hi: vivid(fg), lo: pale(fg, bg) }; };
   const css = c => `rgb(${c.join(",")})`;
 
   // Chimera's vowel shapes (src/custom/chimera/chimera_vowels.h): log area per section, u o a e i
@@ -388,7 +392,7 @@
 
       // Colours: the high band in the screen colour, the low band paler; Mix fades the lot.
       const bg = rgbOf(C.bg), fg = rgbOf(C.fg), wet = 0.35 + 0.65 * mix;
-      const hi = vivid(fg), lo = lerp3(fg, [255, 255, 255], 0.55);
+      const hi = vivid(fg), lo = pale(fg, bg);
       const cR = pack(lerp3(bg, hi, wet)), cL = pack(lerp3(bg, lo, wet));
       const cLd = pack(lerp3(bg, lo, wet * 0.45)), cBg = pack(bg);
       const cDust = pack(lerp3(bg, fg, 0.55 * wet));

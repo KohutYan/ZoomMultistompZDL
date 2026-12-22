@@ -418,6 +418,28 @@
     return { slots: out, cost: budget - left };
   }
 
+  /* ---------- MIDI clock ---------- */
+
+  // MIDI clock is 24 ticks to the quarter note. The pedal's tempo range is 40 to 250 BPM.
+  const CLOCK_PPQN = 24;
+  const clockBpm = bpm => Math.max(40, Math.min(250, Number(bpm) || 120));
+  const clockInterval = bpm => 60000 / (clockBpm(bpm) * CLOCK_PPQN);
+
+  // The ticks to hand to the MIDI output now. `next` is when the next tick is due, `now` the current
+  // time and `ahead` how far to queue beyond it (the output plays each at its timestamp, so the queue
+  // carries the beat while the page's own timers are held back). Returns their times and the new `next`.
+  // Each tick is one interval after the one before it, so a tempo change takes effect from the next
+  // tick and the beat never drifts. A page that was held back longer than its queue starts again from
+  // now instead of firing the ticks it missed in one burst.
+  function clockTicks({ next, now, ahead, bpm }) {
+    const step = clockInterval(bpm);
+    const times = [];
+    let t = next;
+    if (t < now - step) t = now;
+    for (const until = now + ahead; t <= until; t += step) times.push(t);
+    return { times, next: t };
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -443,7 +465,11 @@
     VIBES,
     effectRole,
     seededRandom,
-    randomChain
+    randomChain,
+    CLOCK_PPQN,
+    clockBpm,
+    clockInterval,
+    clockTicks
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;

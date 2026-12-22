@@ -520,6 +520,69 @@ test("every name in the role table is a real effect of this project", () => {
   assert.ok(names.has("Cloud") && names.has("Spool"));
 });
 
+/* ---------- MIDI clock ---------- */
+
+test("the clock is 24 ticks to the beat, within the pedal's tempo range", () => {
+  assert.equal(core.CLOCK_PPQN, 24);
+  assert.equal(core.clockInterval(120), 60000 / (120 * 24));
+  assert.equal(core.clockInterval(60), 2 * core.clockInterval(120));
+  assert.equal(core.clockBpm(10), 40);
+  assert.equal(core.clockBpm(999), 250);
+  assert.equal(core.clockBpm("abc"), 120);
+  assert.equal(core.clockBpm(97.5), 97.5);
+});
+
+test("a second of queue at 120 BPM is 48 evenly spaced ticks, and the next call carries on", () => {
+  const a = core.clockTicks({ next: 1000, now: 1000, ahead: 999, bpm: 120 });
+  assert.equal(a.times.length, 48);
+  assert.equal(a.times[0], 1000);
+  const step = 60000 / (120 * 24);
+  a.times.forEach((t, i) => assert.ok(Math.abs(t - (1000 + i * step)) < 1e-6));
+  assert.ok(Math.abs(a.next - (1000 + 48 * step)) < 1e-6);
+  // A little later: only the ticks not yet queued
+  const b = core.clockTicks({ next: a.next, now: 1100, ahead: 999, bpm: 120 });
+  assert.ok(Math.abs(b.times[0] - a.next) < 1e-9);
+  assert.ok(b.times.at(-1) <= 2099);
+  assert.equal(b.times.length, 5);
+});
+
+test("over many calls the beat does not drift", () => {
+  let next = 0,
+    count = 0,
+    last = 0;
+  for (let now = 0; now < 60000; now += 37) {
+    const r = core.clockTicks({ next, now, ahead: 150, bpm: 133 });
+    count += r.times.length;
+    if (r.times.length) last = r.times.at(-1);
+    next = r.next;
+  }
+  // a minute at 133 BPM is 133 * 24 ticks, the first at 0
+  assert.ok(Math.abs(last - (count - 1) * core.clockInterval(133)) < 1e-6);
+  assert.ok(Math.abs(count - 133 * 24) <= 8, String(count));
+});
+
+test("a tempo change takes effect from the next tick", () => {
+  const a = core.clockTicks({ next: 0, now: 0, ahead: 100, bpm: 120 });
+  const b = core.clockTicks({ next: a.next, now: 100, ahead: 100, bpm: 60 });
+  assert.ok(Math.abs(b.times[0] - a.next) < 1e-9, "the tick already due keeps its time");
+  assert.ok(Math.abs(b.times[1] - b.times[0] - core.clockInterval(60)) < 1e-9);
+});
+
+test("a page held back past its queue starts again from now, with no burst of missed ticks", () => {
+  const r = core.clockTicks({ next: 1000, now: 9000, ahead: 100, bpm: 120 });
+  assert.equal(r.times[0], 9000);
+  assert.ok(r.times.length <= 6);
+  // one tick late is not a hold-up: it is sent as it is
+  const late = core.clockTicks({ next: 8990, now: 9000, ahead: 100, bpm: 120 });
+  assert.equal(late.times[0], 8990);
+});
+
+test("nothing is queued when the next tick lies beyond the horizon", () => {
+  const r = core.clockTicks({ next: 5000, now: 1000, ahead: 100, bpm: 120 });
+  assert.deepEqual(r.times, []);
+  assert.equal(r.next, 5000);
+});
+
 const cats = require("../editor/categories.js");
 
 test("effects are filed under a category the sidebar knows", () => {
