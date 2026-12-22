@@ -686,6 +686,28 @@
     background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--screen-fg) 16%,transparent) 0 10px,transparent 10px 20px)}
   .slot .fxview[data-mode=screen],.slot canvas.fxvis{border:4px solid var(--rubber);border-radius:10px}
 
+  /* Blocks: Copy / Paste / Favorite in the slot header, and the Favorites group in the effects list */
+  .blk-tools{display:inline-flex;gap:2px;flex:none}
+  #slots[data-view="grid"] .blk-tools{display:none}
+  .slot h3 .blk-btn{width:26px;height:26px;min-height:0;padding:0;display:grid;place-items:center;flex:none;background:transparent;
+    border:1px solid transparent;border-radius:6px;color:var(--muted);box-shadow:none}
+  .slot h3 .blk-btn:hover{background:var(--surface-hover);border-color:var(--line);color:var(--text)}
+  .blk-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .blk-btn.na{opacity:.32}
+  .blk-btn.is-on{color:var(--text)}
+  .blk-btn.is-on svg{fill:currentColor}
+  .fav-group{--c:var(--text-secondary)}
+  .fav-group>.cat-tile .cat-ico{--tile:var(--rubber);border-color:var(--rubber);color:#f4f4f2}
+  .fav-group>.cat-tile .cat-ico svg{fill:currentColor}
+  .fav-item{cursor:pointer;padding-top:5px;padding-bottom:5px}
+  .fav-item .fav-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .fav-item .fav-txt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fav-item .fav-fx{font-family:var(--mono);font-size:10px;color:var(--faint)}
+  .fav-item .fav-x{width:20px;height:20px;min-height:0;padding:0;display:grid;place-items:center;background:transparent;border:1px solid transparent;
+    border-radius:5px;color:var(--faint);font-size:15px;line-height:1;box-shadow:none}
+  .fav-item .fav-x:hover{background:var(--surface-hover);border-color:var(--line);color:var(--text)}
+  .fav-empty{margin:2px 0;font-size:11.5px;line-height:1.45;color:var(--faint)}
+
   /* ================= Narrow screens =================
      Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
   @media(max-width:960px){
@@ -1017,6 +1039,107 @@ function arrange(){
   // Inspector vs 6-Grid view + Selected node (either a slot 0..5 or a routing node 'in'|'route'|'mix'|'out')
   let selectedSlot=0;
   let selectedMstNode=null;
+
+  // Blocks: one slot as dialed in (effect, on/off, knob values). Copy / Paste moves one between slots and
+  // patches; a favorite is a named block. Both live in this browser, so they outlast a reload.
+  const CLIP_KEY="pe-slot-clip-v1", FAV_KEY="pe-fav-blocks-v1", FAV_CAT="\u2605fav";
+  const say=m=>{if(typeof banner==="function")banner(m);};
+  const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v==null?d:v;}catch(_){return d;}};
+  const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(_){say("This browser didn't keep it: its storage is off or full.");return false;}};
+  const validBlock=b=>!!b&&Number.isFinite(b.id)&&b.id>0&&Array.isArray(b.values);
+  const clipGet=()=>{const b=lsGet(CLIP_KEY,null);return validBlock(b)?b:null;};
+  const favList=()=>{const l=lsGet(FAV_KEY,[]);return Array.isArray(l)?l.filter(b=>validBlock(b)&&typeof b.name==="string"):[];};
+  const blockFxName=b=>(typeof BYID!=="undefined"&&BYID[b.id]?BYID[b.id].name:b.fx)||"Unknown effect";
+  const sameBlock=(a,b)=>!!a&&!!b&&a.id===b.id&&(a.on?1:0)===(b.on?1:0)&&a.values.length===b.values.length&&a.values.every((v,k)=>v===b.values[k]);
+  const curBlock=s=>typeof slotBlock==="function"&&typeof patch!=="undefined"&&patch?slotBlock(s):null;
+  const editLocked=()=>typeof editingBlocked==="function"&&editingBlocked();
+  function copySlot(s){
+    const b=curBlock(s);
+    if(!b){say(`Slot ${s+1} is empty: nothing to copy.`);return;}
+    if(!lsSet(CLIP_KEY,b))return;
+    say(`Copied ${blockFxName(b)} with its settings. Paste it into any slot, in this patch or another.`);
+    syncInspectorCards();
+  }
+  function placeBlock(s,b){
+    if(typeof patch==="undefined"||!patch){if(typeof window.loadDemoPatch==="function")window.loadDemoPatch();}
+    if(typeof setSlotBlock!=="function"||typeof patch==="undefined"||!patch||!patch.fx[s])return;
+    if(editLocked()){say("The pedal is busy or read-only: nothing was changed.");return;}
+    selectedMstNode=null;selectedSlot=s;
+    const run=typeof midiAction==="function"?midiAction(()=>setSlotBlock(s,b)):()=>setSlotBlock(s,b);
+    Promise.resolve(run()).then(ok=>{
+      if(ok===false)return;
+      const inst=typeof fsInstalled!=="undefined"&&fsInstalled;
+      say(inst&&!inst.has(b.id)
+        ?`${blockFxName(b)} is not on the pedal: slot ${s+1} stays silent until it is installed in the Effects tab.`
+        :`${blockFxName(b)} is in slot ${s+1} with its settings.`);
+    });
+  }
+  function pasteSlot(s){
+    const b=clipGet();
+    if(!b){say("Nothing copied yet: copy a slot first.");return;}
+    placeBlock(s,b);
+  }
+  function favSave(s){
+    const b=curBlock(s);
+    if(!b){say(`Slot ${s+1} is empty: nothing to keep.`);return;}
+    const fx=blockFxName(b), list=favList(), twin=list.find(x=>sameBlock(x,b));
+    const raw=prompt(`Name this ${fx} block:`,twin?twin.name:fx);
+    if(raw==null)return;
+    const name=raw.replace(/[\u0000-\u001f]/g,"").trim().slice(0,40);
+    if(!name){say("Nothing saved: a block needs a name.");return;}
+    const next=list.filter(x=>x.name!==name&&x!==twin);
+    next.unshift({...b,name,key:Date.now().toString(36)+Math.random().toString(36).slice(2,6)});
+    if(!lsSet(FAV_KEY,next))return;
+    openCats.add(FAV_CAT);
+    say(`Saved the block \u201c${name}\u201d. It is under Favorites in the effects list, in this browser.`);
+    syncInspectorCards();renderFxBrowser();
+  }
+  function favRemove(key){
+    const list=favList(), b=list.find(x=>x.key===key);if(!b)return;
+    if(!confirm(`Remove the block \u201c${b.name}\u201d from Favorites?`))return;
+    if(!lsSet(FAV_KEY,list.filter(x=>x.key!==key)))return;
+    syncInspectorCards();renderFxBrowser();
+  }
+  // Copy / Paste / Favorite in the slot header
+  const BLK_ICONS={
+    copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+    paste:'<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 12h6M9 16h4"/>',
+    fav:'<path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>'
+  };
+  function mountBlockTools(card,idx){
+    const h=card.querySelector("h3");if(!h)return;
+    let box=h.querySelector(".blk-tools");
+    if(!box){
+      box=document.createElement("span");box.className="blk-tools";
+      const mk=(kind,fn)=>{
+        const b=document.createElement("button");b.type="button";b.className="blk-btn";b.dataset.kind=kind;
+        b.innerHTML=svgIcon(BLK_ICONS[kind]);
+        b.onclick=ev=>{ev.stopPropagation();fn(idx);};
+        box.appendChild(b);
+      };
+      mk("copy",copySlot);mk("paste",pasteSlot);mk("fav",favSave);
+      h.insertBefore(box,h.querySelector(".slot-state"));
+    }
+    const b=curBlock(idx), clip=clipGet(), kept=b?favList().find(x=>sameBlock(x,b)):null;
+    const mod=/Mac|iPhone|iPad/.test(navigator.platform||"")?"\u2318":"Ctrl+";
+    const set=(kind,na,tip,on)=>{
+      const el=box.querySelector(`[data-kind="${kind}"]`);
+      el.classList.toggle("na",na);el.classList.toggle("is-on",!!on);el.title=tip;el.setAttribute("aria-label",tip);
+    };
+    set("copy",!b,b?`Copy this slot with its settings (${mod}C)`:"Empty slot: nothing to copy");
+    set("paste",!clip,clip?`Paste ${blockFxName(clip)} here with its settings (${mod}V)`:"Nothing copied yet");
+    set("fav",!b,!b?"Empty slot: nothing to keep":kept?`Kept in Favorites as \u201c${kept.name}\u201d. Click to rename or save again`:"Keep this slot in Favorites",kept);
+  }
+  document.addEventListener("keydown",e=>{
+    if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey||e.repeat)return;
+    const k=e.key.toLowerCase();if(k!=="c"&&k!=="v")return;
+    const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+    if(document.querySelector("dialog[open]")||shell.classList.contains("full-page")||selectedMstNode)return;
+    if(typeof patch==="undefined"||!patch)return;
+    if(k==="c"&&String(window.getSelection()||"").length)return;     // selected text: the browser's own copy
+    e.preventDefault();
+    if(k==="c")copySlot(selectedSlot);else pasteSlot(selectedSlot);
+  });
   // Offline demo routing fallback so Helix Path Split works even without a connected pedal
   let demoMst={mode:0,send:50,in:100,ra:100,rb:100,xf:50,master:100,curve:1,ma:100,mb:100,phase:0,inR:100,mR:100,out:0,muteA:0,muteB:0,solo:0};
   let demoZones=[0,1,2,3,3,3];
@@ -1139,6 +1262,7 @@ function arrange(){
       }
       mountSliders(card);
       mountStrip(card,idx);
+      mountBlockTools(card,idx);
       // Row pitch from the parameter count alone (242px is the left column without any hint line), so a
       // bypass hint appearing under the preview cannot change the spacing between faders.
       const kn=card.querySelector(".knobs");
@@ -1219,6 +1343,7 @@ function arrange(){
       const t=ev.dataTransfer.getData("text/plain")||"";
       if(t.startsWith("S")){const from=+t.slice(1);if(from!==s&&typeof slotSwap==="function")slotSwap(from,s);}
       else if(t.startsWith("FX:")){const id=+t.slice(3);if(typeof BYID!=="undefined"&&BYID[id]&&typeof setSlotEffect==="function"){selectedMstNode=null;selectedSlot=s;setSlotEffect(s,BYID[id]);}}
+      else if(t.startsWith("FAV:")){const b=favList().find(x=>x.key===t.slice(4));if(b)placeBlock(s,b);}
     };
     node.onclick=()=>{
       selectedMstNode=null;selectedSlot=s;syncInspectorCards();renderLcdChain();renderFxBrowser();
@@ -1417,6 +1542,7 @@ function arrange(){
         ev.preventDefault();el.classList.remove("drag-over");
         const t=ev.dataTransfer.getData("text/plain")||"";
         if(t.startsWith("S")){moveSlotToZone(+t.slice(1),z);}
+        else if(t.startsWith("FAV:")){say("Drop a favorite block onto a slot: it replaces what is there.");}
         else if(t.startsWith("FX:")){
           const id=+t.slice(3);
           const emptyIdx=patch.fx.findIndex((f,i)=>i<nSlots&&!f[1]);
@@ -1546,7 +1672,8 @@ function arrange(){
     const q=(fxSearch.value||"").trim().toLowerCase();
     const installed=typeof fsInstalled!=="undefined"&&fsInstalled;
     const curEid=(typeof patch!=="undefined"&&patch&&patch.fx&&patch.fx[selectedSlot])?patch.fx[selectedSlot][1]:0;
-    const fxSig=[q,[...openCats].join(),all.length,installed?[...installed].join():"-"].join("|");
+    const favs=favList();
+    const fxSig=[q,[...openCats].join(),all.length,installed?[...installed].join():"-",favs.map(b=>b.key+b.name).join()].join("|");
     if(fxSig===lastFxSig&&fxBody.firstChild){
       // Same list: only move the highlight, so the item under the cursor is not recreated.
       fxBody.querySelectorAll(".fxb-item").forEach(b=>b.classList.toggle("active",+b.dataset.id===curEid));
@@ -1557,6 +1684,64 @@ function arrange(){
     fxBody.innerHTML="";
     const order=["Custom","Delay","Reverb","Modulation","Drive","Dynamics","Filter","Amp","SFX"];
     let totalShown=0;
+
+    // Favorites: named blocks, each an effect with its settings
+    {
+      const items=q?favs.filter(b=>(b.name+" "+blockFxName(b)).toLowerCase().includes(q)):favs;
+      if(!q||items.length){
+        totalShown+=items.length;
+        const isOpen=q?true:openCats.has(FAV_CAT);
+        const grp=document.createElement("div");
+        grp.className="cat-group fav-group"+(isOpen?" open":"");
+        const head=document.createElement("button");
+        head.type="button";head.className="cat-tile";head.setAttribute("aria-expanded",String(isOpen));
+        head.innerHTML=
+          `<span class="cat-ico">${svgIcon(BLK_ICONS.fav)}</span>`+
+          `<span class="cat-tile-txt"><b>Favorites</b><span>${q?`${items.length} of ${favs.length}`:favs.length===1?"1 block":favs.length+" blocks"}</span></span>`+
+          `<span class="cat-chev">${svgIcon('<path d="M9 6l6 6-6 6"/>')}</span>`;
+        head.onclick=()=>{if(q)return;if(openCats.has(FAV_CAT))openCats.delete(FAV_CAT);else openCats.add(FAV_CAT);renderFxBrowser();};
+        grp.appendChild(head);
+        if(isOpen){
+          const sub=document.createElement("div");sub.className="cat-children";sub.setAttribute("role","group");
+          if(!items.length){
+            const p=document.createElement("p");p.className="fav-empty";
+            p.textContent="Dial in a slot, then press the star in its header to keep it here.";
+            sub.appendChild(p);
+          }
+          for(const b of items){
+            const e=typeof BYID!=="undefined"?BYID[b.id]:null, fx=blockFxName(b);
+            const isCust=!!e&&typeof DB!=="undefined"&&DB.custom&&DB.custom.some(x=>x.id===e.id);
+            const m=CAT_META[e?catKeyFor({...e,_custom:isCust}):"SFX"]||CAT_META.SFX;
+            const has=!installed||installed.has(b.id);
+            const btn=document.createElement("div");
+            btn.className="fxb-item fav-item"+(has?"":" not-installed");
+            btn.setAttribute("role","button");btn.tabIndex=0;btn.draggable=true;
+            btn.style.setProperty("--c",m.color);
+            const vals=e?e.params.map((pd,k)=>`${pd.name} ${b.values[k]}`).join(" \u00b7 "):"";
+            btn.title=`${b.name}: ${fx}${b.on?"":" (off)"}${vals?"\n"+vals:""}\n`+
+              (has?"Click to put it in the selected slot, or drag it onto a slot in the chain":"This effect is not on the pedal");
+            btn.ondragstart=ev=>{ev.dataTransfer.setData("text/plain","FAV:"+b.key);ev.dataTransfer.effectAllowed="copy";};
+            const go=()=>{placeBlock(selectedSlot,b);shell.classList.remove("side-open-mobile");};
+            btn.onclick=go;
+            btn.onkeydown=ev=>{if(ev.target===btn&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();go();}};
+            const ico=document.createElement("span");ico.className="fxb-mini-ico";ico.innerHTML=svgIcon(m.svg);
+            const nm=document.createElement("span");nm.className="fav-txt";
+            const nb=document.createElement("span");nb.className="nm";nb.textContent=b.name;
+            const nf=document.createElement("span");nf.className="fav-fx";nf.textContent=fx+(b.on?"":" \u00b7 off");
+            nm.append(nb,nf);
+            const meta=document.createElement("span");meta.className="meta";
+            const x=document.createElement("button");x.type="button";x.className="fav-x";x.textContent="\u00d7";
+            x.title=`Remove \u201c${b.name}\u201d from Favorites`;x.setAttribute("aria-label",x.title);
+            x.onclick=ev=>{ev.stopPropagation();favRemove(b.key);};
+            meta.appendChild(x);
+            btn.append(ico,nm,meta);
+            sub.appendChild(btn);
+          }
+          grp.appendChild(sub);
+        }
+        fxBody.appendChild(grp);
+      }
+    }
 
     for(const k of order){
       const allCat=all.filter(e=>catKeyFor(e)===k);
