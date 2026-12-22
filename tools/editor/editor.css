@@ -59,6 +59,11 @@
   --err: #b81d28;
   --screen-bg: #c2c8c8;
   --screen-fg: #2a353a; /* test: the same grey LCD as the other two (was #3346c4 / #e8efff) */
+  /* Modulation sources: dark enough to read on this enamel and on the grey LCD */
+  --mod-lfo1: 84 56 190;
+  --mod-lfo2: 0 110 100;
+  --mod-rnd: 150 84 0;
+  --mod-fx: 190 62 20;
   color-scheme: light;
 }
 /* MS-50G: brushed silver, grey reflective LCD */
@@ -88,6 +93,11 @@
   --err: #b81d28;
   --screen-bg: #c2c8c8;
   --screen-fg: #2a353a;
+  /* Modulation sources: dark enough to read on this enamel and on the grey LCD */
+  --mod-lfo1: 84 56 190;
+  --mod-lfo2: 0 110 100;
+  --mod-rnd: 150 84 0;
+  --mod-fx: 190 62 20;
   color-scheme: light;
 }
 /* MS-60B: crimson enamel with white silkscreen, grey reflective LCD */
@@ -117,6 +127,11 @@
   --err: #ffffff;
   --screen-bg: #c2c8c8;
   --screen-fg: #2a353a;
+  /* Modulation sources: light tints, as everything printed on crimson is */
+  --mod-lfo1: 205 190 255;
+  --mod-lfo2: 120 235 215;
+  --mod-rnd: 255 204 102;
+  --mod-fx: 255 176 150;
   /* Category colors of its own: light, and kept away from red, pink and orange, which melt into crimson */
   --cat-custom: #fbf3e6;
   --cat-delay: #63e6d2;
@@ -3329,6 +3344,13 @@ input[type="file"]::file-selector-button:hover {
   border-color: var(--line-hover);
   color: var(--faint);
 }
+/* An empty slot's hover paints its plus in the ink color: on a selected (inverted) box that is ink on ink */
+.chain-node.empty.sel .chain-box,
+.chain-node.empty.sel:hover .chain-box {
+  background: var(--screen-fg);
+  border-color: var(--screen-fg);
+  color: var(--screen-bg);
+}
 .chain-node.off.sel:not(.empty) .chain-box {
   background: var(--line-hover);
   color: var(--screen-bg);
@@ -3455,6 +3477,12 @@ input[type="file"]::file-selector-button:hover {
 }
 .fav-group > .cat-tile .cat-ico svg {
   fill: currentColor;
+}
+/* Black rubber sinks into crimson: there the tile is white with a crimson star, like the Connect button */
+:root[data-pedal-theme="ms60b"] .fav-group > .cat-tile .cat-ico {
+  --tile: #fff;
+  border-color: #fff;
+  color: var(--accent-ink);
 }
 .fav-item {
   cursor: pointer;
@@ -3787,6 +3815,56 @@ input[type="file"]::file-selector-button:hover {
   .diff-knob {
     padding-left: 10px;
   }
+}
+
+/* Modulation in the theme's own colors. The sources take theirs from the --mod-* tokens (editor/modulation.js
+   hands them to the engine); the effect-LFO cable color is fixed in the engine, so it is matched by its value. */
+[style*="255 138 101"] {
+  --src: var(--mod-fx) !important;
+}
+.mod-ctl input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.mod-ctl input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, rgb(var(--src)) calc(var(--p, 0) * 100%), var(--line-hover) 0);
+}
+.mod-ctl input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: rgb(var(--src));
+  border: 2px solid var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--control-border);
+}
+.mod-ctl input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-hover);
+}
+.mod-ctl input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--src));
+}
+.mod-ctl input[type="range"]::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(var(--src));
+  border: 2px solid var(--surface-raised);
+}
+/* Light tints do not read on the grey LCD: on crimson the scopes are dark wells instead */
+:root[data-pedal-theme="ms60b"] .mod-scope {
+  background: var(--rubber);
 }
 
 /* ================= Narrow screens =================

@@ -20,6 +20,7 @@
       if (next === appliedTheme) return;
       appliedTheme = next;
       document.documentElement.setAttribute("data-pedal-theme", next);
+      S.syncModColors();
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute("content", THEME_META[next] || THEME_META.ms70cdr);
       if (redraw)

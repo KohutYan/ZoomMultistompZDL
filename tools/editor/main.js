@@ -25,6 +25,7 @@
     pe.hidden = false;
     for (const n of [...pe.children]) if (!(n.tagName === "DIALOG" || n.id === "noticeBar")) n.hidden = true;
 
+    Shell.parts.modulation(S);
     Shell.parts.theme(S);
 
     // A slot's On/Off lands a moment after the click and fires no render event: follow the card's
@@ -40,6 +41,7 @@
     }).observe(S.slotsEl, { attributes: true, attributeFilter: ["class"], subtree: true });
 
     window.addEventListener("pe:render", () => {
+      S.syncModColors();
       S.syncInspectorCards();
       S.renderLcdChain();
       S.renderRouteInspector();

@@ -14,6 +14,7 @@ const CORE = [
   "./editor/inspector.js",
   "./editor/chain.js",
   "./editor/fxbrowser.js",
+  "./editor/modulation.js",
   "./editor/theme.js",
   "./editor/main.js",
   "./patch_editor.html",

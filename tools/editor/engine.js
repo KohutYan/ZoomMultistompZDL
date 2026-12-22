@@ -4,7 +4,7 @@
    "is this there" in plain terms. Nothing is cached: every read is the engine's value at that moment. */
 (function (root) {
   "use strict";
-  /* global patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
+  /* global MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, dspBudget, editingBlocked, formatKnobVal, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
   const read = get => {
     try {
       return get();
@@ -59,7 +59,13 @@
     get mstZones() {
       return read(() => mstZones);
     },
+    get MOD() {
+      return read(() => MOD);
+    },
     // Functions
+    get modSync() {
+      return read(() => modSync);
+    },
     get bankSize() {
       return read(() => bankSize);
     },
