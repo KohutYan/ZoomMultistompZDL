@@ -3,6 +3,7 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.layout=function(S){
   const {$}=S;
   const {svgIcon}=root.EditorCategories;
@@ -177,7 +178,7 @@ Shell.parts.layout=function(S){
   const bpmInput=document.createElement("input");bpmInput.id="bpmInput";bpmInput.type="number";bpmInput.min="40";bpmInput.max="250";bpmInput.value="120";bpmInput.setAttribute("aria-label","Patch BPM");
   const bpmLbl1=document.createElement("span");bpmLbl1.textContent="BPM";
   const bpmTap=document.createElement("button");bpmTap.id="bpmTap";bpmTap.type="button";bpmTap.textContent="TAP";
-  bpmInput.onchange=()=>{if(typeof window.setPatchTempo==="function")window.setPatchTempo(+bpmInput.value);};
+  bpmInput.onchange=()=>{if(E.setPatchTempo)E.setPatchTempo(+bpmInput.value);};
   let tapTimes=[];
   bpmTap.onclick=()=>{
     const now=performance.now();tapTimes=tapTimes.filter(t=>now-t<2200);tapTimes.push(now);
@@ -185,7 +186,7 @@ Shell.parts.layout=function(S){
       const avg=(tapTimes[tapTimes.length-1]-tapTimes[0])/(tapTimes.length-1);
       const bpm=Math.max(40,Math.min(250,Math.round(60000/avg)));
       bpmInput.value=String(bpm);
-      if(typeof window.setPatchTempo==="function")window.setPatchTempo(bpm);
+      if(E.setPatchTempo)E.setPatchTempo(bpm);
     }
     if($("tapTempo")&&!$("tapTempo").hidden)$("tapTempo").click();
   };

@@ -5,6 +5,7 @@ const CORE = [
   "./editor/editor.css",
   "./editor/core.js",
   "./editor/categories.js",
+  "./editor/engine.js",
   "./editor/layout.js",
   "./editor/drop.js",
   "./editor/diff.js",

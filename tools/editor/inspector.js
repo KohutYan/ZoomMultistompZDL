@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.inspector=function(S){
   const {$}=S;
   const {CAT_META,catKeyFor}=root.EditorCategories;
@@ -62,14 +63,14 @@ Shell.parts.inspector=function(S){
   // of the DSP budget. It pairs with the "SLOT n / On" header of the left column.
   function mountStrip(card,idx){
     const kn=card.querySelector(".knobs");
-    if(!kn||typeof patch==="undefined"||!patch||!patch.fx[idx])return;
-    const eid=patch.fx[idx][1], e=eid&&typeof BYID!=="undefined"?BYID[eid]:null;
+    if(!kn||!E.patch||!E.patch.fx[idx])return;
+    const eid=E.patch.fx[idx][1], e=eid&&E.BYID!==undefined?E.BYID[eid]:null;
     let strip=kn.querySelector(":scope>.slot-strip");
     if(!e){if(strip)strip.remove();return;}
-    const isCust=typeof DB!=="undefined"&&DB.custom&&DB.custom.some(x=>x.id===e.id);
+    const isCust=E.DB!==undefined&&E.DB.custom&&E.DB.custom.some(x=>x.id===e.id);
     const ck=catKeyFor({...e,_custom:isCust}), meta=CAT_META[ck]||CAT_META.SFX;
-    const installed=typeof fsInstalled!=="undefined"&&fsInstalled;
-    const budget=typeof dspBudget==="function"?dspBudget():228;
+    const installed=E.fsInstalled;
+    const budget=E.dspBudget?E.dspBudget():228;
     const cost=Number.isFinite(e.cost)?Math.round(e.cost):null;
     const sig=[e.id,ck,installed?installed.has(e.id):"?",budget,cost,!!e.lfoTarget].join("|");
     if(strip&&strip.dataset.sig===sig)return;
@@ -97,7 +98,7 @@ Shell.parts.inspector=function(S){
   }
 
   function syncInspectorCards(){
-    const hasP=typeof patch!=="undefined"&&!!patch;
+    const hasP=E.patch!==undefined&&!!E.patch;
     slotsEl.hidden=!hasP||!!S.selectedMstNode;
     S.routeInsp.hidden=!hasP||!S.selectedMstNode;
     const cards=[...slotsEl.querySelectorAll(".slot")];
@@ -147,7 +148,7 @@ Shell.parts.inspector=function(S){
     back.onclick=()=>{S.selectedMstNode=null;syncInspectorCards();S.renderLcdChain();};
     head.append(h3,back);
     const grid=document.createElement("div");grid.className="ri-grid";
-    const defs=typeof MST!=="undefined"?MST:{};
+    const defs=E.MST!==undefined?E.MST:{};
     for(const k of spec.keys){
       const d=defs[k];if(!d)continue;
       const row=document.createElement("label");row.className="ri-row";
@@ -155,7 +156,7 @@ Shell.parts.inspector=function(S){
       row.appendChild(lbl);
       if(d.options){
         const sel=document.createElement("select");
-        const nOpt=S.isLiveMst()&&typeof mstMax==="function"?mstMax(k)+1:d.options.length;
+        const nOpt=S.isLiveMst()&&E.mstMax?E.mstMax(k)+1:d.options.length;
         d.options.slice(0,nOpt).forEach((opt,idx)=>{const o=document.createElement("option");o.value=String(idx);o.textContent=opt;sel.appendChild(o);});
         sel.value=String(mv[k]|0);
         sel.onchange=()=>S.setRoutingParam(k,+sel.value,false);
@@ -163,7 +164,7 @@ Shell.parts.inspector=function(S){
       }else{
         const inp=document.createElement("input");inp.type="range";inp.min="0";inp.max=String(d.max||100);inp.value=String(mv[k]|0);
         const out=document.createElement("output");
-        const fmt=v=>d.pan?(typeof mstPan==="function"?mstPan(v):v+"%"):v+"%";
+        const fmt=v=>d.pan?(E.mstPan?E.mstPan(v):v+"%"):v+"%";
         out.textContent=fmt(+inp.value);
         inp.oninput=()=>{out.textContent=fmt(+inp.value);S.setRoutingParam(k,+inp.value,true);};
         row.append(inp,out);

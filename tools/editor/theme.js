@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.theme=function(S){
   const {}=S;
   const {resolvePedalTheme:resolvePedalThemeCore}=root.EditorCore;
@@ -9,7 +10,7 @@ Shell.parts.theme=function(S){
   // Pedal color themes
   const PEDAL_THEME_KEY="pe-pedal-theme-v1";
   const THEME_META={ms70cdr:"#90b5dc",ms50g:"#b3b7bb",ms60b:"#871624"};
-  const resolvePedalTheme=pref=>resolvePedalThemeCore(pref,(typeof PEDAL_ID!=="undefined"&&PEDAL_ID)?PEDAL_ID.id:0);
+  const resolvePedalTheme=pref=>resolvePedalThemeCore(pref,(E.PEDAL_ID)?E.PEDAL_ID.id:0);
   let appliedTheme="";
   const applyPedalTheme=(redraw=true)=>{
     const stored=(typeof localStorage!=="undefined"&&localStorage.getItem(PEDAL_THEME_KEY))||"auto";
@@ -22,7 +23,7 @@ Shell.parts.theme=function(S){
     document.documentElement.setAttribute("data-pedal-theme",next);
     const meta=document.querySelector('meta[name="theme-color"]');
     if(meta)meta.setAttribute("content",THEME_META[next]||THEME_META.ms70cdr);
-    if(redraw)try{if(typeof render==="function")render();}catch(e){}
+    if(redraw)try{if(E.render)E.render();}catch(e){}
   };
   S.themeSel.onchange=()=>{try{localStorage.setItem(PEDAL_THEME_KEY,S.themeSel.value);}catch(_){}applyPedalTheme(true);};
   applyPedalTheme(false);

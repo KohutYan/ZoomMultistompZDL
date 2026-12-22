@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.drop=function(S){
   const {$,say}=S;
   const {classifyFiles}=root.EditorCore;
@@ -30,7 +31,7 @@ Shell.parts.drop=function(S){
           giveFiles(inp,[list[0]]);
           const ok=await inp.onchange({target:inp});
           if(ok===false)return;                       // its own notice says why
-          const live=typeof midiOut!=="undefined"&&!!midiOut;
+          const live=E.midiOut!==undefined&&!!E.midiOut;
           notes.push(`Loaded the patch from ${list[0].name}${live?" into the pedal's edit buffer: Save to pedal keeps it":""}`+
             (list.length>1?` (${list.length-1} more patch file${list.length>2?"s":""} left out: one patch loads at a time)`:""));
           tab=tab||"grid";

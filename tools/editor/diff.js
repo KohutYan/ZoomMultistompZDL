@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.diff=function(S){
   const {$}=S;
   const {patchesFromBytes,clonePatch,uniqueNameIndex,diffPatches,diffSummary}=root.EditorCore;
@@ -10,28 +11,28 @@ Shell.parts.diff=function(S){
   // one stored on the pedal under its number, the pedal's bank, the browser's library and files added here
   // (one patch, or a bank backup with many). Nothing here writes anywhere: it only reads and draws.
   const diffDlg=$("diffDialog"), diffFiles=[];
-  const decodeRaw=raw=>{try{return raw&&raw.length===146&&typeof decodePatch==="function"?clonePatch(decodePatch(Array.from(raw))):null;}catch(_){return null;}};
+  const decodeRaw=raw=>{try{return raw&&raw.length===146&&E.decodePatch?clonePatch(E.decodePatch(Array.from(raw))):null;}catch(_){return null;}};
   function diffSources(){
     const groups=[];
-    const cur=typeof patch!=="undefined"&&patch&&!patch.g1?patch:null;
-    const live=typeof midiOut!=="undefined"&&!!midiOut;
+    const cur=E.patch&&!E.patch.g1?E.patch:null;
+    const live=E.midiOut!==undefined&&!!E.midiOut;
     const here=[];
     if(cur)here.push({key:"cur",label:"Being edited: "+(cur.name||"Untitled"),get:()=>clonePatch(cur)});
-    if(live&&typeof curProg!=="undefined"&&curProg!=null&&libraryRaw[curProg])
-      here.push({key:"stored",label:`Stored on the pedal: ${String(curProg+1).padStart(2,"0")} ${(library[curProg]&&library[curProg].name)||""}`,get:()=>decodeRaw(libraryRaw[curProg])});
+    if(live&&E.curProg!=null&&E.libraryRaw[E.curProg])
+      here.push({key:"stored",label:`Stored on the pedal: ${String(E.curProg+1).padStart(2,"0")} ${(E.library[E.curProg]&&E.library[E.curProg].name)||""}`,get:()=>decodeRaw(E.libraryRaw[E.curProg])});
     if(here.length)groups.push(["This patch",here]);
     if(diffFiles.length)groups.push(["Added files",diffFiles.map((f,i)=>({key:"file:"+i,label:f.label,get:()=>decodeRaw(f.raw)}))]);
-    if(typeof libraryRaw!=="undefined"){
-      const n=typeof bankSize==="function"?bankSize():50, bank=[];
-      for(let i=0;i<n;i++)if(libraryRaw[i]&&libraryRaw[i].length===146)
-        bank.push({key:"bank:"+i,label:`${String(i+1).padStart(2,"0")} ${(library[i]&&library[i].name)||""}`,get:()=>decodeRaw(libraryRaw[i])});
+    if(E.libraryRaw!==undefined){
+      const n=E.bankSize?E.bankSize():50, bank=[];
+      for(let i=0;i<n;i++)if(E.libraryRaw[i]&&E.libraryRaw[i].length===146)
+        bank.push({key:"bank:"+i,label:`${String(i+1).padStart(2,"0")} ${(E.library[i]&&E.library[i].name)||""}`,get:()=>decodeRaw(E.libraryRaw[i])});
       if(bank.length)groups.push(["On the pedal",bank]);
     }
-    if(typeof LLIB!=="undefined"&&LLIB&&Array.isArray(LLIB.folders)&&typeof bytesFromB64==="function"){
+    if(E.LLIB&&Array.isArray(E.LLIB.folders)&&E.bytesFromB64){
       const lib=[];
-      LLIB.folders.forEach((f,fi)=>(f.patches||[]).forEach((e,k)=>{
+      E.LLIB.folders.forEach((f,fi)=>(f.patches||[]).forEach((e,k)=>{
         if(!e||typeof e.raw!=="string")return;
-        lib.push({key:`lib:${fi}:${k}`,label:`${f.name||"Library"} / ${e.name||"patch "+(k+1)}`,get:()=>{try{return decodeRaw(bytesFromB64(e.raw));}catch(_){return null;}}});
+        lib.push({key:`lib:${fi}:${k}`,label:`${f.name||"Library"} / ${e.name||"E.patch "+(k+1)}`,get:()=>{try{return decodeRaw(E.bytesFromB64(e.raw));}catch(_){return null;}}});
       }));
       if(lib.length)groups.push(["My library",lib]);
     }
@@ -57,7 +58,7 @@ Shell.parts.diff=function(S){
     if(all.length<2){sum.textContent="Only one patch to look at so far. Add a file or drop one here, or connect the pedal to compare with what it stores.";return;}
     if(!pa||!pb){sum.textContent="One of these could not be read as a patch.";return;}
     if(sa.key===sb.key){sum.textContent="Both sides are the same patch. Pick another one on either side.";return;}
-    const d=diffPatches(pa,pb,{effectOf:id=>typeof BYID!=="undefined"&&BYID[id]||null,formatKnobVal:typeof formatKnobVal==="function"?formatKnobVal:null});
+    const d=diffPatches(pa,pb,{effectOf:id=>E.BYID!==undefined&&E.BYID[id]||null,formatKnobVal:E.formatKnobVal?E.formatKnobVal:null});
     sum.textContent=diffSummary(d);
     const line=(cls,cells)=>{const r=document.createElement("div");r.className=cls;for(const c of cells){const x=document.createElement("span");if(c&&c.cls)x.className=c.cls;x.textContent=c&&c.cls?c.t:c;r.appendChild(x);}return r;};
     for(const m of d.meta)body.appendChild(line("diff-row meta changed",[{cls:"diff-no",t:m.name},{cls:"diff-a",t:m.a},{cls:"diff-arrow",t:"→"},{cls:"diff-b",t:m.b},{cls:"diff-tag",t:"Changed"}]));
@@ -85,8 +86,8 @@ Shell.parts.diff=function(S){
     // The patch number can be unknown (shown as "--") while the buffer has edits: then the bank patch that
     // carries the same name, if there is exactly one, is the likely "before".
     let twin=null;
-    if(!hasStored&&typeof patch!=="undefined"&&patch&&typeof library!=="undefined"){
-      const at=uniqueNameIndex(patch.name,library.map((p,i)=>p&&libraryRaw[i]?p.name:null));
+    if(!hasStored&&E.patch&&E.library!==undefined){
+      const at=uniqueNameIndex(E.patch.name,E.library.map((p,i)=>p&&E.libraryRaw[i]?p.name:null));
       if(at>=0&&keys.includes("bank:"+at))twin="bank:"+at;
     }
     diffRender.wantA=hasStored?"stored":twin||keys.find(k=>k!=="cur")||keys[0];

@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.blocks=function(S){
   const {say}=S;
   const {validBlock,sameBlock}=root.EditorCore;
@@ -15,9 +16,9 @@ Shell.parts.blocks=function(S){
   const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(_){say("This browser didn't keep it: its storage is off or full.");return false;}};
   const clipGet=()=>{const b=lsGet(CLIP_KEY,null);return validBlock(b)?b:null;};
   const favList=()=>{const l=lsGet(FAV_KEY,[]);return Array.isArray(l)?l.filter(b=>validBlock(b)&&typeof b.name==="string"):[];};
-  const blockFxName=b=>(typeof BYID!=="undefined"&&BYID[b.id]?BYID[b.id].name:b.fx)||"Unknown effect";
-  const curBlock=s=>typeof slotBlock==="function"&&typeof patch!=="undefined"&&patch?slotBlock(s):null;
-  const editLocked=()=>typeof editingBlocked==="function"&&editingBlocked();
+  const blockFxName=b=>(E.BYID!==undefined&&E.BYID[b.id]?E.BYID[b.id].name:b.fx)||"Unknown effect";
+  const curBlock=s=>E.slotBlock&&E.patch?E.slotBlock(s):null;
+  const editLocked=()=>E.editingBlocked&&E.editingBlocked();
   function copySlot(s){
     const b=curBlock(s);
     if(!b){say(`Slot ${s+1} is empty: nothing to copy.`);return;}
@@ -26,14 +27,14 @@ Shell.parts.blocks=function(S){
     S.syncInspectorCards();
   }
   function placeBlock(s,b){
-    if(typeof patch==="undefined"||!patch){if(typeof window.loadDemoPatch==="function")window.loadDemoPatch();}
-    if(typeof setSlotBlock!=="function"||typeof patch==="undefined"||!patch||!patch.fx[s])return;
+    if(!E.patch){if(E.loadDemoPatch)E.loadDemoPatch();}
+    if(!E.setSlotBlock||!E.patch||!E.patch.fx[s])return;
     if(editLocked()){say("The pedal is busy or read-only: nothing was changed.");return;}
     S.selectedMstNode=null;S.selectedSlot=s;
-    const run=typeof midiAction==="function"?midiAction(()=>setSlotBlock(s,b)):()=>setSlotBlock(s,b);
+    const run=E.midiAction?E.midiAction(()=>E.setSlotBlock(s,b)):()=>E.setSlotBlock(s,b);
     Promise.resolve(run()).then(ok=>{
       if(ok===false)return;
-      const inst=typeof fsInstalled!=="undefined"&&fsInstalled;
+      const inst=E.fsInstalled;
       say(inst&&!inst.has(b.id)
         ?`${blockFxName(b)} is not on the pedal: slot ${s+1} stays silent until it is installed in the Effects tab.`
         :`${blockFxName(b)} is in slot ${s+1} with its settings.`);
@@ -100,7 +101,7 @@ Shell.parts.blocks=function(S){
     const k=e.key.toLowerCase();if(k!=="c"&&k!=="v")return;
     const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
     if(document.querySelector("dialog[open]")||S.shell.classList.contains("full-page")||S.selectedMstNode)return;
-    if(typeof patch==="undefined"||!patch)return;
+    if(!E.patch)return;
     if(k==="c"&&String(window.getSelection()||"").length)return;     // selected text: the browser's own copy
     e.preventDefault();
     if(k==="c")copySlot(S.selectedSlot);else pasteSlot(S.selectedSlot);

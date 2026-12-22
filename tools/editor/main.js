@@ -3,11 +3,12 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 // S carries what more than one part needs: the page frame's elements, each part's entry points, and which
 // slot or routing node is selected. A part reads another's function from S when it calls it, never earlier.
 Shell.arrange=function(){
   const $=id=>document.getElementById(id);
-  const S={$,say:msg=>{if(typeof banner==="function")banner(msg);},selectedSlot:0,selectedMstNode:null,showMod:false};
+  const S={$,say:msg=>{if(E.banner)E.banner(msg);},selectedSlot:0,selectedMstNode:null,showMod:false};
   for(const part of ["layout","drop","diff","blocks","routing","inspector","chain","fxbrowser"])Shell.parts[part](S);
 
   // Keep drawers/dialogs visible outside #pe
@@ -29,20 +30,20 @@ Shell.arrange=function(){
   window.addEventListener("pe:mst",()=>{S.renderLcdChain();S.renderRouteInspector();});
 
   // Auto-load demo patch when opened offline without a #patch= link, so the Signal Chain is immediately alive
-  if((typeof patch==="undefined"||!patch)&&!(location.hash&&location.hash.includes("patch="))&&typeof window.loadDemoPatch==="function"){
-    window.loadDemoPatch();
+  if((!E.patch)&&!(location.hash&&location.hash.includes("patch="))&&E.loadDemoPatch){
+    E.loadDemoPatch();
   }else{
-    try{if(typeof render==="function")render();}catch(e){}
+    try{if(E.render)E.render();}catch(e){}
   }
 
   const model=$("mwModel");
-  const syncModel=()=>{try{const on=!!midiOut&&midiOut.state!=="disconnected";
-    model.textContent=PEDAL_ID?PEDAL_ID.model+(PEDAL_ID.fw?" · "+(typeof fwLabel==="function"?fwLabel(PEDAL_ID):PEDAL_ID.fw):"")+(READ_ONLY?" · read-only":""):on?"Connecting…":"";
+  const syncModel=()=>{try{const on=!!E.midiOut&&E.midiOut.state!=="disconnected";
+    model.textContent=E.PEDAL_ID?E.PEDAL_ID.model+(E.PEDAL_ID.fw?" · "+(E.fwLabel?E.fwLabel(E.PEDAL_ID):E.PEDAL_ID.fw):"")+(E.READ_ONLY?" · read-only":""):on?"Connecting…":"";
     model.hidden=!model.textContent;
     S.shell.classList.toggle("mw-online",on);
     const cs=$("connectionState"),cb=$("connect");
     if(cs&&cb)cb.title=(cs.textContent||"").replace(/^[●○]\s*/,"");
-    S.lcdChain.classList.toggle("offline-demo",!on&&!PEDAL_ID);
+    S.lcdChain.classList.toggle("offline-demo",!on&&!E.PEDAL_ID);
     S.applyPedalTheme(true);}catch(e){}};
   syncModel();setInterval(syncModel,2000);
 };

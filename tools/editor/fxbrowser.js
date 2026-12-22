@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.fxbrowser=function(S){
   const {$}=S;
   const {CAT_META,catKeyFor,svgIcon}=root.EditorCategories;
@@ -12,10 +13,10 @@ Shell.parts.fxbrowser=function(S){
   let lastFxSig="";
 
   function allBrowserEffects(){
-    if(typeof DB==="undefined")return [];
-    const custom=(DB.custom||[]).filter(e=>!e.legacy&&!e.namSlot&&!e.cabSlot).map(e=>({...e,_custom:true}));
-    const stock=(DB.stock||[]).filter(e=>!e.legacy);
-    const ext=(typeof fsExternalFx!=="undefined"&&fsExternalFx)?[...fsExternalFx.values()].map(e=>({...e,_custom:true,_ext:true})):[];
+    if(E.DB===undefined)return [];
+    const custom=(E.DB.custom||[]).filter(e=>!e.legacy&&!e.namSlot&&!e.cabSlot).map(e=>({...e,_custom:true}));
+    const stock=(E.DB.stock||[]).filter(e=>!e.legacy);
+    const ext=(E.fsExternalFx)?[...E.fsExternalFx.values()].map(e=>({...e,_custom:true,_ext:true})):[];
     const seen=new Set(), out=[];
     for(const e of [...ext,...custom,...stock]){if(!e||!e.id||seen.has(e.id))continue;seen.add(e.id);out.push(e);}
     return out;
@@ -24,8 +25,8 @@ Shell.parts.fxbrowser=function(S){
   function renderFxBrowser(){
     const all=allBrowserEffects();
     const q=(fxSearch.value||"").trim().toLowerCase();
-    const installed=typeof fsInstalled!=="undefined"&&fsInstalled;
-    const curEid=(typeof patch!=="undefined"&&patch&&patch.fx&&patch.fx[S.selectedSlot])?patch.fx[S.selectedSlot][1]:0;
+    const installed=E.fsInstalled;
+    const curEid=(E.patch&&E.patch.fx&&E.patch.fx[S.selectedSlot])?E.patch.fx[S.selectedSlot][1]:0;
     const favs=S.favList();
     const fxSig=[q,[...openCats].join(),all.length,installed?[...installed].join():"-",favs.map(b=>b.key+b.name).join()].join("|");
     if(fxSig===lastFxSig&&fxBody.firstChild){
@@ -63,8 +64,8 @@ Shell.parts.fxbrowser=function(S){
             sub.appendChild(p);
           }
           for(const b of items){
-            const e=typeof BYID!=="undefined"?BYID[b.id]:null, fx=S.blockFxName(b);
-            const isCust=!!e&&typeof DB!=="undefined"&&DB.custom&&DB.custom.some(x=>x.id===e.id);
+            const e=E.BYID!==undefined?E.BYID[b.id]:null, fx=S.blockFxName(b);
+            const isCust=!!e&&E.DB!==undefined&&E.DB.custom&&E.DB.custom.some(x=>x.id===e.id);
             const m=CAT_META[e?catKeyFor({...e,_custom:isCust}):"SFX"]||CAT_META.SFX;
             const has=!installed||installed.has(b.id);
             const btn=document.createElement("div");
@@ -149,8 +150,8 @@ Shell.parts.fxbrowser=function(S){
             :`${e.name} is not on the pedal — install it in the Effects tab. Click still loads it into the selected slot.`;
           btn.ondragstart=ev=>{ev.dataTransfer.setData("text/plain","FX:"+e.id);ev.dataTransfer.effectAllowed="copy";};
           btn.onclick=()=>{
-            if(typeof patch==="undefined"||!patch){if(typeof window.loadDemoPatch==="function")window.loadDemoPatch();}
-            if(typeof setSlotEffect==="function")setSlotEffect(S.selectedSlot,e);
+            if(!E.patch){if(E.loadDemoPatch)E.loadDemoPatch();}
+            if(E.setSlotEffect)E.setSlotEffect(S.selectedSlot,e);
             S.shell.classList.remove("side-open-mobile");            // on a narrow screen, show the result
           };
           const ico=document.createElement("span");ico.className="fxb-mini-ico";ico.innerHTML=svgIcon(m.svg);

@@ -2,14 +2,15 @@
 (function(root){
 'use strict';
 const Shell=root.EditorShell=root.EditorShell||{parts:{}};
+const E=root.EditorEngine;
 Shell.parts.chain=function(S){
   const {$,say}=S;
   const {CAT_META,catKeyFor,svgIcon}=root.EditorCategories;
 
   function makeChainNode(s,nSlots,isSplit){
-    const f=patch.fx[s];const eid=f[1],on=!!f[0];
-    const e=eid&&typeof BYID!=="undefined"?BYID[eid]:null;
-    const isCust=e&&DB.custom&&DB.custom.some(x=>x.id===e.id);
+    const f=E.patch.fx[s];const eid=f[1],on=!!f[0];
+    const e=eid&&E.BYID!==undefined?E.BYID[eid]:null;
+    const isCust=e&&E.DB.custom&&E.DB.custom.some(x=>x.id===e.id);
     const ck=e?catKeyFor({...e,_custom:isCust}):null;
     const meta=ck?CAT_META[ck]:null;
 
@@ -24,13 +25,13 @@ Shell.parts.chain=function(S){
     node.ondrop=ev=>{
       ev.preventDefault();ev.stopPropagation();node.classList.remove("drag-over");
       const t=ev.dataTransfer.getData("text/plain")||"";
-      if(t.startsWith("S")){const from=+t.slice(1);if(from!==s&&typeof slotSwap==="function")slotSwap(from,s);}
-      else if(t.startsWith("FX:")){const id=+t.slice(3);if(typeof BYID!=="undefined"&&BYID[id]&&typeof setSlotEffect==="function"){S.selectedMstNode=null;S.selectedSlot=s;setSlotEffect(s,BYID[id]);}}
+      if(t.startsWith("S")){const from=+t.slice(1);if(from!==s&&E.slotSwap)E.slotSwap(from,s);}
+      else if(t.startsWith("FX:")){const id=+t.slice(3);if(E.BYID!==undefined&&E.BYID[id]&&E.setSlotEffect){S.selectedMstNode=null;S.selectedSlot=s;E.setSlotEffect(s,E.BYID[id]);}}
       else if(t.startsWith("FAV:")){const b=S.favList().find(x=>x.key===t.slice(4));if(b)S.placeBlock(s,b);}
     };
     node.onclick=()=>{
       S.selectedMstNode=null;S.selectedSlot=s;S.syncInspectorCards();renderLcdChain();S.renderFxBrowser();
-      if(typeof setActiveSlot==="function")try{setActiveSlot(s,false);}catch(_){}
+      if(E.setActiveSlot)try{E.setActiveSlot(s,false);}catch(_){}
     };
     const box=document.createElement("div");box.className="chain-box";
     box.innerHTML=meta?svgIcon(meta.svg):svgIcon('<path d="M12 6v12M6 12h12"/>');
@@ -58,28 +59,28 @@ Shell.parts.chain=function(S){
 
   // Render Signal Chain Canvas (SVG-wired Serial wire OR Parallel/Split 2-bus loop)
   function renderLcdChain(){
-    const hasP=typeof patch!=="undefined"&&!!patch;
+    const hasP=E.patch!==undefined&&!!E.patch;
     S.lcdChain.hidden=!hasP;
     if(!hasP){drawWiresNow=null;return;}
-    const bpm=patch.tempo||120;
+    const bpm=E.patch.tempo||120;
     if(document.activeElement!==S.bpmInput)S.bpmInput.value=String(bpm);
-    const nSlots=patch.g1?5:6;
+    const nSlots=E.patch.g1?5:6;
     if(S.selectedSlot>=nSlots)S.selectedSlot=0;
     const mv=S.curMstVal(), zones=S.curMstZones();
     const isPar=mv.mode===1||mv.mode===2;
     const live=S.isLiveMst();
-    const stereoIn=!live||(typeof mstStereo==="function"&&mstStereo());
+    const stereoIn=!live||(E.mstStereo&&E.mstStereo());
     const inputSel=live?document.querySelector("#mstRouting .mst-setup select"):null;
     // Elements are rebuilt only when the layout changes. Selection, bypass, mode and mute states are
     // patched in place: recreating the node under the cursor drops its hover and replays the CSS
     // transition, which showed as a flicker on every click.
-    const sendTxt=typeof mstPan==="function"?mstPan(mv.send):"AB";
-    const xfTxt=typeof mstPan==="function"?mstPan(mv.xf):"AB";
-    const fxNow=patch.fx.slice(0,nSlots);
-    const structSig=JSON.stringify([nSlots,fxNow.map(f=>{const e=f[1]&&typeof BYID!=="undefined"?BYID[f[1]]:null;return [f[1],e?e.name:"",e?e.cost:0];}),
+    const sendTxt=E.mstPan?E.mstPan(mv.send):"AB";
+    const xfTxt=E.mstPan?E.mstPan(mv.xf):"AB";
+    const fxNow=E.patch.fx.slice(0,nSlots);
+    const structSig=JSON.stringify([nSlots,fxNow.map(f=>{const e=f[1]&&E.BYID!==undefined?E.BYID[f[1]]:null;return [f[1],e?e.name:"",e?e.cost:0];}),
       isPar,isPar?[zones,sendTxt,xfTxt]:0]);
     const headSig=[live,stereoIn,!!inputSel].join();
-    const viewKey=[mv.mode,S.selectedMstNode||"",S.selectedSlot,patch.fx[S.selectedSlot]?patch.fx[S.selectedSlot][1]:0,isPar?zones.join(","):""].join("|");
+    const viewKey=[mv.mode,S.selectedMstNode||"",S.selectedSlot,E.patch.fx[S.selectedSlot]?E.patch.fx[S.selectedSlot][1]:0,isPar?zones.join(","):""].join("|");
     const revealSel=viewKey!==lastChainViewKey;
     lastChainViewKey=viewKey;
     const reveal=wrap=>{
@@ -93,7 +94,7 @@ Shell.parts.chain=function(S){
     const patchState=()=>{
       const m=S.curMstVal();
       S.lcdChain.querySelectorAll(".chain-node[data-slot]").forEach(n=>{
-        const sl=+n.dataset.slot, on=!!patch.fx[sl][0];
+        const sl=+n.dataset.slot, on=!!E.patch.fx[sl][0];
         n.classList.toggle("sel",sl===S.selectedSlot&&!S.selectedMstNode);
         n.classList.toggle("off",!on);
         const led=n.querySelector(".chain-led");
@@ -137,7 +138,7 @@ Shell.parts.chain=function(S){
       if(blocked){b.classList.add("needs-stereo");b.title="Split sends L to Bus A and R to Bus B, so it needs stereo input";}
       b.onclick=()=>{
         if(blocked){
-          if(typeof banner==="function")banner("Split needs stereo input: set SETTINGS > INPUT to Stereo on the pedal, then switch IN: MONO to IN: STEREO next to the mode buttons.");
+          if(E.banner)E.banner("Split needs stereo input: set SETTINGS > INPUT to Stereo on the pedal, then switch IN: MONO to IN: STEREO next to the mode buttons.");
           return;
         }
         S.setRoutingParam("mode",idx,false);
@@ -209,13 +210,13 @@ Shell.parts.chain=function(S){
       return {wrap:w,diamond:d};
     };
     const pickEmptyIntoZone=z=>{
-      const emptyIdx=patch.fx.findIndex((f,i)=>i<nSlots&&!f[1]);
+      const emptyIdx=E.patch.fx.findIndex((f,i)=>i<nSlots&&!f[1]);
       if(emptyIdx>=0){
         S.selectedMstNode=null;S.selectedSlot=emptyIdx;
         S.moveSlotToZone(emptyIdx,z);S.syncInspectorCards();renderLcdChain();
         const card=S.slotsEl.querySelectorAll(".slot")[emptyIdx];
         const sel=card&&(card.querySelector(".sel-row>select")||card.querySelector("select"));
-        if(sel&&typeof openFxPicker==="function")openFxPicker(emptyIdx,sel);
+        if(sel&&E.openFxPicker)E.openFxPicker(emptyIdx,sel);
       }
     };
     const bindZoneDrop=(el,z)=>{
@@ -228,24 +229,24 @@ Shell.parts.chain=function(S){
         else if(t.startsWith("FAV:")){say("Drop a favorite block onto a slot: it replaces what is there.");}
         else if(t.startsWith("FX:")){
           const id=+t.slice(3);
-          const emptyIdx=patch.fx.findIndex((f,i)=>i<nSlots&&!f[1]);
+          const emptyIdx=E.patch.fx.findIndex((f,i)=>i<nSlots&&!f[1]);
           // No free slot: refuse instead of silently replacing whichever slot happens to be selected.
           if(emptyIdx<0){
             const zn=["Pre","Bus A","Bus B","Post"][z];
-            if(typeof banner==="function")banner(`No free slot for ${zn} — drop the effect onto a slot to replace it.`);
+            if(E.banner)E.banner(`No free slot for ${zn} — drop the effect onto a slot to replace it.`);
             return;
           }
           const target=emptyIdx;
-          if(typeof BYID!=="undefined"&&BYID[id]&&typeof setSlotEffect==="function"){
+          if(E.BYID!==undefined&&E.BYID[id]&&E.setSlotEffect){
             S.selectedMstNode=null;S.selectedSlot=target;
-            setSlotEffect(target,BYID[id]);
+            E.setSlotEffect(target,E.BYID[id]);
             S.moveSlotToZone(target,z);
           }
         }
       };
     };
-    const zoneSlots=z=>Array.from({length:nSlots},(_,i)=>i).filter(i=>patch.fx[i][1]&&(zones[i]&3)===z);
-    const hasFreeSlot=patch.fx.some((f,i)=>i<nSlots&&!f[1]);
+    const zoneSlots=z=>Array.from({length:nSlots},(_,i)=>i).filter(i=>E.patch.fx[i][1]&&(zones[i]&3)===z);
+    const hasFreeSlot=E.patch.fx.some((f,i)=>i<nSlots&&!f[1]);
     const makePlus=z=>{
       const b=document.createElement("button");b.type="button";b.className="helix-drop-plus";b.textContent="+";
       b.title=`Add or drop an effect into ${["Pre","Bus A","Bus B","Post"][z]}`;
