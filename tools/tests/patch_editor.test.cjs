@@ -361,12 +361,17 @@ test('new capture and cab slots skip IDs another effect on the pedal already has
  const logged=[];
  const c=context({NAMLoader,CabLoader,CAB_SLOTS:99,fsFiles:{files},fsAllIds:async()=>{},fsNamSay:()=>{},fsCabSay:()=>{},log:t=>logged.push(t),
                   localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}}});
- vm.runInContext(['const namSlotOf=','const cabSlotOf='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n')+'\n'+fn('fsCaptures')+'\n'+fn('fsNewSlots'),c);
+ vm.runInContext(['const namSlotOf=','const cabSlotOf='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n')+'\n'+fn('fsCaptures')+'\n'+fn('fsSlotPlan')+'\n'+fn('fsNewSlots'),c);
  // Slots 1 and 17 hold captures, 3 was made in this browser; 18 and 19 belong to GOOEY and DJFILTER.
  assert.deepEqual(Array.from(await c.fsNewSlots(false,15)),[2,4,5,6,7,8,9,10,11,12,13,14,15,16,20]);
  assert.deepEqual(Array.from(await c.fsNewSlots(false,1,18)),[2],'a preferred slot whose ID is taken is skipped');
  assert.deepEqual(Array.from(await c.fsNewSlots(false,1,3)),[3],'a preferred slot free of other effects is kept');
  assert.deepEqual(Array.from(await c.fsNewSlots(true,2)),[3,4],'cab slot 2 (931) is taken by OTHER.ZDL');
+ // The same choice without reading: what the note under the form shows before anything is written
+ const plan=c.fsSlotPlan(false,1,18);
+ assert.deepEqual(Array.from(plan.slots),[2]);
+ assert.deepEqual(JSON.parse(JSON.stringify(plan.skipped)),[{slot:18,fxid:501,by:'GOOEY.ZDL'}]);
+ assert.equal(c.fsSlotPlan(true,99).slots.length,97,'cab slots 1 (a cab) and 2 (another effect) are not free');
  assert(logged.some(t=>/GOOEY\.ZDL already has its ID 8\/501/.test(t)));
 });
 
