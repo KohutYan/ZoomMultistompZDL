@@ -605,6 +605,43 @@
   .strip-dsp{white-space:nowrap;font-weight:600;letter-spacing:.6px;color:var(--text)}
   .strip-bar{width:72px;height:6px;border-radius:3px;background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.3);overflow:hidden;flex:none}
   .strip-bar i{display:block;height:100%;border-radius:3px;background:var(--rubber)}
+  /* ---- Patches / Effects / NAM-Cab pages in the pedal look ---- */
+  .tab-page>.bar:empty{display:none}
+  /* file pickers: the system button drawn as one of ours */
+  input[type=file]{font-size:12px;color:var(--muted);max-width:100%}
+  input[type=file]::file-selector-button{font:inherit;font-size:12px;color:var(--text);background:var(--surface-raised);border:1px solid var(--control-border);
+    border-radius:var(--radius-sm);padding:6px 11px;margin-right:10px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  input[type=file]::file-selector-button:hover{background:var(--surface-hover);border-color:var(--line-hover)}
+  #shareTools{gap:8px}
+  #shareTools label{font-size:12px;color:var(--muted);margin-left:6px}
+  /* My Library: a card like its neighbours, its title a section label rather than a second page heading */
+  .tab-page #libpanel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 0 rgba(0,0,0,.18),0 3px 8px rgba(0,0,0,.14)}
+  .tab-page #libpanel>h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px;
+    font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+  .tab-page #libpanel>h2 .hint{font-size:12px;font-weight:400;letter-spacing:0;text-transform:none}
+  .tab-page #libpanel .striptools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tab-page #locrows{margin-top:10px}
+  /* NAM / Cab: one card; TONE3000 marks sized as marks, not banners */
+  #fxNamBox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 1px 0 rgba(0,0,0,.18),0 3px 8px rgba(0,0,0,.14)}
+  #fxNamBox .t3k-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  #fxNamBox .t3k-brand{display:flex;align-items:center}
+  #fxNamBox .t3k-logo{height:20px;width:auto;display:block}
+  #fxNamBox h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px}
+  #fxNamBox details.info{background:transparent;border:0;padding:0;box-shadow:none;border-radius:0;font-weight:400;letter-spacing:0;text-transform:none}
+  #fxNamBox details.info[open]{flex-basis:100%}
+  #fxNamBox details.info summary{font-weight:400;font-size:13px;color:var(--muted);list-style:none}
+  #fxNamBox details.info summary::-webkit-details-marker{display:none}
+  #fxNamBox details.info p{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--muted);max-width:760px}
+  #fxNamBox .src-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+  #fxNamBox .src-row .or{font-size:12px;color:var(--muted)}
+  #fxNamBox .t3k-btn{display:inline-flex;align-items:center;gap:9px;height:34px;min-height:34px;padding:0 13px;font-size:12px}
+  #fxNamBox .t3k-btn .t3k-mark{height:15px;width:auto;display:block}
+  #fxNamBox .src-row>button:not(.t3k-btn){height:34px;min-height:34px}
+  #fxNamBox .nam-links{margin:16px 0 0;display:flex;gap:16px;flex-wrap:wrap}
+  /* Effects table: rows on a rule so long lists stay readable on enamel */
+  #fxRows>div{padding-top:5px;padding-bottom:5px}
   /* The one LED */
   .slot .toggle.on::after{background:var(--led);box-shadow:0 0 6px var(--led)}
   .slot .toggle.on{background:var(--rubber);border-color:var(--rubber)}
@@ -648,6 +685,55 @@
   .chain-stage.offline-demo::after{color:var(--screen-fg);border-top:1px dashed var(--line-hover);backdrop-filter:none;
     background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--screen-fg) 16%,transparent) 0 10px,transparent 10px 20px)}
   .slot .fxview[data-mode=screen],.slot canvas.fxvis{border:4px solid var(--rubber);border-radius:10px}
+
+  /* ================= Narrow screens =================
+     Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
+  @media(max-width:960px){
+    .mw-side{width:264px;box-shadow:12px 0 32px rgba(0,0,0,.35)}
+    /* dim the workspace behind the open drawer; a click on it closes the drawer */
+    .mw.side-open-mobile::after{content:"";position:fixed;inset:48px 0 32px 0;z-index:29;background:rgba(0,0,0,.38)}
+    #slots[data-view="inspector"] .slot.mw-selected{grid-template-columns:240px minmax(0,1fr);padding:16px}
+    #slots[data-view="inspector"] .slot.mw-selected::before{left:16px;right:16px;top:53px}
+  }
+  @media(max-width:900px){
+    /* two-row top bar: controls on the first row, the four views on a row of their own
+       (one row cannot hold the tabs next to the theme switcher below about 900px) */
+    .mw{grid-template-rows:auto minmax(0,1fr) 32px}
+    .mw-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"left right" "nav nav";gap:0 6px}
+    .mw-top-left{grid-area:left;height:48px}
+    .mw-top-right{grid-area:right;height:48px}
+    .mw-nav{grid-area:nav;height:40px;gap:0;border-top:1px solid var(--line);margin:0 -12px;padding:0 12px}
+    .mw-nav button{flex:1;height:40px;padding:0 4px;font-size:10.5px;letter-spacing:.8px}
+    .mw-side{top:88px}
+    .mw.side-open-mobile::after{inset:88px 0 32px 0}
+  }
+  @media(max-width:640px){
+    .mw-top{padding:0 8px}
+    .mw-top-right{gap:2px}
+    .mw-nav{margin:0 -8px;padding:0 8px}
+    #undoBtn,#redoBtn{display:grid}
+    .pedal-auto{display:none}
+    .pedal-pick{margin:0 4px;gap:7px}
+    .mw-main{padding:12px}
+    .preset-bar-top{max-width:none;flex-basis:100%}
+    .strip-actions{margin-left:0;width:100%}
+    .strip-actions button{flex:1;padding:0 6px;font-size:11px}
+    .chain-stage{padding-left:10px;padding-right:10px}
+    /* inspector as one column: each header carries its own rule, and the fader list is not scrolled inside the page scroll */
+    #slots[data-view="inspector"] .slot.mw-selected{grid-template-columns:minmax(0,1fr);padding:14px}
+    #slots[data-view="inspector"] .slot.mw-selected::before{display:none}
+    #slots[data-view="inspector"] .slot.mw-selected h3,
+    #slots[data-view="inspector"] .slot.mw-selected .slot-strip{border-bottom:1px solid var(--line)}
+    #slots[data-view="inspector"] .slot.mw-selected .knob-scroll{max-height:none;overflow:visible;margin-right:0;padding-right:0;-webkit-mask:none;mask:none}
+    #slots[data-view="inspector"] .slot.mw-selected .knob{grid-template-columns:72px minmax(0,1fr) 52px;gap:0 12px}
+    .tab-page-head .hint{display:none}
+    /* status bar: drop the TEMPO caption and the separators so the DSP meter fits */
+    .mw-foot{padding:0 8px;gap:4px}
+    #mwFootLeft{gap:5px;min-width:0}
+    .mw-foot .foot-sep,.bpm-inline>span:first-child{display:none}
+    .mw-foot button{padding:0 5px}
+    .dspmeter{padding:2px 2px;gap:4px}
+  }
 </style>
 </head>
 <body>
@@ -790,6 +876,8 @@ function arrange(){
     else shell.classList.toggle("side-collapsed");
   };
   $("toggleSideBtn").onclick=toggleSide;
+  // The drawer's dimmed backdrop is drawn by the shell itself, so a click that lands on the shell closes it
+  shell.addEventListener("click",e=>{if(e.target===shell)shell.classList.remove("side-open-mobile");});
   document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="b"){e.preventDefault();toggleSide();}});
 
   // Bank Popover Dialog
@@ -1524,6 +1612,7 @@ function arrange(){
           btn.onclick=()=>{
             if(typeof patch==="undefined"||!patch){if(typeof window.loadDemoPatch==="function")window.loadDemoPatch();}
             if(typeof setSlotEffect==="function")setSlotEffect(selectedSlot,e);
+            shell.classList.remove("side-open-mobile");            // on a narrow screen, show the result
           };
           const ico=document.createElement("span");ico.className="fxb-mini-ico";ico.innerHTML=svgIcon(m.svg);
           const nm=document.createElement("span");nm.className="nm";nm.textContent=e.name;
