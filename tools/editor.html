@@ -532,6 +532,46 @@
   .fxb-item.active{background:var(--accent-soft);border-color:var(--accent-line)}
   .fxb-item:hover{border-color:var(--line-hover)}
   .fxb-item .dot{background:var(--ok)}
+  /* Inspector: parameters as slider rows (label, track with a rubber cap, value); knobs remain in 6-grid */
+  .kslider{display:none}
+  #slots[data-view="inspector"] .slot.mw-selected .knobs{display:flex;flex-direction:column;gap:0;padding:0;align-self:stretch;min-width:0}
+  #slots[data-view="inspector"] .slot.mw-selected .knob{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;align-items:center;align-content:start;grid-template-rows:minmax(26px,34px);gap:0 16px;width:auto;min-height:26px;height:auto;flex:1 1 26px;max-height:46px}
+  #slots[data-view="inspector"] .slot.mw-selected .knob canvas{display:none}
+  #slots[data-view="inspector"] .slot.mw-selected .knob .kl{font-size:12px;color:var(--text-secondary);text-align:left}
+  #slots[data-view="inspector"] .slot.mw-selected .knob .kv{text-align:right;font-size:12px;color:var(--text)}
+  #slots[data-view="inspector"] .slot.mw-selected .knob.mode-selector{grid-template-columns:92px minmax(0,220px)}
+  #slots[data-view="inspector"] .slot.mw-selected .knob.mode-selector select{width:100%;font-size:12px;padding:2px 22px 2px 8px;min-height:22px;height:22px}
+  #slots[data-view="inspector"] .slot.mw-selected .kslider{display:block;position:relative;height:22px;cursor:ew-resize;touch-action:none;border-radius:6px;--p:0}
+  .kslider::before{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.3)}
+  .kslider i{position:absolute;left:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--rubber);width:calc(8px + (100% - 16px)*var(--p))}
+  .kslider b{position:absolute;top:50%;left:calc((100% - 16px)*var(--p));width:16px;height:18px;margin-top:-9px;border-radius:4px;background:var(--rubber);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.45)}
+  .kslider b::after{content:"";position:absolute;left:7px;top:3px;width:2px;height:12px;border-radius:1px;background:var(--rubber-ink)}
+  /* Inspector headers: the left "SLOT n / On" row and the status strip over the faders share one look */
+  .slot-strip{display:none}
+  #slots[data-view="inspector"] .slot.mw-selected h3,
+  #slots[data-view="inspector"] .slot.mw-selected .slot-strip{display:flex;align-items:center;gap:8px;height:34px;margin:0 0 10px;padding:0 0 9px;flex:none;
+    font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text-secondary)}
+  #slots[data-view="inspector"] .slot.mw-selected .slot-state{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+  #slots[data-view="inspector"] .slot.mw-selected{position:relative;grid-template-columns:300px minmax(0,1fr);padding-bottom:18px}
+  #slots[data-view="inspector"] .slot.mw-selected::before{content:"";position:absolute;left:20px;right:20px;top:45px;height:1px;background:var(--line)}
+  /* Left column: one 12px rhythm, both control rows the same height and split the same way */
+  #slots[data-view="inspector"] .slot.mw-selected .slot-left{gap:12px}
+  #slots[data-view="inspector"] .slot.mw-selected h3{margin-bottom:6px}
+  #slots[data-view="inspector"] .slot.mw-selected .slot-strip{margin-bottom:18px}
+  #slots[data-view="inspector"] .slot.mw-selected .sel-row,#slots[data-view="inspector"] .slot.mw-selected .preset-bar{display:flex;gap:8px;align-items:stretch}
+  #slots[data-view="inspector"] .slot.mw-selected .sel-row>select,#slots[data-view="inspector"] .slot.mw-selected .preset-bar select{height:34px;min-height:34px;padding-top:0;padding-bottom:0;font-size:13px}
+  #slots[data-view="inspector"] .slot.mw-selected .fx-pick-btn,#slots[data-view="inspector"] .slot.mw-selected .preset-bar button{height:34px;min-height:34px;width:64px;padding:0;font-size:12px;flex:none}
+  #slots[data-view="inspector"] .slot.mw-selected .fx-pick-btn{background:var(--surface-raised);color:var(--text)}
+  /* The search button's glyph was a tiny text character: draw a proper magnifier in the button's own color */
+  .slot .fx-pick-btn{position:relative;font-size:0!important}
+  .slot .fx-pick-btn::before{content:"";position:absolute;left:50%;top:50%;width:17px;height:17px;margin:-8.5px 0 0 -8.5px;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15L20.5 20.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15L20.5 20.5'/%3E%3C/svg%3E") center/contain no-repeat}
+  .strip-chip{padding:2px 7px;border:1px solid var(--accent-line);border-radius:4px;font-size:10px;letter-spacing:1px;white-space:nowrap;color:var(--text)}
+  .strip-chip.warn{border-style:dashed;color:var(--muted)}
+  .strip-dsp{white-space:nowrap;font-weight:600;letter-spacing:.6px;color:var(--text)}
+  .strip-bar{width:72px;height:6px;border-radius:3px;background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.3);overflow:hidden;flex:none}
+  .strip-bar i{display:block;height:100%;border-radius:3px;background:var(--rubber)}
   /* The one LED */
   .slot .toggle.on::after{background:var(--led);box-shadow:0 0 6px var(--led)}
   .slot .toggle.on{background:var(--rubber);border-color:var(--rubber)}
@@ -884,6 +924,77 @@ function arrange(){
   slotsEl.dataset.view=(typeof localStorage!=="undefined"&&localStorage.getItem(VIEW_KEY))||"inspector";
   viewBtn.textContent=slotsEl.dataset.view==="inspector"?"6-Grid":"Inspector";
 
+  // Inspector shows each parameter as a slider row. The knob stays the model: the slider drives the
+  // knob's own _setNorm/_release (the path a drag takes) and mirrors the value the knob reports.
+  function mountSliders(card){
+    card.querySelectorAll(".knob").forEach(w=>{
+      if(w.classList.contains("mode-selector")||w.querySelector(".kslider"))return;
+      const cv=w.querySelector("canvas"), kv=w.querySelector(".kv");
+      if(!cv||!kv||typeof w._setNorm!=="function")return;
+      const sl=document.createElement("div");sl.className="kslider";sl.tabIndex=0;
+      sl.setAttribute("role","slider");sl.setAttribute("aria-label",cv.getAttribute("aria-label")||"");
+      sl.setAttribute("aria-valuemin","0");
+      sl.append(document.createElement("i"),document.createElement("b"));
+      const maxOf=()=>+cv.getAttribute("aria-valuemax")||1, nowOf=()=>+cv.getAttribute("aria-valuenow")||0;
+      const sync=()=>{
+        sl.style.setProperty("--p",String(Math.max(0,Math.min(1,nowOf()/maxOf()))));
+        sl.setAttribute("aria-valuemax",String(maxOf()));sl.setAttribute("aria-valuenow",String(nowOf()));
+        sl.setAttribute("aria-valuetext",cv.getAttribute("aria-valuetext")||String(nowOf()));
+      };
+      new MutationObserver(sync).observe(cv,{attributes:true,attributeFilter:["aria-valuenow","aria-valuetext"]});
+      sync();
+      let drag=false;
+      const at=e=>{const r=sl.getBoundingClientRect();w._setNorm((e.clientX-r.left-8)/Math.max(1,r.width-16));};
+      const end=()=>{if(!drag)return;drag=false;if(typeof w._release==="function")w._release();};
+      sl.addEventListener("pointerdown",e=>{
+        if(e.button!==0)return;
+        drag=true;try{sl.setPointerCapture(e.pointerId);}catch(_){}
+        sl.focus();at(e);e.preventDefault();
+      });
+      sl.addEventListener("pointermove",e=>{if(!drag)return;if(e.buttons===0){end();return;}at(e);});
+      sl.addEventListener("pointerup",end);sl.addEventListener("pointercancel",end);sl.addEventListener("lostpointercapture",end);
+      sl.addEventListener("keydown",e=>{
+        const step=e.shiftKey?10:1;let next=nowOf();
+        if(e.key==="ArrowUp"||e.key==="ArrowRight")next+=step;
+        else if(e.key==="ArrowDown"||e.key==="ArrowLeft")next-=step;
+        else if(e.key==="Home")next=0;else if(e.key==="End")next=maxOf();else return;
+        e.preventDefault();w._setNorm(next/maxOf());if(typeof w._release==="function")w._release();
+      });
+      w.insertBefore(sl,kv);
+    });
+  }
+
+  // Status strip above the faders: what kind of effect this is, whether the pedal has it, and its share
+  // of the DSP budget. It pairs with the "SLOT n / On" header of the left column.
+  function mountStrip(card,idx){
+    const kn=card.querySelector(".knobs");
+    if(!kn||typeof patch==="undefined"||!patch||!patch.fx[idx])return;
+    const eid=patch.fx[idx][1], e=eid&&typeof BYID!=="undefined"?BYID[eid]:null;
+    let strip=kn.querySelector(":scope>.slot-strip");
+    if(!e){if(strip)strip.remove();return;}
+    const isCust=typeof DB!=="undefined"&&DB.custom&&DB.custom.some(x=>x.id===e.id);
+    const ck=catKeyFor({...e,_custom:isCust}), meta=CAT_META[ck]||CAT_META.SFX;
+    const installed=typeof fsInstalled!=="undefined"&&fsInstalled;
+    const budget=typeof dspBudget==="function"?dspBudget():228;
+    const cost=Number.isFinite(e.cost)?Math.round(e.cost):null;
+    const sig=[e.id,ck,installed?installed.has(e.id):"?",budget,cost,!!e.lfoTarget].join("|");
+    if(strip&&strip.dataset.sig===sig)return;
+    if(!strip){strip=document.createElement("div");strip.className="slot-strip";kn.prepend(strip);}
+    strip.dataset.sig=sig;strip.textContent="";
+    const chip=(txt,ttl,cls)=>{const c=document.createElement("span");c.className="strip-chip"+(cls?" "+cls:"");c.textContent=txt;if(ttl)c.title=ttl;strip.appendChild(c);};
+    chip(meta.label,"Effect category");
+    if(installed)chip(installed.has(e.id)?"On pedal":"Not on pedal",installed.has(e.id)?"Installed on the connected pedal":"Not installed: add it in the Effects tab",installed.has(e.id)?"":"warn");
+    if(e.lfoTarget)chip("LFO","Its knobs can be driven by the editor's modulation sources");
+    const sp=document.createElement("span");sp.style.flex="1";strip.appendChild(sp);
+    if(cost!=null){
+      const d=document.createElement("span");d.className="strip-dsp";d.textContent=`DSP ${cost} / ${budget}`;
+      d.title=`This effect takes ${cost} of the pedal's ~${budget} DSP budget`;
+      const bar=document.createElement("span");bar.className="strip-bar";
+      const fill=document.createElement("i");fill.style.width=Math.min(100,cost/budget*100)+"%";bar.appendChild(fill);
+      strip.append(d,bar);
+    }
+  }
+
   function syncInspectorCards(){
     const hasP=typeof patch!=="undefined"&&!!patch;
     slotsEl.hidden=!hasP||!!selectedMstNode;
@@ -898,6 +1009,8 @@ function arrange(){
         for(const ch of [...card.children]){if(ch!==knobs)left.appendChild(ch);}
         card.prepend(left);
       }
+      mountSliders(card);
+      mountStrip(card,idx);
     });
   }
 
