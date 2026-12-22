@@ -1188,6 +1188,19 @@ function bufferDiffersFromStored(){
   if((stored.tempo||120)!==(patch.tempo||120))return true;
   return slotsChanged(stored,patch).length>0;
 }
+// Edits that only the pedal's edit buffer (or this page) holds: what the "Unsaved changes" label shows.
+function unsavedEdits(){
+  if(!patch)return false;
+  const differs=midiOut&&midiOut.state!=="disconnected"?bufferDiffersFromStored():null;
+  return differs==null?hasLocalEdits&&editPatchGeneration===patchGeneration:differs;
+}
+// Any program change makes the pedal reload a stored patch, so the edits are gone and Undo's history with them.
+// Everything that sends one asks here first, or adds unsavedNote to the question it asks anyway.
+const unsavedName=()=>JSON.stringify((patch.name||"").trim()||"Untitled");
+const unsavedNote=()=>unsavedEdits()?`\n\n${unsavedName()} has unsaved changes, and this loses them. To keep them, cancel and save the patch first.`:"";
+function mayLeavePatch(what){
+  return !unsavedEdits()||confirm(`${unsavedName()} has unsaved changes.\n\n${what} loses them. To keep them, cancel and save the patch first.\n\nContinue without saving?`);
+}
 function updateEditorHeading(){
   if(!$("currentPatch"))return;
   const connected=!!midiOut&&midiOut.state!=="disconnected";
@@ -1201,8 +1214,7 @@ function updateEditorHeading(){
   // "Unsaved" means the buffer differs from the patch stored under this number. When that patch is known
   // the two are compared; the "something was edited" flag is only the fallback, since an edit undone, or a
   // buffer read back from the pedal, left it saying Unsaved over an identical patch.
-  const differs=connected?bufferDiffersFromStored():null;
-  $("editStatus").textContent=(differs==null?hasLocalEdits&&editPatchGeneration===patchGeneration:differs)?"Unsaved changes":"";
+  $("editStatus").textContent=unsavedEdits()?"Unsaved changes":"";
   if($("emptyEditor"))$("emptyEditor").hidden=!!patch;
 }
 function updateActionState(){
@@ -2387,6 +2399,7 @@ async function writeRaw(i,raw){              // write raw 146-byte dump, store t
 }
 async function backupBank(){
   if(!midiOut){banner("Connect MIDI first.");return;}
+  if(!mayLeavePatch("The backup plays through every patch, which"))return;
   await readAll();                           // populates libraryRaw + library
   const bytes=[];
   let n=0;
@@ -2411,7 +2424,7 @@ async function restoreBank(file){
     i=j+1;
   }
   if(!patches.length){banner("no MS-70CDR patches found in that .syx");return;}
-  if(!confirm(`Restore ${patches.length} patches — OVERWRITES slots 1..${Math.min(patches.length,50)} on the pedal. Continue?`))return;
+  if(!confirm(`Restore ${patches.length} patches — OVERWRITES slots 1..${Math.min(patches.length,50)} on the pedal. Continue?`+unsavedNote()))return;
   busy=true; busySince=performance.now();
   for(let k=0;k<patches.length&&k<50;k++){
     await writeRaw(k,patches[k]);
@@ -2427,7 +2440,7 @@ async function clearBank(){
   if(!midiOut){banner("Connect MIDI first.");return;}
   if(g1fam()){banner(`Clear all patches isn't available on the ${G1_MODELS[DEVID]} yet: its writes are still being tried out. Erase patches one at a time with ✕.`);return;}
   if(READ_ONLY){banner("This pedal is connected read-only, so its patches can't be cleared.");return;}
-  if(!confirm("Erase ALL 50 patches on the pedal? Each becomes an Empty patch, and this can't be undone here: click Backup bank first if you might want them back.\n\nErase all 50?"))return;
+  if(!confirm("Erase ALL 50 patches on the pedal? Each becomes an Empty patch, and this can't be undone here: click Backup bank first if you might want them back.\n\nErase all 50?"+unsavedNote()))return;
   busy=true; busySince=performance.now();
   const raw=encodePatch(emptyPatch());
   // Each patch is read back, and one that isn't Empty is written once more, so a write the pedal
@@ -2472,6 +2485,7 @@ async function refreshCurrent(){
 }
 async function libSwap(i,j){
   if(j<0||j>49||!library[i]||!library[j])return;
+  if(!mayLeavePatch("Moving patches on the pedal"))return;
   await waitIdle(3000);
   busy=true; busySince=performance.now();
   // Read both slots fresh (never the cache — stale would overwrite edits).
@@ -2495,7 +2509,7 @@ async function libSwap(i,j){
 }
 async function libRename(i){
   if(!library[i])return;
-  const n=prompt("New name (max 10 chars):",library[i].name);
+  const n=prompt("New name (max 10 chars):"+(i===curProg?"":unsavedNote()),library[i].name);
   if(n===null)return;
   // Printable 7-bit ASCII only (>0x7F is illegal in SysEx and corrupts the patch).
   const clean=n.replace(/[^\x20-\x7e]/g,"").slice(0,10);
@@ -2516,7 +2530,6 @@ async function libRename(i){
     raw=encodePatch(patch, rawFromPedal);
     raw[3]=DEVID;
   }else{
-    if(dirty.size) banner(`Renaming slot #${i+1} reloads the pedal, which discards your unsaved edits to the current patch. Apply them first if you want to keep them.`);
     const fresh=await readOnce(i,80,1600);
     if(!fresh){ busy=false; log(`rename aborted — slot #${i+1} didn't respond; nothing written`,"warn"); await refreshCurrent(); return; }
     if(fresh.length===134){                   // a G1on: its name isn't where the MS-70CDR keeps it
@@ -2545,7 +2558,7 @@ async function libRename(i){
 }
 async function libDelete(i){
   if(!library[i])return;
-  if(!confirm(`Erase patch #${i+1} "${library[i].name}" (writes an Empty patch)?`))return;
+  if(!confirm(`Erase patch #${i+1} "${library[i].name}" (writes an Empty patch)?`+unsavedNote()))return;
   busy=true; busySince=performance.now();
   library[i]=emptyPatch();
   await writeSlot(i,library[i]);
@@ -2769,6 +2782,7 @@ function replayParams(slots, why){
 // Switch the pedal to stored patch i and show it (the bank list's click; the shell's Patches page too)
 async function loadStoredPatch(i){
   if(!midiOut){banner("Connect MIDI first.");return;}
+  if(!mayLeavePatch(i===curProg?"Loading it again from the pedal":"Switching to another patch"))return;
   await waitIdle(2500); curProg=i;
   send([0xc0,i]); await sleep(80);
   await reread();                    // load + read the stored patch
@@ -2850,6 +2864,7 @@ function llAdd(raw,fi){
 }
 async function llSaveFromPedal(i,fi){          // pedal slot -> library (fresh read)
   if(!midiOut){banner("Connect MIDI first.");return;}
+  if(!mayLeavePatch("Copying a patch from the pedal takes its stored version, which"))return;
   const d=await readOnce(i,60,1200);
   if(!d){log(`library: couldn't read slot #${i+1} from the pedal — not saved`,"warn");await refreshCurrent();return;}
   libraryRaw[i]=d; library[i]=decodePatch(d); renderLibrary();
@@ -2859,7 +2874,7 @@ async function llWriteToSlot(fi,k,slot){       // library -> pedal slot (verifie
   const ent=(LLIB.folders[fi]||{}).patches?.[k]; if(!ent)return;
   if(!midiOut){banner("Connect MIDI first.");return;}
   const cur=library[slot]?` (overwrites "${library[slot].name}")`:"";
-  if(!confirm(`Write "${ent.name}" to pedal slot #${slot+1}${cur}?`))return;
+  if(!confirm(`Write "${ent.name}" to pedal slot #${slot+1}${cur}?`+unsavedNote()))return;
   busy=true; busySince=performance.now();
   const raw=bytesFromB64(ent.raw); raw[3]=DEVID;
   await writeRaw(slot,raw);
@@ -2885,7 +2900,7 @@ async function llLoadToEditor(fi,k){                 // library -> edit buffer (
 }
 async function llSaveBank(){                   // whole pedal bank -> current folder
   if(!midiOut){banner("Connect MIDI first.");return;}
-  if(!confirm(`Read the whole pedal bank and save every patch into "${LLIB.folders[curFolder].name}"?`))return;
+  if(!confirm(`Read the whole pedal bank and save every patch into "${LLIB.folders[curFolder].name}"?`+unsavedNote()))return;
   await readAll();
   let n=0;
   for(let i=0;i<bankSize();i++) if(libraryRaw[i]){
@@ -2901,7 +2916,7 @@ async function llWriteFolder(){                // current folder -> pedal slots 
   if(!ps.length){banner("Folder is empty.");return;}
   if(!midiOut){banner("Connect MIDI first.");return;}
   const n=Math.min(ps.length,bankSize());
-  if(!confirm(`Write ${n} patches from "${LLIB.folders[curFolder].name}" to pedal slots 1–${n}?\nThis OVERWRITES those slots. Backup bank first if unsure.`))return;
+  if(!confirm(`Write ${n} patches from "${LLIB.folders[curFolder].name}" to pedal slots 1–${n}?\nThis OVERWRITES those slots. Backup bank first if unsure.`+unsavedNote()))return;
   busy=true; busySince=performance.now(); let ok=0;
   for(let k=0;k<n;k++){
     const raw=bytesFromB64(ps[k].raw); raw[3]=DEVID;
@@ -5108,7 +5123,7 @@ function syncMotionControl(){
   syncMotionControl();
 })();
 
-$("readall").onclick=midiAction(readAll);
+$("readall").onclick=midiAction(()=>{if(!midiOut||mayLeavePatch("Reading all patches plays through every one, which"))return readAll();});
 $("backup").onclick=midiAction(backupBank);
 $("restoreBtn").onclick=()=>$("restore").click();
 $("clearBank").onclick=midiAction(clearBank);

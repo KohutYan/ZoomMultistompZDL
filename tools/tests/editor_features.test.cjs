@@ -494,3 +494,46 @@ test("a guess never decides where Store writes: it only fills in the question", 
   assert.match(store, /prompt\([\s\S]*likelyProg\(\)/, "and offers the likely number as the answer");
   assert.doesNotMatch(store.replace(/prompt\([\s\S]*?\);/, ""), /curProg=likelyProg/);
 });
+
+test("whatever leaves the current patch asks first when it has unsaved changes, once, and only then", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  fakePedal(ctx);
+  const asked = [];
+  let answer = false;
+  ctx.confirm = m => (asked.push(m), answer);
+  ctx.prompt = m => (asked.push(m), answer ? "New" : null);
+  // Past the question: the first thing each action does is wait for the pedal or read from it
+  run(ctx, `globalThis.went=0;const stop=()=>{went++;throw new Error("went on");};
+    waitIdle=stop;readOnce=stop;readAll=stop;writeRaw=stop;writeSlot=stop;
+    curProg=4;for(const i of [4,5,6]){libraryRaw[i]=Array.from(snapBytes());library[i]=decodePatch(libraryRaw[i]);}
+    LLIB.folders=[{name:"Mine",patches:[{name:"Kept",raw:b64FromBytes(snapBytes()),ts:0}]}];curFolder=0;`);
+  const actions = {
+    load: "loadStoredPatch(5)", swap: "libSwap(5,6)", rename: "libRename(5)", erase: "libDelete(5)",
+    write: "llWriteToSlot(0,0,5)", copy: "llSaveFromPedal(5,0)", backup: "backupBank()",
+    saveBank: "llSaveBank()", writeFolder: "llWriteFolder()", clear: "clearBank()",
+  };
+  const act = async code => {
+    asked.length = 0;
+    run(ctx, "went=0;busy=false");
+    await Promise.resolve(run(ctx, `(async()=>{try{await ${code}}catch(e){if(e.message!=="went on")throw e;}})()`));
+    return { asked: asked.length, warned: asked.filter(m => /has unsaved changes/.test(m)).length, went: run(ctx, "went") > 0 };
+  };
+  const asksAnyway = new Set(["rename", "erase", "write", "saveBank", "writeFolder", "clear"]);
+  for (const [name, code] of Object.entries(actions)) {
+    run(ctx, "patch=decodePatch(libraryRaw[4]);library[5]=decodePatch(libraryRaw[5]);curProg=4;");
+    answer = true;
+    assert.deepEqual(await act(code), { asked: asksAnyway.has(name) ? 1 : 0, warned: 0, went: true }, name + ", nothing edited");
+    run(ctx, "library[5]=decodePatch(libraryRaw[5]);curProg=4;patch=decodePatch(libraryRaw[4]);patch.fx[0][2]++;");
+    answer = false;
+    assert.deepEqual(await act(code), { asked: 1, warned: 1, went: false }, name + ", edited, cancelled");
+    assert.equal(run(ctx, "curProg"), 4);
+    assert.equal(run(ctx, "unsavedEdits()"), true, name + " keeps the edits");
+    answer = true;
+    assert.deepEqual(await act(code), { asked: 1, warned: 1, went: true }, name + ", edited, confirmed");
+  }
+  // Renaming the current patch keeps its edits, so it has nothing to warn about
+  run(ctx, "curProg=4;patch=decodePatch(libraryRaw[4]);patch.fx[0][2]++;");
+  answer = false;
+  assert.equal((await act("libRename(4)")).warned, 0);
+});
