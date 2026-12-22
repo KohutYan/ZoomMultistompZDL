@@ -45,6 +45,36 @@
         if (e.target.matches && e.target.matches('.mod-ctl input[type="range"]')) fill(e.target);
       });
       new MutationObserver(fillAll).observe(panel, { childList: true, subtree: true });
+
+      // Modulation is a niche tool, so it stays folded: one quiet row where the panel sits, which opens it.
+      // The engine decides whether there is a panel at all (a connected, writable pedal); the row is shown
+      // only then, and whether it is open is the user's choice, remembered.
+      const OPEN_KEY = "pe-mod-open-v1";
+      const row = document.createElement("button");
+      row.type = "button";
+      row.id = "modDisclosure";
+      row.className = "mod-disclosure";
+      row.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>' +
+        "<b>Modulation</b><span>LFO 1, LFO 2 and Random, run by the editor</span>";
+      const setOpen = open => {
+        row.setAttribute("aria-expanded", String(open));
+        row.title = open ? "Fold the modulation sources away" : "Show the modulation sources";
+      };
+      let stored = null;
+      try {
+        stored = localStorage.getItem(OPEN_KEY);
+      } catch (_) {}
+      setOpen(stored === "1");
+      row.onclick = () => {
+        const open = row.getAttribute("aria-expanded") !== "true";
+        setOpen(open);
+        try {
+          localStorage.setItem(OPEN_KEY, open ? "1" : "0");
+        } catch (_) {}
+        if (open) fillAll();
+      };
+      panel.before(row);
     }
 
     Object.assign(S, { syncModColors });

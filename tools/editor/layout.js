@@ -294,10 +294,6 @@
     // Loading a patch via Paste Hex returns cleanly to Grid view
     if ($("pastehex")) $("pastehex").addEventListener("click", () => setTab("grid"), true);
 
-    // Keep Modulation collapsed by default so Grid + Inspector fit in 1 viewport
-    S.showMod = false;
-    if ($("modPanel")) $("modPanel").hidden = true;
-
     // Row 3: Cortex-Style Bottom Utility Bar (Tuner | Tempo & Tap | DSP | Status)
     const footL = $("mwFootLeft");
     const sep = () => Object.assign(document.createElement("span"), { className: "foot-sep" });

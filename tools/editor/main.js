@@ -14,8 +14,7 @@
         if (E.banner) E.banner(msg);
       },
       selectedSlot: 0,
-      selectedMstNode: null,
-      showMod: false
+      selectedMstNode: null
     };
     for (const part of [
       "layout",
@@ -27,7 +26,8 @@
       "chain",
       "fxbrowser",
       "randomizer",
-      "clock"
+      "clock",
+      "perform"
     ])
       Shell.parts[part](S);
 
@@ -91,6 +91,7 @@
         S.lcdChain.classList.toggle("offline-demo", !on && !E.PEDAL_ID);
         S.applyPedalTheme(true);
         if (S.syncClock) S.syncClock();
+        if (S.syncPerform) S.syncPerform();
       } catch (e) {}
     };
     syncModel();

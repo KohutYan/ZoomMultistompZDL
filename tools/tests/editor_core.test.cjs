@@ -583,6 +583,180 @@ test("nothing is queued when the next tick lies beyond the horizon", () => {
   assert.equal(r.next, 5000);
 });
 
+/* ---------- MIDISTOMP SysEx and the PERFORM entry ---------- */
+
+test("7-bit packing: seven bytes behind one byte of their top bits, first byte in bit 6", () => {
+  assert.deepEqual(core.pack7([0x80, 1, 0xff, 3, 4, 5, 0x81]), [0x51, 0, 1, 0x7f, 3, 4, 5, 1]);
+  assert.deepEqual(core.pack7([0x80, 0x7f]), [0x40, 0, 0x7f]);
+  for (const n of [0, 1, 6, 7, 8, 14, 16, 208]) {
+    const b = Array.from({ length: n }, (_, i) => (i * 37 + 11) & 0xff);
+    const p = core.pack7(b);
+    assert.ok(
+      p.every(x => x < 0x80),
+      "all 7-bit"
+    );
+    assert.deepEqual(core.unpack7(p), b, "length " + n);
+  }
+  assert.equal(core.pack7(new Array(14).fill(0xff)).length, 16);
+});
+
+test("MIDISTOMP messages: built and recognised", () => {
+  assert.deepEqual(core.mstMessage(core.MST.HELLO, 5), [0xf0, 0x7d, 0x4d, 0x53, 0x54, 0x01, 5, 0xf7]);
+  assert.deepEqual(core.performReadMessage(9, 4, 14), [0xf0, 0x7d, 0x4d, 0x53, 0x54, 0x04, 9, 4, 14, 0xf7]);
+  assert.deepEqual(core.mstParse([0xf0, 0x7d, 0x4d, 0x53, 0x54, 0x41, 5, 2, 0, 5, 0xf7]), {
+    command: 0x41,
+    nonce: 5,
+    data: [2, 0, 5]
+  });
+  assert.equal(core.mstParse([0xf0, 0x52, 0x00, 0x61, 0x28, 1, 2, 0xf7]), null, "Zoom's own SysEx is not ours");
+  assert.equal(core.mstParse([0xf0, 0x7d, 0x4d, 0x53, 0x54, 0x41, 5, 2]), null, "cut short");
+  assert.equal(core.mstParse(null), null);
+});
+
+test("hello: version, feature bits low bit first, and what the pedal is doing", () => {
+  assert.equal(core.mstVersion({ command: 0x41, nonce: 1, data: [2, 0, 5] }), "2.0.5");
+  assert.equal(core.mstVersion({ command: 0x42, nonce: 1, data: [2, 0, 5] }), null);
+  const st = core.mstStatus({ command: 0x42, nonce: 1, data: [0x41, 0x00, 0, 0x03] }); // bits 0 and 6
+  assert.equal(st.features.cc, true);
+  assert.equal(st.features.perform, true);
+  assert.equal(st.features.mixer, false);
+  assert.deepEqual([st.known, st.editorMode, st.looperBusy], [true, true, true]);
+  const eighth = core.mstStatus({ command: 0x42, nonce: 1, data: [0, 0x01, 0, 0x7f] }); // bit 7 is the second byte's first
+  assert.equal(eighth.features.master, true);
+  assert.deepEqual([eighth.known, eighth.editorMode, eighth.looperBusy], [false, false, false]);
+  assert.equal(core.mstStatus({ command: 0x42, nonce: 1, data: [0, 0] }), null);
+});
+
+test("the patch key is FNV-1a over the six effect ids and the name, as the pedal computes it", () => {
+  // A record: 122 bytes. Only the id bits of each 18-byte block and bytes 111..121 may matter.
+  const rec = Array.from({ length: 122 }, (_, i) => (i * 7 + 3) & 0xff);
+  const dump = r => [0xf0, 0x52, 0x00, 0x61, 0x28, ...core.pack7(r), 0xf7];
+  const key = core.mstPatchKey(dump(rec));
+  let h = 2166136261;
+  const mix = b => (h = Math.imul(h ^ b, 16777619) >>> 0);
+  for (let i = 0; i < 6; i++)
+    [rec[18 * i] & 0xfe, rec[18 * i + 1], rec[18 * i + 2], rec[18 * i + 3] & 0x1f].forEach(mix);
+  for (let i = 111; i < 122; i++) mix(rec[i]);
+  assert.equal(key, h >>> 0);
+  const change = (at, v) => core.mstPatchKey(dump(rec.map((b, i) => (i === at ? v : b))));
+  assert.equal(change(0, rec[0] ^ 1), key, "bit 0 of a block is on/off, not the effect");
+  assert.equal(change(3, rec[3] ^ 0x80), key, "the top bits of byte 3 are not the id");
+  assert.equal(change(5, rec[5] ^ 0xff), key, "a knob value is not in the key");
+  assert.notEqual(change(1, rec[1] ^ 1), key, "the effect id is");
+  assert.notEqual(change(115, rec[115] ^ 1), key, "the name is");
+  // Checked on an MS-70CDR with MIDISTOMP 2.0.5: these keys are what its MIXER entries hold
+  assert.equal((0xbdee7c1e >>> 0).toString(16), "bdee7c1e");
+});
+
+test("a MIXER entry: key little-endian, then its settings", () => {
+  const raw = [0x1e, 0x7c, 0xee, 0xbd, 0, 50, 100, 100, 100, 50, 100, 1, 100, 100, 0, 0];
+  const e = core.mstMixerEntry(core.pack7(raw));
+  assert.equal(e.key, 0xbdee7c1e);
+  assert.deepEqual(e.settings, [0, 50, 100, 100, 100, 50, 100, 1, 100, 100, 0]);
+  assert.equal(core.mstMixerEntry([0, 1, 2]), null);
+});
+
+// An empty entry exactly as an MS-70CDR with MIDISTOMP 2.0.5 returned it for a stored patch
+const PEDAL_EMPTY = [0, ...Array(13).fill(0xff), 0, 0xa5, ...Array(48).fill([0, 0, 0x1f, 0]).flat()];
+
+test("the pedal's own empty entry decodes as nothing assigned, and encodes back byte for byte", () => {
+  assert.equal(PEDAL_EMPTY.length, 208);
+  const e = core.decodePerform(PEDAL_EMPTY);
+  assert.equal(e.valid, true);
+  assert.equal(e.cycle, 0);
+  assert.equal(e.controls.length, 7);
+  assert.ok(e.controls.every(c => c.target === 0xff && Object.values(c.moves).every(m => m === null)));
+  assert.ok(e.looper.every(l => l.target === 0xff && l.move === null));
+  assert.equal(core.performInUse(e), false);
+  assert.deepEqual(core.encodePerform(e), PEDAL_EMPTY);
+  assert.deepEqual(core.encodePerform(core.emptyPerform()), PEDAL_EMPTY);
+  assert.equal(core.decodePerform(PEDAL_EMPTY.slice(0, 100)), null);
+});
+
+test("an entry never stored is not in use, whatever its bytes say", () => {
+  const zeros = new Array(208).fill(0);
+  const e = core.decodePerform(zeros);
+  assert.equal(e.valid, false);
+  assert.equal(core.performInUse(e), false, "zeros read as target CC 0, but the pedal ignores the entry");
+});
+
+test("a move word: value in bits 0-15, NEXT 16-20, LAG 21-24, EVEN 25", () => {
+  const b = PEDAL_EMPTY.slice();
+  // knob 2 (control 1), press action (move 1): value 80, now, no lag
+  const at = 16 + (1 * 6 + 1) * 4;
+  b.splice(at, 4, 80, 0, 0, 0);
+  // its press follow: value 300, 1 bar (5), lag 1 bar (10), even
+  const w = (300 | (5 << 16) | (10 << 21) | (1 << 25)) >>> 0;
+  b.splice(at + 4, 4, w & 0xff, (w >>> 8) & 0xff, (w >>> 16) & 0xff, (w >>> 24) & 0xff);
+  b[2] = 26; // FX2 knob 2
+  const e = core.decodePerform(b);
+  assert.deepEqual(e.controls[1].moves.pressAction, { value: 80, next: 0, lag: 0, even: false });
+  assert.deepEqual(e.controls[1].moves.pressFollow, { value: 300, next: 5, lag: 10, even: true });
+  assert.equal(e.controls[1].moves.holdAction, null);
+  assert.equal(e.controls[1].target, 26);
+  assert.equal(core.performInUse(e), true);
+  assert.deepEqual(core.encodePerform(e), b);
+  assert.equal(core.PERFORM_NEXT[5], "1 bar");
+  assert.equal(core.PERFORM_LAG[10], "1 bar");
+  assert.equal(core.PERFORM_NEXT.length, 11);
+  assert.equal(core.PERFORM_LAG.length, 16);
+});
+
+test("encoding: the valid mark always, cycle held to 0-32, no turn move for a button", () => {
+  const e = core.emptyPerform();
+  e.valid = false;
+  e.cycle = 99;
+  e.controls[3].moves.turnFollow = { value: 1, next: 0, lag: 0, even: false }; // cursor: has no turn
+  e.controls[0].moves.turnFollow = { value: 7, next: 1, lag: 2, even: false }; // knob: has
+  e.looperOn = true;
+  e.looper[2] = { target: 0x83, move: { value: 1, next: 5, lag: 0, even: false } };
+  const b = core.encodePerform(e);
+  assert.equal(b[15], 0xa5);
+  assert.equal(b[0], 32);
+  assert.equal(b[14], 1);
+  const d = core.decodePerform(b);
+  assert.equal(d.controls[3].moves.turnFollow, null);
+  assert.deepEqual(d.controls[0].moves.turnFollow, { value: 7, next: 1, lag: 2, even: false });
+  assert.deepEqual(d.looper[2], { target: 0x83, move: { value: 1, next: 5, lag: 0, even: false } });
+});
+
+test("targets read as the pedal's CC chart names them", () => {
+  const name = (slot, knob) => (slot === 1 && knob === 1 ? "Rate" : null);
+  assert.deepEqual(core.performTarget(0xff), { kind: "none", label: "\u2014" });
+  assert.deepEqual(core.performTarget(14), { kind: "onoff", slot: 0, label: "FX1 On/Off" });
+  assert.deepEqual(core.performTarget(26, name), { kind: "knob", slot: 1, knob: 1, label: "FX2 Rate" });
+  assert.deepEqual(core.performTarget(27, name), { kind: "knob", slot: 1, knob: 2, label: "FX2 Knob 3" });
+  assert.deepEqual(core.performTarget(73), { kind: "knob", slot: 5, knob: 8, label: "FX6 Knob 9" });
+  assert.deepEqual(core.performTarget(86), { kind: "mixer", cc: 86, label: "MIX XFade" });
+  assert.deepEqual(core.performTarget(0x83), { kind: "looper", slot: 3, label: "FX4 Ftsw" });
+  assert.equal(core.performTarget(7).kind, "cc");
+  assert.equal(core.performTarget(0x86).kind, "unknown");
+  assert.equal(core.performTarget(0xf0).kind, "unknown");
+});
+
+test("the entry travels in fifteen chunks of fourteen bytes, the last padded with two zeros", () => {
+  const bytes = Array.from({ length: 208 }, (_, i) => (i * 5 + 1) & 0xff);
+  const chunks = Array.from({ length: core.PERFORM_CHUNKS }, (_, k) => core.performChunk(bytes, k));
+  assert.equal(chunks.length, 15);
+  assert.ok(chunks.every(c => c.length === 14));
+  assert.deepEqual(chunks[14].slice(12), [0, 0]);
+  assert.deepEqual(core.performJoin(chunks), bytes);
+  // a write message: header, command 05, nonce, patch, chunk, 16 packed bytes, F7 = 26 bytes
+  const msg = core.performWriteMessage(3, 4, 14, bytes);
+  assert.equal(msg.length, 26);
+  assert.deepEqual(msg.slice(0, 9), [0xf0, 0x7d, 0x4d, 0x53, 0x54, 0x05, 3, 4, 14]);
+  assert.deepEqual(core.unpack7(msg.slice(9, 25)), chunks[14]);
+  assert.ok(msg.slice(1, 25).every(x => x < 0x80));
+});
+
+test("a read reply gives the chunk back, and says whether the table exists", () => {
+  const chunk = [0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255];
+  const reply = core.mstParse([0xf0, 0x7d, 0x4d, 0x53, 0x54, 0x45, 9, 4, 0, 1, ...core.pack7(chunk), 0xf7]);
+  assert.deepEqual(core.performReadReply(reply), { patch: 4, k: 0, exists: true, bytes: chunk });
+  assert.equal(core.performReadReply({ command: 0x46, nonce: 9, data: [4, 0, 0] }), null);
+  assert.equal(core.performReadReply({ command: 0x45, nonce: 9, data: [4, 0, 1, 0] }), null);
+});
+
 const cats = require("../editor/categories.js");
 
 test("effects are filed under a category the sidebar knows", () => {
