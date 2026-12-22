@@ -1,7 +1,8 @@
 # Roadmap — MultiStomp Editor (Fork v2)
 
-> Working board for the `feat/editor-next` redesign & MIDISTOMP v2.0.5 integration.
+> Working board for the MultiStomp Studio redesign & MIDISTOMP v2.0.5 integration.
 > MIT License — forked from `themanro/ZoomMultistompZDL` (upstream `repeat98/ZoomMultistompZDL`).
+> Cards live on the [MultiStomp Studio project](https://github.com/users/KohutYan/projects/1); this file is the same list with detail.
 
 ## Done (`feat/editor-next`)
 - [x] **Dynamic MIDISTOMP v2.0.5 DSP Budget** (`Auto: 228 / 300`, manual `384` for 408 MHz OC)
@@ -10,16 +11,29 @@
 - [x] **1-Click URL Patch Sharing** (`#patch=<base64url>`, auto-loads offline)
 - [x] **PWA Offline Support** (`manifest.json`, `icon.svg`, `sw.js`)
 
-## Phase 1 — Shell, Layout & Themes (No Pedal Needed)
-- [x] **[S · 1–2h]** Pedal Color Themes (`MS-70CDR` blue, `MS-50G` silver, `MS-60B` crimson, `Dark` + Auto by `PEDAL_ID`)
-- [x] **[M · 3–4h]** Top Preset Selector (`[◀] 05 · Name [▼] [▶]`) + 50-Patch Popover + Live BPM / Tap Pill
-- [x] **[M · 3–4h]** Left Effects Browser Sidebar (search, categories, Favorites, drag-to-chain)
-- [x] **[L · 1–1.5d]** LCD Signal Chain (1-bit B&W, pixel font) + Spacious Bottom Slot Inspector + Floating Toast + Offline Demo Patch
+## Phase 1 — Shell, Layout & Themes — done (`feat/p1-cortex-layout`)
+- [x] **[S · 1–2h]** Pedal Color Themes: the app is dressed as the pedal itself (`MS-70CDR` blue enamel, `MS-50G` silver, `MS-60B` crimson; enamel body, rubber controls, LCD). No generic Dark theme. Auto by `PEDAL_ID`, picked with three mini pedals in the top bar
+- [x] **[M · 3–4h]** Top Preset Selector (`[◀] 05 · Name [▼] [▶]`) + 50-Patch Popover + BPM / Tap in the status bar
+- [x] **[M · 3–4h]** Left Effects Browser Sidebar (search, collapsible category tree, drag-to-chain, installed effects listed first once the pedal is read)
+- [x] **[L · 1–1.5d]** LCD Signal Chain (one-ink screen in a bezel, selected block inverts) + Slot Inspector with fader rows and a status strip (category, On pedal, DSP share) + Offline Demo Patch
 - [x] **[S · 1–2h]** Settings Cleanup (click DSP meter for budget, move `Param probe` / `Bounce ms` / `MIDI log` to Developer tab)
+
+Also landed with Phase 1:
+- [x] **Quick reconnect after a reload** (snapshot of the last full read; 0.5 s instead of ~12 s, the pedal stays silent)
+- [x] **Live style reload on localhost** (edits to `editor.html` styles apply without dropping the MIDI connection)
+
+### Phase 1 follow-ups
+- [x] **Hardware check** on an MS-70CDR with MIDISTOMP 2.0.5 (2026-12-22), with outgoing MIDI captured so nothing was written to the pedal: faders emit the same parameter messages as the knobs (keys and drag), Split sends the expected mode CC with stereo input and refuses in mono, modulation jacks sit in their own column and cables end on them, the On pedal list matches the pedal's own file list
+- [x] **Patches / Effects / NAM-Cab tabs** in the pedal themes (My Library as a card with a section label, styled file pickers, TONE3000 marks sized as marks)
+- [x] **Narrow screens**: two-row top bar below 900 px, drawer with a backdrop that closes on an outside tap or after picking an effect, one-column inspector and a status bar that fits at 375 px
+- [x] **Inspector decisions** (2026-12-22): the scrollable fader list stays; the mouse wheel only scrolls the list and never changes a fader; modulation range on the track moved to the backlog as a proposal
+- [ ] **Keyboard access** to chain nodes, IN/OUT and ROUTE/MIX
+- [ ] Effect preview is blank until the first click; faint preview on the grey LCDs (`MS-50G`, `MS-60B`)
+- [ ] Not yet heard on real hardware: the values a fader sends were compared byte for byte, not listened to
 
 ## Phase 2 — Guitarist Workflow Essentials
 - [ ] **[S · 2–3h]** Favorite Blocks + Copy/Paste Slot (reusable dialed-in effect blocks in `localStorage`)
-- [ ] **[S · 2–3h]** Stereo / Mono Summing Badges (`ST` / `M`) on chain blocks & browser items
+- [ ] **[S · 2–3h]** Stereo / Mono Summing Badges (`ST` / `M`) on chain blocks & browser items — blocked: `effects_db.json` has no stereo/mono field yet
 - [ ] **[S · 2–3h]** Drop Anything (window drag-and-drop for `.syx/.70cdr/.50g/.60b`, `.zdl`, `.nam`, `.wav`)
 - [ ] **[M · 3–4h]** Shoegaze / Chain Randomizer (`🎲 Dice`, vibes, per-slot `🔒` Lock, DSP-safe, Undoable)
 - [ ] **[S · 2–3h]** Visual Patch Diff (compare two patches or current patch vs backup `.syx`)
@@ -40,3 +54,4 @@
 - [ ] **[S · 2–3h]** Integrated 1-bit Cover Art Painter (wire `cover_editor.html` into NAM/Cab/Custom ZDL)
 - [ ] **[M · 4–5h]** Storage Manager (700-block flash bar + "Unused effects across 50 patches" cleanup)
 - [ ] **[M · 3–4h]** Stage / Live Mode (large-type USB/OTG view)
+- [ ] **[S · 2–3h]** Modulation Range on the Fader Track — proposal, not urgent (draw the span a connected LFO / envelope moves the value across; today only the lit jack shows it)
