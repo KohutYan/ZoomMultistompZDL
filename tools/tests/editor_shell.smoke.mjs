@@ -313,3 +313,108 @@ export function styleDiff(before, after) {
   }
   return changed;
 }
+
+/* A recording of the signal chain, for rewriting it without changing what it does: the chain's markup
+   (wires included), the notice, the patch and the routing after each step of a fixed walk through serial,
+   parallel and split. Record before a change, record after, compare with chainDiff. Offline only. */
+export async function chainSnapshot() {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const q = s => document.querySelector(s),
+    qa = s => [...document.querySelectorAll(s)];
+  const still = document.createElement("style");
+  still.textContent = "*,*::before,*::after{transition:none!important;animation:none!important}";
+  document.head.appendChild(still);
+  const steps = [];
+  const record = name =>
+    steps.push([
+      name,
+      q("#lcdChain").innerHTML,
+      q("#noticeText").textContent,
+      patch.fx.map(f => f.slice(0, 3).join(",")).join("/"),
+      q("#routeInspector").hidden ? "" : q("#routeInspector .ri-head").textContent,
+      String(Math.round((q(".chain-scroll") || {}).scrollLeft || 0))
+    ]);
+  const drop = async (target, text) => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", text);
+    target.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+    await wait(450);
+  };
+  const click = async (el, ms = 200) => {
+    el.click();
+    await wait(ms);
+  };
+  const mode = i => qa(".mode-seg button")[i];
+  window.loadDemoPatch();
+  q("#navGrid").click();
+  await wait(400);
+  record("serial");
+  await click(q('.chain-node[data-slot="2"]'));
+  record("select slot 3");
+  await click(q('[data-node="in"]'));
+  record("select IN");
+  await click(q('[data-node="in"]'));
+  record("deselect IN");
+  await click(q('.chain-node[data-slot="0"] .chain-led'), 500);
+  record("led off slot 1");
+  await click(q('.chain-node[data-slot="0"] .chain-led'), 500);
+  record("led on slot 1");
+  await drop(q('.chain-node[data-slot="3"]'), "S1");
+  record("swap slots 2 and 4");
+  await drop(q('.chain-node[data-slot="4"]'), "FX:" + patch.fx[0][1]);
+  record("effect onto empty slot 5");
+  await click(q(".chain-mod-btn"));
+  record("modulation shown");
+  await click(q(".chain-mod-btn"));
+  record("modulation hidden");
+  await click(mode(1), 300);
+  record("parallel");
+  await click(q('[data-node="route"]'));
+  record("select ROUTE");
+  await click(q('[data-node="mix"]'));
+  record("select MIX");
+  await click(q('[data-node="mix"]'));
+  record("deselect MIX");
+  await click(q('.helix-bus[data-mute="muteA"] [data-ms="m"]'));
+  record("mute A");
+  await click(q('.helix-bus[data-mute="muteB"] [data-ms="s"]'));
+  record("solo B");
+  await click(q('.helix-bus[data-mute="muteA"] [data-ms="m"]'));
+  await click(q('.helix-bus[data-mute="muteB"] [data-ms="s"]'));
+  record("unmute, unsolo");
+  await drop(q('.helix-bus[data-mute="muteB"]'), "S0");
+  record("slot 1 to bus B");
+  await drop(qa(".helix-zone")[1], "FX:" + patch.fx[1][1]);
+  record("effect into Post");
+  await drop(qa(".helix-zone")[0], "FAV:nothing");
+  record("favorite onto a zone");
+  await drop(qa(".helix-zone")[0], "FX:" + patch.fx[1][1]);
+  record("effect into a zone with no free slot");
+  await drop(q('.chain-node[data-slot="2"]'), "S5");
+  record("swap inside split view");
+  await click(q('.chain-node[data-slot="1"]'));
+  record("select slot 2 in split view");
+  await click(mode(2), 300);
+  record("split");
+  await click(mode(0), 300);
+  record("serial again");
+  still.remove();
+  return steps;
+}
+export function chainDiff(before, after) {
+  const out = [];
+  if (before.length !== after.length) out.push(`${before.length} steps before, ${after.length} after`);
+  before.forEach((b, i) => {
+    const a = after[i];
+    if (!a) return;
+    ["markup", "notice", "patch", "inspector", "scroll"].forEach((what, k) => {
+      if (b[k + 1] === a[k + 1]) return;
+      let at = 0;
+      while (at < b[k + 1].length && b[k + 1][at] === a[k + 1][at]) at++;
+      out.push(
+        `${b[0]}: ${what} differs at ${at}: …${b[k + 1].slice(Math.max(0, at - 40), at + 60)}… → …${a[k + 1].slice(Math.max(0, at - 40), at + 60)}…`
+      );
+    });
+  });
+  return out;
+}
