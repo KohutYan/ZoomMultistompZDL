@@ -193,3 +193,170 @@ test("loadDemoPatch() and setPatchTempo() work offline and editor.html has Corte
     assert.ok(html.includes(id), `missing Cortex/LCD element ${id}`);
   }
 });
+
+/* ---------- Undo / Redo ---------- */
+
+// A pedal that takes everything and says nothing: enough for the editor to send to.
+function fakePedal(ctx) {
+  const sent = [];
+  ctx.__sent = sent;
+  vm.runInContext('midiOut={state:"connected",send(d){__sent.push(Array.from(d));}};READ_ONLY=false;', ctx);
+  return sent;
+}
+const run = (ctx, code) => vm.runInContext(code, ctx);
+// One edit as a knob drag makes it: remember, then change
+const edit = (ctx, slot, k, v) => run(ctx, `pushUndo();patch.fx[${slot}][${k}]=${v};`);
+
+test("undo history is one patch's: a program change either way empties it", () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  fakePedal(ctx);
+  edit(ctx, 0, 2, 5);
+  assert.equal(run(ctx, "undoStack.length"), 1);
+  run(ctx, "send([0xc0,3])"); // the editor picks patch 4
+  assert.equal(run(ctx, "undoStack.length"), 0);
+
+  edit(ctx, 0, 2, 9);
+  run(ctx, "doUndo"); // exists
+  run(ctx, "redoStack.push(snapBytes())");
+  run(ctx, "curProg=3;onMidi({data:new Uint8Array([0xc0,7])})"); // the pedal's own footswitch
+  assert.equal(run(ctx, "undoStack.length+redoStack.length"), 0);
+  assert.equal(run(ctx, "curProg"), 7);
+
+  edit(ctx, 0, 2, 11);
+  run(ctx, "onMidi({data:new Uint8Array([0xc0,7])})"); // the same patch reported again: nothing changed hands
+  assert.equal(run(ctx, "undoStack.length"), 1);
+});
+
+test("connecting empties the history: what was edited offline is not the pedal's patch", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  edit(ctx, 0, 2, 5);
+  assert.equal(run(ctx, "undoStack.length"), 1);
+  await run(ctx, "connect().catch(()=>{})"); // no MIDI here: it fails after the first lines, which is all this needs
+  assert.equal(run(ctx, "undoStack.length"), 0);
+});
+
+test("loading a patch over the buffer is an edit: Undo brings the old one back", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const before = run(ctx, "JSON.stringify(patch.fx)");
+  run(
+    ctx,
+    `(()=>{const p=emptyPatch();p.name="Other";const b=encodePatch(p,EMPTY146);b[3]=DEVID;
+       LLIB.folders=[{name:"t",patches:[{name:"Other",raw:b64FromBytes(b)}]}];})()`
+  );
+  await run(ctx, "llLoadToEditor(0,0)");
+  assert.equal(run(ctx, "patch.name.trim()"), "Other");
+  assert.equal(run(ctx, "undoStack.length"), 1);
+  await run(ctx, "doUndo()");
+  assert.equal(run(ctx, "patch.name.trim()"), "Shoegaze");
+  assert.equal(run(ctx, "JSON.stringify(patch.fx)"), before);
+  await run(ctx, "doRedo()");
+  assert.equal(run(ctx, "patch.name.trim()"), "Other");
+});
+
+test("undo and redo send the values to the running effects, for the slots that changed", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const sent = fakePedal(ctx);
+  const was = run(ctx, "patch.fx[0][2]"),
+    params = run(ctx, "BYID[patch.fx[0][1]].params.length");
+  edit(ctx, 0, 2, was === 5 ? 6 : 5);
+  sent.length = 0;
+  await run(ctx, "doUndo()");
+  assert.equal(run(ctx, "patch.fx[0][2]"), was);
+  const writes = sent.filter(m => m[4] === 0x28),
+    live = sent.filter(m => m[4] === 0x31);
+  assert.ok(writes.length >= 1, "the patch itself is written");
+  assert.equal(live.length, params, "one live value per knob of the slot that changed");
+  assert.ok(live.every(m => m[5] === 0), "and only for that slot");
+  assert.deepEqual(live[0].slice(5, 9), [0, 2, was & 0x7f, (was >> 7) & 0x7f]);
+  assert.ok(sent.indexOf(live[0]) > sent.indexOf(writes[writes.length - 1]), "after the patch write, not before");
+
+  sent.length = 0;
+  await run(ctx, "doRedo()");
+  assert.equal(sent.filter(m => m[4] === 0x31).length, params);
+});
+
+test("offline, undo changes the patch and sends nothing", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const was = run(ctx, "patch.fx[1][2]");
+  edit(ctx, 1, 2, was + 1);
+  await run(ctx, "doUndo()");
+  assert.equal(run(ctx, "patch.fx[1][2]"), was);
+  assert.equal(run(ctx, "undoStack.length"), 0);
+  assert.equal(run(ctx, "redoStack.length"), 1);
+});
+
+test("undoBatch: many changes, one step back", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const before = run(ctx, "JSON.stringify(patch.fx[0])");
+  run(ctx, "undoBatch(()=>{for(let k=2;k<6;k++){pushUndo();patch.fx[0][k]=1;}})");
+  assert.equal(run(ctx, "undoStack.length"), 1);
+  edit(ctx, 0, 2, 2); // and pushing works again afterwards
+  assert.equal(run(ctx, "undoStack.length"), 2);
+  await run(ctx, "doUndo()");
+  await run(ctx, "doUndo()");
+  assert.equal(run(ctx, "JSON.stringify(patch.fx[0])"), before);
+  // a batch that throws still lets go
+  assert.throws(() => run(ctx, 'undoBatch(()=>{throw new Error("x")})'));
+  edit(ctx, 0, 2, 3);
+  assert.equal(run(ctx, "undoStack.length"), 1);
+});
+
+test("slotsChanged names the slots whose effect, on/off or values differ", () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const diff = change => JSON.parse(run(ctx, `(()=>{const a=decodePatch(snapBytes()),b=decodePatch(snapBytes());${change};return JSON.stringify(slotsChanged(a,b));})()`));
+  assert.deepEqual(diff(""), []);
+  assert.deepEqual(diff("b.fx[2][0]=0"), [2]);
+  assert.deepEqual(diff("b.fx[0][5]++;b.fx[3][1]=0"), [0, 3]);
+  assert.deepEqual(diff("b.name='x';b.tempo=99"), []);
+});
+
+test("Unsaved changes compares the buffer with the stored patch when that patch is known", () => {
+  const { ctx, els } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const label = () => (run(ctx, "updateEditorHeading()"), els.get("editStatus").textContent);
+  assert.equal(run(ctx, "bufferDiffersFromStored()"), null); // number unknown
+  fakePedal(ctx);
+  run(ctx, "curProg=4;libraryRaw[4]=Array.from(snapBytes());library[4]=decodePatch(libraryRaw[4]);");
+  assert.equal(run(ctx, "bufferDiffersFromStored()"), false);
+
+  // The flag alone used to decide: set by any edit, never cleared by undoing it
+  run(ctx, "hasLocalEdits=true;editPatchGeneration=patchGeneration;");
+  assert.equal(label(), "");
+
+  const was = run(ctx, "patch.fx[0][2]");
+  run(ctx, `patch.fx[0][2]=${was + 1}`);
+  assert.equal(label(), "Unsaved changes");
+  run(ctx, `patch.fx[0][2]=${was}`);
+  assert.equal(label(), "");
+  run(ctx, "patch.fx[1][0]=0");
+  assert.equal(label(), "Unsaved changes");
+  run(ctx, 'patch.fx[1][0]=1;patch.name="Renamed"');
+  assert.equal(label(), "Unsaved changes");
+  run(ctx, 'patch.name="Shoegaze";patch.tempo=97');
+  assert.equal(label(), "Unsaved changes");
+
+  // Number unknown (an edited buffer matches no stored patch): the one stored patch with this name stands in
+  run(ctx, "patch.tempo=118;curProg=null;hasLocalEdits=false;");
+  assert.equal(label(), "");
+  run(ctx, `patch.fx[0][2]=${was + 1}`);
+  assert.equal(label(), "Unsaved changes");
+  run(ctx, `patch.fx[0][2]=${was}`);
+  assert.equal(label(), "");
+
+  // Two stored patches with this name, or none: it cannot be told, so the flag decides
+  run(ctx, "libraryRaw[9]=libraryRaw[4].slice();library[9]=decodePatch(libraryRaw[9]);");
+  assert.equal(run(ctx, "bufferDiffersFromStored()"), null);
+  assert.equal(label(), "");
+  run(ctx, "hasLocalEdits=true;editPatchGeneration=patchGeneration;");
+  assert.equal(label(), "Unsaved changes");
+  run(ctx, "libraryRaw[4]=null;library[4]=null;libraryRaw[9]=null;library[9]=null;hasLocalEdits=false;");
+  assert.equal(run(ctx, "bufferDiffersFromStored()"), null);
+  assert.equal(label(), "");
+});

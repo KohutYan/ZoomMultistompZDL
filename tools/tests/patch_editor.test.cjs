@@ -553,7 +553,7 @@ test('Connect reads the effects and all fifty patches itself, inside its own MID
   reread:async()=>{c.patch={name:'P'};},fsReadInstalled:async()=>{effects++;c.fsInstalled=new Set([1]);},
   readAll:async()=>{bank++;c.library[0]={name:'P'};},banner:t=>{if(/in progress/.test(t))refused++;},
   loaderOpen(){},loaderStep(){},loaderClose:async()=>{},cancelDump(){},sleep:async()=>{},
-  PEDAL_ID:null,patch:null,DEVID:0x61,library:[],fsInstalled:null,nextSend:0,quietApply:false,autoApplyPending:false,connecting:false});
+  PEDAL_ID:null,patch:null,DEVID:0x61,library:[],fsInstalled:null,nextSend:0,quietApply:false,autoApplyPending:false,connecting:false,clearUndoHistory(){}});
  vm.runInContext(fn('midiAction')+'\n'+fn('connect')+';globalThis.go=midiAction(connect);',c);
  await c.go();
  assert.equal(refused,0);assert.equal(effects,1);assert.equal(bank,1);
@@ -694,10 +694,12 @@ test('presets: save a slot’s knobs under a name, load them back, Default gives
    setAttribute(k,v){this.attrs[k]=v;},appendChild(c){this.children.push(c);if(tag==='select')this.options.push(c);},append(...c){c.forEach(x=>this.appendChild(x));},
    set textContent(v){this._t=v;if(v==='')this.children=[],this.options=[];},get textContent(){return this._t;}};els.push(el);return el;};
  const e={id:1077019408,name:'Aurora',params:[{name:'Decay',max:100,default:55},{name:'Tone',max:100,default:55}]};
- const knob=k=>({_setNorm:n=>set.push([k,Math.round(n*100)])});
+ let released=0,batches=0;
+ const knob=k=>({_setNorm:n=>set.push([k,Math.round(n*100)]),_release:()=>released++});
  const c=context({document:{createElement:mk},localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}},
   patch:{fx:[[1,e.id,70,20]]},KNOBREG:[[knob(0),knob(1)]],liveEditable:()=>false,autoApplyMaybe:()=>applied++,
-  banner:t=>notes.push(t),prompt:()=>'Big wash',confirm:()=>true,editingBlocked:()=>false});
+  banner:t=>notes.push(t),prompt:()=>'Big wash',confirm:()=>true,editingBlocked:()=>false,
+  undoBatch:f=>{batches++;return f();}});
  vm.runInContext(['presetStore','presetWrite','presetList','presetLoad','presetBar'].map(fn).join('\n')+';var presetPicked=[];const PRESET_KEY="pe_presets_v1";',c);
  const bar=c.presetBar(0,e);const [pick,save,del]=bar.children;
  save.onclick();
@@ -705,6 +707,8 @@ test('presets: save a slot’s knobs under a name, load them back, Default gives
  assert.match(notes.at(-1),/Saved the Aurora preset “Big wash”/);
  pick.value='\u0000default';pick.onchange();
  assert.deepEqual(set.splice(0),[[0,55],[1,55]]);assert.equal(applied,1);
+ // one undo step for the whole preset, and every knob let go of afterwards
+ assert.equal(batches,1);assert.equal(released,2);
  pick.value='Big wash';pick.onchange();
  assert.deepEqual(set.splice(0),[[0,70],[1,20]]);
  del.onclick();assert.equal(JSON.parse(store.pe_presets_v1).Aurora,undefined);
