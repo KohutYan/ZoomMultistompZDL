@@ -524,6 +524,9 @@
   .preset-bar-top{height:36px}
   .strip-actions button{height:36px;min-height:36px}
   .chain-stage{padding-left:17px;padding-right:17px}
+  /* Balance the signal chain vertically: as much room under the captions as above the nodes */
+  .chain-wire-wrap{padding-bottom:52px}
+  .helix-wrap{padding-bottom:12px}
   .mw.side-collapsed .mw-brand{width:auto}
   .mw.side-collapsed .mw-top-div{margin:0 8px}
   #connect{display:inline-flex;align-items:center;gap:7px}
@@ -544,14 +547,34 @@
   .fxb-item .dot{background:var(--ok)}
   /* Inspector: parameters as slider rows (label, track with a rubber cap, value); knobs remain in 6-grid */
   .kslider{display:none}
-  #slots[data-view="inspector"] .slot.mw-selected .knobs{display:flex;flex-direction:column;gap:0;padding:0;align-self:stretch;min-width:0}
-  #slots[data-view="inspector"] .slot.mw-selected .knob{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;align-items:center;align-content:start;grid-template-rows:minmax(26px,34px);gap:0 16px;width:auto;min-height:26px;height:auto;flex:1 1 26px;max-height:46px}
+  #slots[data-view="inspector"] .slot.mw-selected .knobs{display:flex;flex-direction:column;gap:0;padding:0;align-self:start;min-width:0}
+  /* Only the fader rows scroll; the status strip stays put above them. The scrollbar lives in the
+     card's right padding so the values keep their column. */
+  .knob-scroll{display:contents}
+  #slots[data-view="inspector"] .slot.mw-selected .knob-scroll{display:flex;flex-direction:column;max-height:242px;overflow-y:auto;overflow-x:hidden;
+    margin-right:-16px;padding-right:16px;overscroll-behavior:contain;--ft:0px;--fb:0px;
+    /* fade the rows out where more of them are hidden; the 16px scrollbar lane on the right is never faded */
+    -webkit-mask:linear-gradient(#000,#000) right/16px 100% no-repeat,linear-gradient(to bottom,transparent 0,#000 var(--ft),#000 calc(100% - var(--fb)),transparent 100%);
+    mask:linear-gradient(#000,#000) right/16px 100% no-repeat,linear-gradient(to bottom,transparent 0,#000 var(--ft),#000 calc(100% - var(--fb)),transparent 100%)}
+  .knob-scroll.can-up{--ft:26px}
+  .knob-scroll.can-down{--fb:26px}
+  /* A styled scrollbar is always drawn (macOS hides the system one until you scroll), so a long list shows it can scroll */
+  .knob-scroll::-webkit-scrollbar{width:6px}
+  .knob-scroll::-webkit-scrollbar-track{background:var(--field);border-radius:3px;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+  .knob-scroll::-webkit-scrollbar-thumb{background:var(--rubber);border-radius:3px}
+  @supports not selector(::-webkit-scrollbar){.knob-scroll{scrollbar-width:thin;scrollbar-color:var(--rubber) var(--field)}}
+  #slots[data-view="inspector"] .slot.mw-selected .knob{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;align-items:center;align-content:start;grid-template-rows:minmax(26px,34px);gap:0 16px;width:auto;min-height:0;height:var(--pitch,46px);flex:0 0 var(--pitch,46px);max-height:none}
   #slots[data-view="inspector"] .slot.mw-selected .knob canvas{display:none}
   #slots[data-view="inspector"] .slot.mw-selected .knob .kl{font-size:12px;color:var(--text-secondary);text-align:left}
   #slots[data-view="inspector"] .slot.mw-selected .knob .kv{text-align:right;font-size:12px;color:var(--text)}
   #slots[data-view="inspector"] .slot.mw-selected .knob.mode-selector{grid-template-columns:92px minmax(0,220px)}
   #slots[data-view="inspector"] .slot.mw-selected .knob.mode-selector select{width:100%;font-size:12px;padding:2px 22px 2px 8px;min-height:22px;height:22px}
   #slots[data-view="inspector"] .slot.mw-selected .kslider{display:block;position:relative;height:22px;cursor:ew-resize;touch-action:none;border-radius:6px;--p:0}
+  /* Modulation jacks get their own narrow column after the value instead of sitting on top of it */
+  #slots[data-view="inspector"] .slot.mw-selected .knob:has(>.mod-jack:not([hidden])),
+  #slots[data-view="inspector"] .slot.mw-selected .knob:has(>.lfo-out){grid-template-columns:92px minmax(0,1fr) 64px 16px}
+  #slots[data-view="inspector"] .slot.mw-selected .knob>.mod-jack,
+  #slots[data-view="inspector"] .slot.mw-selected .knob>.lfo-out{position:static;justify-self:center;align-self:center;margin:0}
   .kslider::before{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--field);box-shadow:inset 0 1px 2px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.3)}
   .kslider i{position:absolute;left:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--rubber);width:calc(8px + (100% - 16px)*var(--p))}
   .kslider b{position:absolute;top:50%;left:calc((100% - 16px)*var(--p));width:16px;height:18px;margin-top:-9px;border-radius:4px;background:var(--rubber);
@@ -1005,6 +1028,13 @@ function arrange(){
     }
   }
 
+  // Which edges of the fader list hide more rows (drives the fade at that edge)
+  function syncScrollFade(sc){
+    if(!sc)return;
+    sc.classList.toggle("can-up",sc.scrollTop>1);
+    sc.classList.toggle("can-down",sc.scrollTop+sc.clientHeight<sc.scrollHeight-1);
+  }
+
   function syncInspectorCards(){
     const hasP=typeof patch!=="undefined"&&!!patch;
     slotsEl.hidden=!hasP||!!selectedMstNode;
@@ -1021,6 +1051,19 @@ function arrange(){
       }
       mountSliders(card);
       mountStrip(card,idx);
+      // Row pitch from the parameter count alone (242px is the left column without any hint line), so a
+      // bypass hint appearing under the preview cannot change the spacing between faders.
+      const kn=card.querySelector(".knobs");
+      if(kn){
+        kn.style.setProperty("--pitch","46px");   // test: constant pitch, the list scrolls when it is longer than the left column
+        if(!kn.querySelector(":scope>.knob-scroll")){
+          const sc=document.createElement("div");sc.className="knob-scroll";
+          for(const ch of [...kn.children])if(ch.classList.contains("knob"))sc.appendChild(ch);
+          kn.appendChild(sc);
+          sc.addEventListener("scroll",()=>syncScrollFade(sc),{passive:true});
+        }
+        syncScrollFade(kn.querySelector(":scope>.knob-scroll"));
+      }
     });
   }
 
