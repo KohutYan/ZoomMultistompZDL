@@ -798,6 +798,7 @@
         <label>DSP<select id="fxNamRate"><option value="full">Full rate</option><option value="eco" title="181 instead of 194; a little less treble">Eco</option></select></label>
         <button id="fxNamInstall" type="button" class="primary">Convert and install</button>
       </div>
+      <p class="hint" id="fxNamSlotNote" hidden></p>
       <div class="nam-dsp"><span class="dspmeter" id="fxNamMeter" role="meter" aria-label="Estimated DSP use with this capture" aria-valuemin="0" aria-valuemax="228"><span class="bar"><i></i></span><span class="txt"></span></span><span id="fxNamDspText" class="hint"></span></div>
     </div>
     <a id="fxNamNotes" hidden></a>
@@ -823,6 +824,7 @@
         <label>Replace<select id="fxCabSlot" title="Add the cab as a new one, or put it in place of a cab on the pedal"></select></label>
         <button id="fxCabInstall" type="button" class="primary">Fit and install</button>
       </div>
+      <p class="hint" id="fxCabSlotNote" hidden></p>
     </div>
     <p class="hint nam-links"><a href="https://www.tone3000.com" target="_blank" rel="noopener">Browse TONE3000 ↗</a> <a href="nam_loader.html" target="_blank" rel="noopener" title="The NAM + Cab Loader: files for Effect Manager or another pedal, Eco+ and split-output captures">Make files instead ↗</a></p>
   </div>
@@ -5825,19 +5827,48 @@ function fsCaptures(){
 // their effect ID (another collection may ship there: Matujuice's Gooey and
 // DJFilter are 8/501 and 8/502, capture slots 18 and 19). `prefer` is used if
 // it is free of other effects. Reads every effect's ID first.
-async function fsNewSlots(cab,count,prefer=0){
-  await fsAllIds(cab?fsCabSay:fsNamSay);
+// The choice itself, from what is known now (reads nothing): the slots, and those passed over because
+// another effect has their ID. fsNewSlots reads every ID first; the note under the form shows the same.
+function fsSlotPlan(cab,count,prefer=0){
   const fxid=cab?CabLoader.cabFxid:NAMLoader.namFxid,max=cab?CAB_SLOTS:NAMLoader.NAM_SLOTS;
   const used=new Set([...fsCaptures().filter(c=>c.nam!==cab).map(c=>c.slot),...(cab?CabLoader.readCabs(localStorage).map(c=>c.slot):NAMLoader.readRegistry(localStorage).map(e=>e.slot))]);
   const taken=new Map(fsFiles.files.filter(f=>f.info&&f.info.gid===8).map(f=>[f.info.fxid,f.name]));
-  const slots=[],skip=s=>log("effects: "+(cab?"cab":"capture")+" slot "+s+" skipped: "+taken.get(fxid(s))+" already has its ID 8/"+fxid(s));
+  const slots=[],skipped=[],skip=s=>skipped.push({slot:s,fxid:fxid(s),by:taken.get(fxid(s))});
   if(prefer){if(taken.has(fxid(prefer)))skip(prefer);else slots.push(prefer);}
   for(let s=1;slots.length<count&&s<=max;s++){
     if(s===prefer||used.has(s))continue;
     if(taken.has(fxid(s))){skip(s);continue;}
     slots.push(s);
   }
+  return {slots,skipped};
+}
+async function fsNewSlots(cab,count,prefer=0){
+  await fsAllIds(cab?fsCabSay:fsNamSay);
+  const {slots,skipped}=fsSlotPlan(cab,count,prefer);
+  for(const k of skipped)log("effects: "+(cab?"cab":"capture")+" slot "+k.slot+" skipped: "+k.by+" already has its ID 8/"+k.fxid);
   return slots;
+}
+// Under the form: where a new capture or cab will go, said before anything is written. Empty until the
+// pedal's files are known; while some effect's ID is still unread it only says the check comes at install.
+function fsSlotNote(cab){
+  const el=$(cab?"fxCabSlotNote":"fxNamSlotNote"),sel=$(cab?"fxCabSlot":"fxNamSlot");
+  if(!el)return;
+  const first=sel.options[0],adding=!!first&&first.textContent==="Nothing, add as new"&&sel.value===first.value&&!fsPacks[cab?"cab":"nam"];
+  let text="";
+  if(fsFiles&&adding){
+    const what=cab?"cab":"capture";
+    if(fsFiles.files.some(f=>/\.ZDL$/i.test(f.name)&&f.info===undefined))text="Its slot is chosen at install, once every effect ID on the pedal has been read.";
+    else{
+      const {slots,skipped}=fsSlotPlan(cab,1,Number(first.value)||0);
+      if(!slots.length)text="No "+what+" slot is free: replace one, or remove one first.";
+      else{
+        const fxid=(cab?CabLoader.cabFxid:NAMLoader.namFxid)(slots[0]),free=fsSlotPlan(cab,cab?CAB_SLOTS:NAMLoader.NAM_SLOTS).slots.length;
+        text="New "+what+": slot "+slots[0]+", effect ID 8/"+fxid+", which no effect on the pedal uses. "+free+" slots free."
+          +(skipped.length?" Passed over "+skipped.map(k=>"slot "+k.slot+" ("+k.by+" has 8/"+k.fxid+")").join(", ")+".":"");
+      }
+    }
+  }
+  el.textContent=text;el.hidden=!text;
 }
 function fsRenderNam(){
   const rows=$("fxNamRows");rows.textContent="";
@@ -5873,6 +5904,7 @@ function fsNamSlots(){
   // The capture with this name if it's installed; else what was picked here; else a new slot.
   const mine=same&&caps.find(c=>c.slot===same.slot),pickedOk=picked&&!same&&[...sel.options].some(o=>o.value===picked);
   sel.value=mine?String(mine.slot):pickedOk?picked:String(fresh||(caps[0]||{}).slot||"");
+  fsSlotNote(false);
   fsNamDsp();
 }
 // Cabs: the cab loader's fit and engine (cab_loader.js), installed the same way.
@@ -5926,6 +5958,7 @@ function fsCabSlots(){
   sel.closest("label").hidden=sel.options.length<2||!!fsPacks.cab;
   const mine=same&&caps.find(c=>c.slot===same.slot),pickedOk=picked&&!same&&[...sel.options].some(o=>o.value===picked);
   sel.value=mine?String(mine.slot):pickedOk?picked:String(fresh||(caps[0]||{}).slot||"");
+  fsSlotNote(true);
 }
 async function fsCabInstall(){
   if(fsPacks.cab)return fsPackInstall("cab");
@@ -6605,7 +6638,7 @@ $("fxNamIcon").onchange=()=>fsPreview("nam");
 $("fxNamCode").oninput=()=>{fsPackNames("nam");fsPackRender("nam");};
 $("fxNamFileBtn").onclick=()=>$("fxNamFile").click();
 $("fxNamRate").onchange=fsNamDsp;
-$("fxNamSlot").onchange=()=>{$("fxNamSlot").dataset.picked=$("fxNamSlot").value;fsNamDsp();};
+$("fxNamSlot").onchange=()=>{$("fxNamSlot").dataset.picked=$("fxNamSlot").value;fsSlotNote(false);fsNamDsp();};
 $("fxNamInstall").onclick=midiAction(fsNamInstall);
 $("t3kSignIn").onclick=()=>t3kChoose("signin").catch(e=>t3kSay("signin",e.message));
 $("t3kSignOut").onclick=t3kSignOut;
@@ -6621,7 +6654,7 @@ $("fxCabName").oninput=()=>fsPreview("cab");
 $("fxCabIcon").onchange=()=>fsPreview("cab");
 $("fxCabCode").oninput=()=>{fsPackNames("cab");fsPackRender("cab");};
 $("fxCabFileBtn").onclick=()=>$("fxCabFile").click();
-$("fxCabSlot").onchange=()=>{$("fxCabSlot").dataset.picked=$("fxCabSlot").value;};
+$("fxCabSlot").onchange=()=>{$("fxCabSlot").dataset.picked=$("fxCabSlot").value;fsSlotNote(true);};
 $("fxCabInstall").onclick=midiAction(fsCabInstall);
 fsRenderNam();
 $("fxInstallFile").onclick=midiAction(async()=>{
