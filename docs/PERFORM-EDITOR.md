@@ -105,9 +105,13 @@ The editor never writes a MIXER entry (command 03) and never touches record 50 a
   written back the same way. Afterwards all fifty entries were as before, and the pedal's edit buffer,
   which held unsaved edits, was untouched throughout.
 
+- The panel's own write on that pedal (2026-12-22): on patch 50, a target and a cycle were set in the
+  form and written. The panel checked the patch key, read the old entry, switched to the next patch,
+  sent fourteen chunks, compared, sent the saving one and came back. A separate read showed the entry in
+  use; Clear and a second write emptied it, and all fifty entries were as before.
+- The pedal acting on an entry (2026-12-22): Knob 1 on FX1 Mode with a press action of 90, written to
+  patch 05 through the panel and left there. In Perform mode the pedal did what the entry says.
+
 **Not yet done on a real pedal:**
 
-- The panel's own write, which switches to the next patch and back. The pedal had unsaved edits that a
-  patch switch would have dropped, so the test above wrote another patch's entry and switched nothing.
-- That the pedal, in Perform mode, does what a written entry says. That takes hands on the pedal.
 - An entry made on the pedal itself: none at hand had a PERFORM in use.
