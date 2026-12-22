@@ -294,6 +294,10 @@
   /* 6-Grid fallback view */
   #slots[data-view="grid"]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:start}
   #slots[data-view="grid"] .slot{padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  /* The card's own controls live in .slot-left (built for the inspector), so the spacing has to be set on it too */
+  #slots[data-view="grid"] .slot .slot-left{display:flex;flex-direction:column;gap:8px;min-width:0}
+  #slots[data-view="grid"] .slot{padding:12px;gap:12px}
+  #slots[data-view="grid"] .slot h3{margin-bottom:2px}
   #slots[data-view="grid"] .knobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 4px}
   @media(max-width:1280px){#slots[data-view="grid"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
@@ -483,18 +487,40 @@
   .mw-nav button,.mw-foot button,.icon-btn,#toggleSideBtn,.preset-bar-top button,.cat-tile,.fxb-item,.mode-seg button,.chain-led{box-shadow:none}
   button.primary,#connect{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.35)}
   .mw-top{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.2)}
-  .mw-brand-txt b{font-weight:800;letter-spacing:.6px;text-transform:uppercase;border-bottom:2px solid currentColor;padding-bottom:1px}
-  .theme-pill .swatch{background:var(--background);box-shadow:0 0 0 1px var(--accent-line)}
+  .mw-brand-txt b{font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+  /* Theme switcher: Auto and three miniature pedals in their body colors */
+  .pedal-pick{display:inline-flex;align-items:center;gap:9px;flex:none;margin:0 6px}
+  .pedal-pick button{box-shadow:none;flex:none;min-height:0;padding:0}
+  .pedal-auto{height:22px;padding:0 7px!important;border:1px dashed var(--accent-line);border-radius:5px;background:transparent;
+    font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+  .pedal-auto:hover:not(:disabled){background:var(--accent-soft);border-color:var(--accent-line);color:var(--text)}
+  .pedal-auto[aria-checked="true"]{background:var(--accent);border:1px solid var(--accent);color:var(--accent-ink)}
+  .pedal-mini{position:relative;width:20px;height:30px;border-radius:4px;border:1.5px solid rgba(0,0,0,.55);background:var(--body);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 1px 2px rgba(0,0,0,.3)!important;transition:transform .12s}
+  .pedal-mini:hover:not(:disabled){background:var(--body);border-color:rgba(0,0,0,.75);transform:translateY(-1px)}
+  .pedal-mini::before{content:"";position:absolute;left:50%;top:3px;width:12px;height:8px;margin-left:-6px;border-radius:1.5px;background:var(--lcd);box-shadow:0 0 0 1px #17181b}
+  .pedal-mini::after{content:"";position:absolute;left:50%;bottom:3.5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#17181b;box-shadow:inset 0 0 0 2px #17181b,inset 0 0 0 4px #9a9ea4}
+  .pedal-mini[data-theme="ms70cdr"]{--body:#a8c8e8;--lcd:#3346c4}
+  .pedal-mini[data-theme="ms50g"]{--body:#c9cccf;--lcd:#a9b0b0}
+  .pedal-mini[data-theme="ms60b"]{--body:#a21d2c;--lcd:#a9b0b0}
+  .pedal-mini[aria-checked="true"]{outline:2px solid var(--text);outline-offset:2px}
+  .pedal-mini.cur{outline:1.5px dashed var(--text);outline-offset:2px}
   /* Top bar, left: brand | connection. The connection state is the LED inside the Connect button. */
-  .mw-top{padding-left:8px}
+  /* One left gutter for the whole column: the icon button, the search field and the category tiles all
+     start 12px in, the divider sits on the sidebar's edge and Connect starts where the workspace does. */
+  .mw-top{padding-left:12px}
   .mw-top-left{gap:10px}
   #toggleSideBtn{margin-right:-6px}
-  .mw-top-div{width:1px;height:20px;margin:0 8px;flex:none;background:var(--accent-line);opacity:.65}
+  .mw-brand{flex:none;width:178px}
+  .mw-top-div{width:1px;height:20px;margin:0 9px 0 0;flex:none;background:var(--accent-line);opacity:.65}
+  #fxBrowserBody{padding-left:12px;padding-right:12px}
+  .mw.side-collapsed .mw-brand{width:auto}
+  .mw.side-collapsed .mw-top-div{margin:0 8px}
   #connect{display:inline-flex;align-items:center;gap:7px}
   #connect::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--accent-ink) 40%,var(--accent))}
   .mw.mw-online #connect::before{background:var(--led);box-shadow:0 0 6px var(--led)}
   #connectionState{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  @media(max-width:1040px){.mw-top-div{display:none}.mw-top-left{gap:8px}#toggleSideBtn{margin-right:0}}
+  @media(max-width:1040px){.mw-top-div{display:none}.mw-top-left{gap:8px}#toggleSideBtn{margin-right:0}.mw-brand{width:auto}}
 
   /* Black rubber: knob wells */
   .knob canvas{background:var(--rubber);box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
@@ -509,6 +535,8 @@
   /* The one LED */
   .slot .toggle.on::after{background:var(--led);box-shadow:0 0 6px var(--led)}
   .slot .toggle.on{background:var(--rubber);border-color:var(--rubber)}
+  :root:not([data-pedal-theme="ms60b"]) .slot .toggle.on{background:#fff;border-color:var(--control-border)}
+  .slot.on .slot-state{color:var(--text)}
 
   /* LCD: everything inside is drawn in the screen's single ink */
   .chain-stage,.slot .fxview,.mst-diagram,.mod-scope{
@@ -655,13 +683,27 @@ function arrange(){
     const b=$(id);
     if(b){b.innerHTML=svgIcon(txt);b.className="icon-btn";b.title=ttl;b.setAttribute("aria-label",ttl);topRight.appendChild(b);}
   }
-  const themePill=document.createElement("label");themePill.className="theme-pill";themePill.title="Pedal color theme (Auto matches connected Zoom model)";
-  const swatch=document.createElement("span");swatch.className="swatch";swatch.setAttribute("aria-hidden","true");
-  const themeSel=document.createElement("select");themeSel.id="pedalThemeSel";themeSel.setAttribute("aria-label","Pedal color theme");
-  for(const [val,lbl] of [["auto","Auto"],["ms70cdr","MS-70CDR"],["ms50g","MS-50G"],["ms60b","MS-60B"]]){
+  // Theme switcher: Auto plus three miniature pedals. The select stays as the hidden model the rest of the code reads.
+  const THEMES=[["auto","Auto"],["ms70cdr","MS-70CDR"],["ms50g","MS-50G"],["ms60b","MS-60B"]];
+  const themeSel=document.createElement("select");themeSel.id="pedalThemeSel";themeSel.hidden=true;
+  const themePick=document.createElement("div");themePick.className="pedal-pick";
+  themePick.setAttribute("role","radiogroup");themePick.setAttribute("aria-label","Pedal theme");
+  for(const [val,lbl] of THEMES){
     const o=document.createElement("option");o.value=val;o.textContent=lbl;themeSel.appendChild(o);
+    const b=document.createElement("button");b.type="button";b.dataset.theme=val;
+    b.setAttribute("role","radio");b.setAttribute("aria-label",lbl+" theme");
+    if(val==="auto"){b.className="pedal-auto";b.textContent="Auto";b.title="Auto: match the connected pedal";}
+    else{b.className="pedal-mini";b.title=lbl;}
+    b.onclick=()=>{themeSel.value=val;themeSel.onchange();};
+    themePick.appendChild(b);
   }
-  themePill.append(swatch,themeSel);topRight.appendChild(themePill);
+  const syncThemePick=(pref,applied)=>{
+    for(const b of themePick.children){
+      b.setAttribute("aria-checked",String(b.dataset.theme===pref));
+      b.classList.toggle("cur",pref==="auto"&&b.dataset.theme===applied);
+    }
+  };
+  topRight.append(themeSel,themePick);
   if($("openSettings")){$("openSettings").innerHTML=svgIcon('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>');$("openSettings").className="icon-btn";$("openSettings").title="Settings";$("openSettings").setAttribute("aria-label","Settings");topRight.appendChild($("openSettings"));}
 
   const sw=$("editorSwitch");
@@ -1360,6 +1402,7 @@ function arrange(){
     const pref=stored==="dark"?"auto":stored;   // the old Dark theme is gone
     if(themeSel.value!==pref)themeSel.value=pref;
     const next=resolvePedalTheme(pref);
+    syncThemePick(pref,next);
     if(next===appliedTheme)return;
     appliedTheme=next;
     document.documentElement.setAttribute("data-pedal-theme",next);
