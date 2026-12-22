@@ -4000,6 +4000,343 @@ input[type="file"]::file-selector-button:hover {
   opacity: 0.45;
 }
 
+/* PERFORM editor: the pedal's Perform screen on top, the selected control's target and moves below it */
+.pf-panel {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.pf-panel h3 {
+  margin: 0 0 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.pf-panel button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* The row above it folds the panel, exactly as Modulation's does; no row, no panel */
+.mod-disclosure[hidden] {
+  display: none;
+}
+.mod-disclosure[aria-expanded="false"] + #performPanel,
+.mod-disclosure[hidden] + #performPanel {
+  display: none;
+}
+.pf-status {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+.pf-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* The screen is the LCD: one ink, the selected tile inverted */
+.pf-screen {
+  --ink: var(--screen-fg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border: 3px solid var(--rubber);
+  border-radius: 12px;
+  background: var(--screen-bg);
+  color: var(--screen-fg);
+  font-family: var(--mono);
+}
+.pf-screen-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--screen-fg);
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.pf-cycle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pf-screen .pf-cycle select {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 22px 0 8px;
+  border: 1px solid var(--screen-fg);
+  border-radius: 6px;
+  background-color: transparent;
+  background-position: right 6px center;
+  color: var(--screen-fg);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.pf-knobs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pf-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr) minmax(0, 1.25fr);
+  gap: 8px;
+}
+.pf-screen .pf-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--screen-fg);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--screen-fg);
+  font-family: var(--mono);
+  text-align: left;
+  box-shadow: none;
+}
+.pf-screen .pf-tile.tall {
+  min-height: 74px;
+}
+.pf-screen .pf-tile.idle {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--screen-fg) 55%, var(--screen-bg));
+  color: color-mix(in srgb, var(--screen-fg) 62%, var(--screen-bg));
+}
+.pf-screen .pf-tile:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--screen-fg) 12%, var(--screen-bg));
+  border-color: var(--screen-fg);
+  color: var(--screen-fg);
+}
+.pf-screen .pf-tile.sel,
+.pf-screen .pf-tile.sel:hover:not(:disabled) {
+  background: var(--screen-fg);
+  border-style: solid;
+  border-color: var(--screen-fg);
+  color: var(--screen-bg);
+}
+.pf-tile-cap {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.pf-tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pf-tile:not(.tall) .pf-tile-name {
+  font-size: 11.5px;
+}
+.pf-tile-moves {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  opacity: 0.85;
+}
+/* The selected control */
+.pf-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+.pf-detail select,
+.pf-detail input[type="number"] {
+  height: 30px;
+  min-height: 30px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 12px;
+}
+.pf-detail-head {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.pf-detail-head b {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.pf-target {
+  width: 100%;
+  min-width: 0;
+}
+.pf-hint {
+  margin: 2px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+.pf-move {
+  display: grid;
+  grid-template-columns: 150px 76px minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.pf-move-name,
+.pf-even,
+.pf-loop-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.pf-move.unused .pf-move-name {
+  color: var(--faint);
+}
+.pf-value {
+  width: 100%;
+  text-align: right;
+  font-family: var(--mono);
+}
+.pf-loop-row {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.pf-loop-row .pf-move {
+  grid-template-columns: 104px 66px minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.pf-foot {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.pf-foot #performWrite {
+  margin-left: 8px;
+}
+@media (max-width: 640px) {
+  .pf-keys {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pf-keys .pf-tile:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .pf-detail-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .pf-move,
+  .pf-loop-row .pf-move {
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+  .pf-loop-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Modulation folded into one row above its panel. The row is there only while the engine shows the panel
+   (a connected pedal), and the panel only while the row is open. */
+.mod-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  box-shadow: none;
+}
+.mod-disclosure:has(+ #modPanel[hidden]) {
+  display: none;
+}
+.mod-disclosure:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--line-hover);
+  color: var(--text);
+}
+.mod-disclosure svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.16s ease;
+}
+.mod-disclosure[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.mod-disclosure b {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.mod-disclosure span {
+  font-size: 12px;
+  color: var(--faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mod-disclosure[aria-expanded="false"] + #modPanel {
+  display: none;
+}
+/* The row above already says what this is */
+#modPanel .mod-head h2 {
+  display: none;
+}
+@media (max-width: 640px) {
+  .pf-ctl-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .pf-move,
+  .pf-loop-row .pf-move {
+    padding-left: 0;
+    grid-template-columns: minmax(0, 1fr) 64px;
+  }
+  .pf-loop-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ================= Narrow screens =================
    Placed after the hardware layer, whose rules would otherwise override the earlier breakpoints. */
 @media (max-width: 960px) {

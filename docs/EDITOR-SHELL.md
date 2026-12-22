@@ -23,6 +23,7 @@ plain scripts with no build step.
 | `tools/editor/fxbrowser.js` | The effects list in the sidebar |
 | `tools/editor/randomizer.js` | Chain Randomizer: the dice, the vibes, the slot locks |
 | `tools/editor/clock.js` | MIDI clock from the browser, at the patch tempo |
+| `tools/editor/perform.js` | PERFORM editor for MIDISTOMP: read, edit, write ([PERFORM-EDITOR.md](PERFORM-EDITOR.md)) |
 | `tools/editor/modulation.js` | The modulation panel in the theme's colors |
 | `tools/editor/theme.js` | Pedal color themes |
 | `tools/editor/main.js` | Runs the parts in order and wires them to the engine's events |

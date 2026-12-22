@@ -60,6 +60,9 @@ export default async function smoke() {
       /DSP \d+ \/ \d+/.test((q(".slot.mw-selected .strip-dsp") || {}).textContent || "")
     );
 
+    check("modulation is not in the chain head", !q(".chain-mod-btn"));
+    check("offline there is no modulation row to open", getComputedStyle(q("#modDisclosure")).display === "none");
+
     // Themes
     for (const t of ["ms50g", "ms60b", "ms70cdr"]) {
       q(`.pedal-mini[data-theme=${t}]`).click();
@@ -235,6 +238,123 @@ export default async function smoke() {
     await wait(60);
     check("and says what it needs", /MIDISTOMP/.test(note()) && !clock.classList.contains("on"), note());
 
+    // PERFORM is an optional block: no row without a pedal whose firmware has it
+    const perfRow = q("#performDisclosure");
+    check("PERFORM is not in the chain head", !q(".chain-perform-btn"));
+    check("offline there is no PERFORM row", !!perfRow && perfRow.hidden);
+    {
+      // A stand-in pedal that answers MIDISTOMP's hello and PERFORM reads, for as long as this block runs
+      const core = globalThis.EditorCore;
+      const blank = core.encodePerform(core.emptyPerform());
+      const input = new EventTarget();
+      const answer = (cmd, n, ...d) =>
+        setTimeout(
+          () =>
+            input.dispatchEvent(
+              Object.assign(new Event("midimessage"), { data: Uint8Array.from(core.mstMessage(cmd, n, ...d)) })
+            ),
+          2
+        );
+      const pedal = features => ({
+        state: "connected",
+        send(d) {
+          const m = core.mstParse(Array.from(d));
+          if (!m) return;
+          if (m.command === core.MST.HELLO) {
+            answer(0x41, m.nonce, 2, 0, 5);
+            answer(0x42, m.nonce, features, 0x0f, 0, 0);
+          } else if (m.command === core.MST.PERFORM_READ)
+            answer(0x45, m.nonce, m.data[0], m.data[1], 1, ...core.pack7(core.performChunk(blank, m.data[1])));
+        }
+      });
+      const connectAs = async features => {
+        midiIn = input;
+        midiOut = pedal(features);
+        READ_ONLY = false;
+        PEDAL_ID = { id: 0x61, model: "MS-70CDR", midistomp: "2.0.5", fw: "M205" };
+        curProg = 4;
+        updateActionState();
+        await wait(2600); // the shell looks at the connection every two seconds
+      };
+      await connectAs(0x3f); // every feature but PERFORM (bit 6)
+      check("a firmware without PERFORM gets no row either", perfRow.hidden);
+      await connectAs(0x7f);
+      check(
+        "a firmware with PERFORM gets the row, folded",
+        !perfRow.hidden && perfRow.getAttribute("aria-expanded") === "false"
+      );
+      check("the row names the firmware", /MIDISTOMP 2\.0\.5/.test(perfRow.textContent), perfRow.textContent);
+      check("folded, the panel is not shown", getComputedStyle(q("#performPanel")).display === "none");
+      perfRow.click();
+      await wait(900);
+      check(
+        "opening it shows the panel and reads the entry",
+        getComputedStyle(q("#performPanel")).display !== "none" &&
+          /As on the pedal/.test(q("#performStatus").textContent),
+        q("#performStatus").textContent
+      );
+      check(
+        "the screen shows seven controls and the looper",
+        qa(".pf-screen .pf-tile").length === 8,
+        qa(".pf-tile").length
+      );
+      check("three of them are the knobs' tall tiles", qa(".pf-knobs .pf-tile.tall").length === 3);
+      check("nothing edited: Write is off", q("#performWrite").disabled);
+      check(
+        "knob 1 is selected, with no target and so no moves",
+        q(".pf-tile.sel") === qa(".pf-tile")[0] && qa(".pf-detail .pf-move").length === 0
+      );
+      const knob1 = q(".pf-detail .pf-target");
+      knob1.value = String(14 + 10 * 0 + 1);
+      knob1.onchange();
+      await wait(80);
+      check("a knob with a target shows its six moves", qa(".pf-detail .pf-move").length === 6);
+      check(
+        "and its tile names the target",
+        !qa(".pf-tile")[0].classList.contains("idle") && /FX1/.test(qa(".pf-tile")[0].textContent)
+      );
+      check("an edit turns Write on", !q("#performWrite").disabled);
+      qa(".pf-detail .pf-move")[1].querySelector("input[type=checkbox]").click();
+      await wait(80);
+      const pressValue = qa(".pf-detail .pf-move")[1].querySelector(".pf-value");
+      pressValue.value = "7";
+      pressValue.onchange();
+      await wait(60);
+      check(
+        "a move's value shows on the screen tile",
+        /press 7/.test(qa(".pf-tile")[0].textContent),
+        qa(".pf-tile")[0].textContent
+      );
+      qa(".pf-tile")[3].click();
+      await wait(80);
+      check(
+        "a cursor key is selected by its tile",
+        qa(".pf-tile")[3].classList.contains("sel") && /Cursor/.test(q(".pf-detail-head b").textContent)
+      );
+      const key = q(".pf-detail .pf-target");
+      key.value = "99";
+      key.onchange();
+      await wait(80);
+      check("a key has five moves: no turn", qa(".pf-detail .pf-move").length === 5);
+      qa(".pf-tile")[7].click();
+      await wait(80);
+      check("the looper opens its own panel", /Looper/.test(q(".pf-detail-head b").textContent));
+      q("#performClear").click();
+      await wait(80);
+      check("Clear empties the form", qa(".pf-tile.idle").length === 8, qa(".pf-tile.idle").length);
+      perfRow.click();
+      await wait(80);
+      check("the row folds the panel again", getComputedStyle(q("#performPanel")).display === "none");
+      // The pedal goes away: so does the row
+      midiOut = null;
+      midiIn = null;
+      PEDAL_ID = null;
+      curProg = null;
+      updateActionState();
+      await wait(2600);
+      check("without the pedal the row is gone", perfRow.hidden);
+    }
+
     // Patch diff
     const base = Uint8Array.from(encodePatch(patch, null));
     patch.fx[0][2] = patch.fx[0][2] > 0 ? patch.fx[0][2] - 1 : 1;
@@ -396,10 +516,6 @@ export async function chainSnapshot() {
   record("swap slots 2 and 4");
   await drop(q('.chain-node[data-slot="4"]'), "FX:" + patch.fx[0][1]);
   record("effect onto empty slot 5");
-  await click(q(".chain-mod-btn"));
-  record("modulation shown");
-  await click(q(".chain-mod-btn"));
-  record("modulation hidden");
   await click(mode(1), 300);
   record("parallel");
   await click(q('[data-node="route"]'));

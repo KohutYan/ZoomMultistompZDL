@@ -9,7 +9,7 @@
   const Shell = (root.EditorShell = root.EditorShell || { parts: {} });
   const E = root.EditorEngine;
   Shell.parts.chain = function (S) {
-    const { $, say } = S;
+    const { say } = S;
     const { CAT_META, catKeyFor, svgIcon } = root.EditorCategories;
     const { VIBES, ZONE_NAMES, slotsInZone, firstEmptySlot, parseDrop, chainStructure, serialWire, splitWires } =
       root.EditorCore;
@@ -318,15 +318,6 @@
 
       const right = document.createElement("div");
       right.className = "chain-head-right";
-      const modBtn = document.createElement("button");
-      modBtn.type = "button";
-      modBtn.className = "chain-mod-btn";
-      modBtn.style.cssText = "min-height:24px;padding:0 9px;font-size:10px";
-      modBtn.onclick = () => {
-        S.showMod = !S.showMod;
-        if ($("modPanel")) $("modPanel").hidden = !S.showMod;
-        renderLcdChain();
-      };
       // Chain Randomizer: pick a vibe, roll the dice
       const vibe = document.createElement("select");
       vibe.className = "chain-vibe";
@@ -350,7 +341,7 @@
       const roller = document.createElement("span");
       roller.className = "chain-roller";
       roller.append(vibe, dice);
-      right.append(roller, Object.assign(document.createElement("span"), { className: "chain-head-status" }), modBtn);
+      right.append(roller, Object.assign(document.createElement("span"), { className: "chain-head-status" }));
       head.append(left, right);
       return head;
     }
@@ -475,8 +466,6 @@
         st.textContent = S.selectedMstNode
           ? `INSPECTING ${S.selectedMstNode.toUpperCase()}`
           : `SLOT ${S.selectedSlot + 1} OF ${nSlots}`;
-      const mb = S.lcdChain.querySelector(".chain-mod-btn");
-      if (mb) mb.textContent = S.showMod ? "Hide LFO" : "Modulation";
     }
 
     // Bring the selected node into view when the chain is wider than its window

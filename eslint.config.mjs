@@ -30,7 +30,21 @@ export default [
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: "module",
-      globals: { ...globals.browser, patch: "readonly", BYID: "readonly", midiOut: "readonly", encodePatch: "readonly", undoStack: "readonly", dspBudget: "readonly" }
+      globals: {
+        ...globals.browser,
+        patch: "readonly",
+        BYID: "readonly",
+        encodePatch: "readonly",
+        undoStack: "readonly",
+        dspBudget: "readonly",
+        updateActionState: "readonly",
+        // set by the stand-in pedal of the PERFORM checks
+        midiOut: "writable",
+        midiIn: "writable",
+        PEDAL_ID: "writable",
+        READ_ONLY: "writable",
+        curProg: "writable"
+      }
     },
     rules
   }

@@ -440,6 +440,293 @@
     return { times, next: t };
   }
 
+  /* ---------- MIDISTOMP: its own SysEx, and the PERFORM entry ----------
+
+     MIDISTOMP answers SysEx under the non-commercial id 7D with the tag "MST" (docs/PERFORM-EDITOR.md has
+     the sources). Data bytes are 7-bit; anything wider is packed the Zoom way: groups of seven bytes, each
+     led by a byte that carries their top bits, the first byte's in bit 6. */
+
+  const MST_HEAD = [0xf0, 0x7d, 0x4d, 0x53, 0x54];
+  const MST = { HELLO: 0x01, MIXER_READ: 0x02, PERFORM_READ: 0x04, PERFORM_WRITE: 0x05 };
+  const MST_REPLY = { VERSION: 0x41, STATUS: 0x42, MIXER: 0x43, PERFORM: 0x45, PERFORM_WRITTEN: 0x46 };
+  // Feature bits of the hello's status reply, low bit first
+  const MST_FEATURES = [
+    "cc",
+    "clock",
+    "midiSettings",
+    "tempoHold",
+    "looper",
+    "mixer",
+    "perform",
+    "master",
+    "kaleido",
+    "diag",
+    "dsp300"
+  ];
+
+  function pack7(bytes) {
+    const out = [];
+    for (let i = 0; i < bytes.length; i += 7) {
+      let lead = 0;
+      const group = [];
+      for (let k = 0; k < 7 && i + k < bytes.length; k++) {
+        const b = bytes[i + k] & 0xff;
+        if (b & 0x80) lead |= 0x40 >> k;
+        group.push(b & 0x7f);
+      }
+      out.push(lead, ...group);
+    }
+    return out;
+  }
+  function unpack7(bytes) {
+    const out = [];
+    for (let i = 0; i < bytes.length; i += 8) {
+      const lead = bytes[i];
+      for (let k = 0; k < 7 && i + 1 + k < bytes.length; k++)
+        out.push(bytes[i + 1 + k] | (lead & (0x40 >> k) ? 0x80 : 0));
+    }
+    return out;
+  }
+
+  const mstMessage = (command, nonce, ...data) => [...MST_HEAD, command, nonce & 0x7f, ...data, 0xf7];
+  // A reply of MIDISTOMP's: {command, nonce, data}, or null for anything else
+  function mstParse(bytes) {
+    if (!bytes || bytes.length < 8 || bytes[bytes.length - 1] !== 0xf7) return null;
+    for (let i = 0; i < MST_HEAD.length; i++) if (bytes[i] !== MST_HEAD[i]) return null;
+    return { command: bytes[5], nonce: bytes[6], data: Array.from(bytes).slice(7, -1) };
+  }
+  // The hello's two replies, read: the version, then the features it has and what it is doing
+  function mstVersion(reply) {
+    return reply && reply.command === MST_REPLY.VERSION && reply.data.length >= 3
+      ? reply.data.slice(0, 3).join(".")
+      : null;
+  }
+  function mstStatus(reply) {
+    if (!reply || reply.command !== MST_REPLY.STATUS || reply.data.length < 4) return null;
+    const bits = reply.data[0] | (reply.data[1] << 7) | (reply.data[2] << 14);
+    const features = {};
+    MST_FEATURES.forEach((name, i) => (features[name] = !!(bits & (1 << i))));
+    const state = reply.data[3];
+    return {
+      features,
+      known: state !== 0x7f,
+      editorMode: state !== 0x7f && !!(state & 1),
+      looperBusy: state !== 0x7f && !!(state & 2)
+    };
+  }
+
+  // The key MIDISTOMP files a patch's MIXER and PERFORM settings under: FNV-1a over the six effect ids and
+  // the name, taken from the 122-byte record a patch dump carries. `dump` is the 146-byte SysEx message.
+  function mstPatchKey(dump) {
+    const rec = unpack7(Array.from(dump).slice(5, -1));
+    let h = 2166136261;
+    const mix = b => {
+      h = Math.imul(h ^ b, 16777619) >>> 0;
+    };
+    for (let i = 0; i < 6; i++) {
+      const b = 18 * i;
+      mix(rec[b] & 0xfe);
+      mix(rec[b + 1]);
+      mix(rec[b + 2]);
+      mix(rec[b + 3] & 0x1f);
+    }
+    for (let i = 111; i < 122; i++) mix(rec[i]);
+    return h >>> 0;
+  }
+  // A MIXER entry as command 02 returns it (19 bytes packed): its key, and its settings as stored
+  function mstMixerEntry(packed) {
+    const b = unpack7(packed);
+    if (b.length < 16) return null;
+    return { key: (b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) >>> 0, settings: b.slice(4, 15) };
+  }
+
+  /* The PERFORM entry: 208 bytes per patch. Seven controls, each with one target and six moves; six looper
+     events, each with one target and one move. */
+  const PERFORM_BYTES = 208,
+    PERFORM_CHUNK = 14,
+    PERFORM_CHUNKS = 15,
+    PERFORM_VALID = 0xa5;
+  const PERFORM_CONTROLS = [
+    { key: "knob1", label: "Knob 1", knob: true },
+    { key: "knob2", label: "Knob 2", knob: true },
+    { key: "knob3", label: "Knob 3", knob: true },
+    { key: "left", label: "Cursor \u25c4" },
+    { key: "down", label: "Cursor \u25bc" },
+    { key: "right", label: "Cursor \u25ba" },
+    { key: "footswitch", label: "Footswitch" }
+  ];
+  // The six moves of a control, in storage order. Only a knob has the first.
+  const PERFORM_MOVES = [
+    { key: "turnFollow", gesture: "Turn", label: "Follow", knobOnly: true },
+    { key: "pressAction", gesture: "Press", label: "Action" },
+    { key: "pressFollow", gesture: "Press", label: "Follow" },
+    { key: "holdAction", gesture: "Hold", label: "Action" },
+    { key: "holdRelease", gesture: "Hold", label: "Release" },
+    { key: "holdFollow", gesture: "Hold", label: "Follow" }
+  ];
+  const PERFORM_LOOPER = ["Rec start", "Rec end", "Play", "Stop", "Delete", "Loop start"];
+  const PERFORM_NEXT = [
+    "Now",
+    "1 beat",
+    "2 beats",
+    "4 beats",
+    "8 beats",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars",
+    "16 bars",
+    "32 bars"
+  ];
+  const PERFORM_LAG = [
+    "Off",
+    "Micro",
+    "50 ms",
+    "100 ms",
+    "500 ms",
+    "1 s",
+    "1 beat",
+    "2 beats",
+    "4 beats",
+    "8 beats",
+    "1 bar",
+    "2 bars",
+    "4 bars",
+    "8 bars",
+    "16 bars",
+    "32 bars"
+  ];
+  const NEXT_UNUSED = 31,
+    TARGET_NONE = 0xff,
+    TARGET_FOOTSWITCH = 0x80;
+  // Routing controls by their CC, as the pedal's CC chart names them
+  const MIXER_CC = {
+    85: "ROUTE XFade",
+    86: "MIX XFade",
+    87: "Master Level",
+    88: "Input Level",
+    89: "ROUTE Bus A",
+    90: "ROUTE Bus B",
+    91: "MIX Bus A",
+    92: "MIX Bus B",
+    93: "Mode",
+    94: "Curve",
+    95: "Phase B",
+    96: "Input R",
+    97: "Master R",
+    98: "Output Mode",
+    99: "Mute A",
+    100: "Mute B",
+    101: "Solo"
+  };
+
+  // What a target byte points at. Effects are by slot: CC 14 + 10 per slot is on/off, the nine after it
+  // the knobs. `paramName(slot, knob)` may name the knob (knob 0..8); without it the knob is numbered.
+  function performTarget(byte, paramName) {
+    if (byte === TARGET_NONE || byte == null) return { kind: "none", label: "\u2014" };
+    if ((byte & 0xf8) === TARGET_FOOTSWITCH) {
+      const slot = byte & 7;
+      return slot < 6
+        ? { kind: "looper", slot, label: `FX${slot + 1} Ftsw` }
+        : { kind: "unknown", label: "0x" + byte.toString(16) };
+    }
+    if (byte >= 14 && byte <= 73) {
+      const slot = Math.floor((byte - 14) / 10),
+        k = (byte - 14) % 10;
+      if (k === 0) return { kind: "onoff", slot, label: `FX${slot + 1} On/Off` };
+      const name = paramName ? paramName(slot, k - 1) : null;
+      return { kind: "knob", slot, knob: k - 1, label: `FX${slot + 1} ${name || "Knob " + k}` };
+    }
+    if (MIXER_CC[byte]) return { kind: "mixer", cc: byte, label: MIXER_CC[byte] };
+    if (byte < 128) return { kind: "cc", cc: byte, label: "CC " + byte };
+    return { kind: "unknown", label: "0x" + byte.toString(16) };
+  }
+
+  // A move word: bits 0-15 the value in the target's own units, 16-20 NEXT, 21-24 LAG, 25 EVEN.
+  // A move that is not used reads as null.
+  function decodeMove(b, at) {
+    const w = (b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0;
+    const next = (w >>> 16) & 31;
+    if (next === NEXT_UNUSED) return null;
+    return { value: w & 0xffff, next, lag: (w >>> 21) & 15, even: !!((w >>> 25) & 1) };
+  }
+  function encodeMove(move, out, at) {
+    const w = move
+      ? ((move.value & 0xffff) | ((move.next & 31) << 16) | ((move.lag & 15) << 21) | ((move.even ? 1 : 0) << 25)) >>> 0
+      : NEXT_UNUSED << 16;
+    out[at] = w & 0xff;
+    out[at + 1] = (w >>> 8) & 0xff;
+    out[at + 2] = (w >>> 16) & 0xff;
+    out[at + 3] = (w >>> 24) & 0xff;
+  }
+
+  // The 208 bytes as an entry: {valid, cycle, controls[7], looperOn, looper[6]}. `valid` is the mark the
+  // pedal's STORE leaves; an entry without it is one the pedal treats as empty.
+  function decodePerform(bytes) {
+    const b = Array.from(bytes);
+    if (b.length < PERFORM_BYTES) return null;
+    return {
+      valid: b[15] === PERFORM_VALID,
+      cycle: b[0],
+      controls: PERFORM_CONTROLS.map((c, i) => ({
+        key: c.key,
+        target: b[1 + i],
+        moves: Object.fromEntries(PERFORM_MOVES.map((m, k) => [m.key, decodeMove(b, 16 + (i * 6 + k) * 4)]))
+      })),
+      looperOn: b[14] === 1,
+      looper: PERFORM_LOOPER.map((_, i) => ({ target: b[8 + i], move: decodeMove(b, 184 + i * 4) }))
+    };
+  }
+  // And back. The result always carries the valid mark: an entry written without it would be ignored.
+  function encodePerform(entry) {
+    const b = new Array(PERFORM_BYTES).fill(0);
+    b[0] = Math.max(0, Math.min(32, entry.cycle | 0));
+    PERFORM_CONTROLS.forEach((c, i) => {
+      const ctl = entry.controls[i] || { target: TARGET_NONE, moves: {} };
+      b[1 + i] = ctl.target == null ? TARGET_NONE : ctl.target & 0xff;
+      PERFORM_MOVES.forEach((m, k) =>
+        encodeMove(m.knobOnly && !c.knob ? null : (ctl.moves || {})[m.key] || null, b, 16 + (i * 6 + k) * 4)
+      );
+    });
+    PERFORM_LOOPER.forEach((_, i) => {
+      const ev = entry.looper[i] || { target: TARGET_NONE, move: null };
+      b[8 + i] = ev.target == null ? TARGET_NONE : ev.target & 0xff;
+      encodeMove(ev.move || null, b, 184 + i * 4);
+    });
+    b[14] = entry.looperOn ? 1 : 0;
+    b[15] = PERFORM_VALID;
+    return b;
+  }
+  // An entry with nothing assigned, as the pedal gives a new patch
+  const emptyPerform = () => decodePerform(encodePerform({ cycle: 0, controls: [], looper: [], looperOn: false }));
+  // Does the entry do anything at all? An entry without the valid mark is not one: its bytes are whatever
+  // was there, and zeros would read as "target CC 0".
+  const performInUse = e =>
+    !!e && e.valid && (e.controls.some(c => c.target !== TARGET_NONE) || e.looper.some(l => l.target !== TARGET_NONE));
+
+  // The entry travels fourteen bytes at a time, in fifteen chunks; the last holds its final twelve bytes
+  // and two zeros.
+  const performChunk = (bytes, k) => {
+    const part = Array.from(bytes).slice(k * PERFORM_CHUNK, (k + 1) * PERFORM_CHUNK);
+    while (part.length < PERFORM_CHUNK) part.push(0);
+    return part;
+  };
+  const performReadMessage = (nonce, patch, k) => mstMessage(MST.PERFORM_READ, nonce, patch, k);
+  const performWriteMessage = (nonce, patch, k, bytes) =>
+    mstMessage(MST.PERFORM_WRITE, nonce, patch, k, ...pack7(performChunk(bytes, k)));
+  // A read's reply: {patch, k, exists, bytes[14]}, or null when it is not one
+  function performReadReply(reply) {
+    if (!reply || reply.command !== MST_REPLY.PERFORM || reply.data.length < 19) return null;
+    return {
+      patch: reply.data[0],
+      k: reply.data[1],
+      exists: reply.data[2] === 1,
+      bytes: unpack7(reply.data.slice(3, 19))
+    };
+  }
+  // Fifteen chunks, in order, back into the 208 bytes
+  const performJoin = chunks => chunks.flat().slice(0, PERFORM_BYTES);
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -469,7 +756,34 @@
     CLOCK_PPQN,
     clockBpm,
     clockInterval,
-    clockTicks
+    clockTicks,
+    MST,
+    MST_REPLY,
+    pack7,
+    unpack7,
+    mstMessage,
+    mstParse,
+    mstVersion,
+    mstStatus,
+    mstPatchKey,
+    mstMixerEntry,
+    PERFORM_BYTES,
+    PERFORM_CHUNKS,
+    PERFORM_CONTROLS,
+    PERFORM_MOVES,
+    PERFORM_LOOPER,
+    PERFORM_NEXT,
+    PERFORM_LAG,
+    performTarget,
+    decodePerform,
+    encodePerform,
+    emptyPerform,
+    performInUse,
+    performChunk,
+    performReadMessage,
+    performWriteMessage,
+    performReadReply,
+    performJoin
   };
   if (typeof module !== "undefined") module.exports = api;
   else root.EditorCore = api;
