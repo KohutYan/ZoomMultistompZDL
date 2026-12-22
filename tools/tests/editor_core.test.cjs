@@ -154,3 +154,18 @@ test('theme: a chosen one wins, else the pedal decides, else MS-70CDR',()=>{
   assert.equal(core.resolvePedalTheme('auto',0),'ms70cdr');
   assert.equal(core.resolvePedalTheme('dark',0x58),'ms50g');
 });
+
+const cats=require('../editor/categories.js');
+
+test('effects are filed under a category the sidebar knows',()=>{
+  assert.equal(cats.catKeyFor(null),null);
+  assert.equal(cats.catKeyFor({category:'Delay'}),'Delay');
+  assert.equal(cats.catKeyFor({category:'Delay',_custom:true}),'Custom');
+  assert.equal(cats.catKeyFor({category:'Delay',namSlot:3}),'Amp');           // a capture is an amp whatever else it says
+  assert.equal(cats.catKeyFor({category:'Pedal'}),'Amp');
+  assert.equal(cats.catKeyFor({category:'Something new'}),'SFX');
+  for(const [key,meta] of Object.entries(cats.CAT_META)){
+    assert.ok(meta.label&&/^var\(--cat-/.test(meta.color)&&meta.svg.startsWith('<'),key);
+  }
+  assert.match(cats.svgIcon('<path d="M0 0"/>'),/^<svg viewBox="0 0 24 24" aria-hidden="true"><path/);
+});
