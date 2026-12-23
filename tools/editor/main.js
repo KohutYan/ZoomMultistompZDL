@@ -33,6 +33,7 @@
       "storage",
       "patches",
       "patchcard",
+      "stage",
       "mobile"
     ])
       if (Shell.parts[part]) Shell.parts[part](S); // a page older than its scripts may not have loaded a new part
@@ -102,6 +103,7 @@
         if (S.syncShop) S.syncShop();
         if (S.syncStorage) S.syncStorage();
         if (S.syncPatches) S.syncPatches();
+        if (S.syncStage) S.syncStage();
       } catch (e) {}
     };
     syncModel();
