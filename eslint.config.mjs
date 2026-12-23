@@ -33,6 +33,7 @@ export default [
       globals: {
         ...globals.browser,
         patch: "writable",
+        CoverArt: "readonly",
         BYID: "readonly",
         encodePatch: "readonly",
         decodePatch: "readonly",

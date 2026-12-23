@@ -78,7 +78,7 @@ function paintIdent(r,cover,icon){
   for(const {id,label} of CoverArt.icons(cover)){const b=document.createElement('button'),cv=document.createElement('canvas');b.type='button';b.dataset.icon=id;b.setAttribute('role','radio');b.setAttribute('aria-label',label);b.title=label;
    cv.className='lcd';cv.style.border='0';paintLcd(cv,CoverArt.draw(cover,'',id),{x0:5,y0:3,w:42,h:30,scale:1});b.append(cv);b.addEventListener('click',()=>r.onIcon(id));r.grid.append(b);}}
  if(icon)r.icon=icon;if(!r.cover)return;r.icon=r.icon||r.cover.default_icon;
- const name=r.name.value,label=(CoverArt.icons(r.cover).find(i=>i.id===r.icon)||{}).label||r.icon;
+ const name=r.name.value,label=(CoverArt.icons(r.cover).find(i=>i.id===r.icon)||{}).label||'My picture';
  for(const b of r.grid.children)b.setAttribute('aria-checked',String(b.dataset.icon===r.icon));
  paintLcd(r.toggleIcon,CoverArt.draw(r.cover,'',r.icon),{x0:5,y0:3,w:42,h:30,scale:1});r.iconLabel.textContent=label;
  paintLcd(r.preview,CoverArt.draw(r.cover,name,r.icon));

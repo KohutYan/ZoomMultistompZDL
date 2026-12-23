@@ -28,3 +28,30 @@ test('the name and icon land in the file; nothing else moves',async()=>{
  for(let i=0;i<a.length;i++)if(a[i]!==b[i])assert.ok(i>=s.picture_offset&&i<s.picture_offset+m.cover.capacity,`byte ${i} changed outside the picture`);
  assert.deepEqual(Array.from(a.slice(s.picture_offset,s.picture_offset+m.cover.capacity)),Array.from(A.picture(m.cover,A.draw(m.cover,'sm57','skull'))));
 });
+
+test('a picture of one\'s own stands where an icon does, keeps every pixel and leaves the knobs alone',()=>{
+ const {w,h,x,y}=A.PANEL,lit=Uint8Array.from({length:w*h},(_,i)=>(i*7+(i>>4))%3===0?1:0);
+ const art=A.packArt(lit,false);assert.ok(A.isArt(art));assert.ok(!A.isArt('tube'));assert.ok(!A.isArt(null));
+ assert.deepEqual([...A.unpackArt(art).lit],[...lit]);assert.equal(A.unpackArt(A.packArt(lit,true)).named,true);
+ for(const cov of covers){
+  const own=A.draw(cov,'smokey',art),plain=A.draw(cov,'smokey','tube');
+  assert.deepEqual([...A.panelOf(own)],[...lit]);
+  for(let i=0;i<own.length;i++){const X=i%128,Y=i>>7;if(X<x||X>=x+w||Y<y||Y>=y+h)assert.equal(own[i],plain[i],`${X},${Y} is not the panel's`);}
+  // with the name: readable on a white panel too, exactly the letters an icon's cover has
+  const white=A.draw(cov,'smokey',A.packArt(lit.map(()=>1),true)),[x0,y0,x1,y1]=cov.name_box;let same=0;
+  const dark=A.draw(cov,'smokey',A.packArt(lit.map(()=>0),true));
+  for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++)if(!dark[Y*128+X]){same++;assert.equal(white[Y*128+X],0);}
+  assert.ok(same>50);assert.ok(white.reduce((a,b)=>a+b)>plain.length*0.05,'the name has a dark ground');
+ }
+ for(const bad of ['art:','art:1:','art:1:AAAA','art:2:'+art.slice(6),'art:1:%%%'])assert.throws(()=>A.draw(covers[0],'x',bad),/damaged/);
+});
+
+test('a drawn picture lands in the cab file as an icon does',async()=>{
+ const m=man('cab_template/cab.json'),t=fs.readFileSync(path.join(base,'cab_template',m.slots[0].file)),s=m.slots[0];
+ const fit=C.fit((()=>{const x=new Float64Array(600);x[2]=1;return x;})(),{start:'staged'});
+ const art=A.packArt(Uint8Array.from({length:A.PANEL.w*A.PANEL.h},(_,i)=>i%5?0:1),true);
+ const r=await C.fillCab(t,m,1,fit,'sm57',art),b=(await C.fillCab(t,m,1,fit,'sm57','heart')).bytes;
+ assert.equal(r.report.icon,art);
+ for(let i=0;i<b.length;i++)if(r.bytes[i]!==b[i])assert.ok(i>=s.picture_offset&&i<s.picture_offset+m.cover.capacity,`byte ${i} changed outside the picture`);
+ assert.deepEqual(Array.from(r.bytes.slice(s.picture_offset,s.picture_offset+m.cover.capacity)),Array.from(A.picture(m.cover,A.draw(m.cover,'sm57',art))));
+});

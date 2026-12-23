@@ -78,6 +78,9 @@ browser and nothing is uploaded. A full-rate capture takes most of the pedal's D
 more room. Read [the NAM guide](docs/NAM-LOADER.md) first, above all
 [If the pedal freezes](docs/NAM-LOADER.md#if-the-pedal-freezes).
 
+The pedal's screen can show one of the ready icons, or a picture of your own: drawn by hand, made from an
+image, or both.
+
 ### More with MIDISTOMP
 
 [MIDISTOMP](https://github.com/matujuice/zoom-ms-midistomp) is Luca Matturro's custom firmware for these
