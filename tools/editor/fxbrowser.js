@@ -239,6 +239,11 @@
               d.title = "Installed on pedal";
               meta.appendChild(d);
             }
+            const st = document.createElement("span");
+            st.className = "st-badge";
+            st.hidden = true;
+            if (S.markStereo) S.markStereo(st, e.id);
+            if (!st.hidden) meta.appendChild(st);
             if (Number.isFinite(e.cost)) {
               const c = document.createElement("span");
               c.textContent = String(Math.round(e.cost));

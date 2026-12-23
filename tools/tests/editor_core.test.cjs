@@ -1100,3 +1100,33 @@ test("a drawing goes over its base and both flip the same way", () => {
   assert.deepEqual([...core.bitsOver([0, 1, 0, 1], [0, 0, 1, 2])], [0, 1, 1, 0]);
   assert.deepEqual([...core.bitsFlip([1, 0, 0, 0, 2, 0], 3)], [0, 0, 1, 0, 2, 0]);
 });
+
+test("stereo badge: says what is known, follows a Mode knob, and never guesses", () => {
+  const { stereoBadge } = core;
+  assert.equal(stereoBadge(undefined), null, "an effect nobody measured has no badge");
+  assert.equal(stereoBadge({ by: "measured", out: "stereo", in: "apart" }).out, "stereo");
+  assert.match(stereoBadge({ by: "measured", out: "stereo", in: "summed" }).text, /mixed together/);
+  assert.equal(stereoBadge({ by: "measured", out: "mono", in: "summed" }).out, "mono");
+  const delay = { by: "zoom", knob: 4, label: "P-P", stereo: [1, 1] };
+  assert.equal(stereoBadge(delay, [0, 0, 0, 0, 0]).out, "mono");
+  assert.equal(stereoBadge(delay, [0, 0, 0, 0, 1]).out, "stereo");
+  assert.equal(stereoBadge(delay).out, "either", "in a list there are no knob values");
+});
+
+test("stereo.json: every entry is an effect the editor knows, and a switch is one of its knobs", () => {
+  const read = f =>
+    JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8"));
+  const { effects } = read("stereo.json"),
+    db = read("effects_db.json");
+  const byId = Object.fromEntries([...db.custom, ...db.stock].map(e => [e.id, e]));
+  assert.ok(Object.keys(effects).length > 50);
+  for (const [id, s] of Object.entries(effects)) {
+    const e = byId[id];
+    assert.equal(e && e.name, s.name, id);
+    if (s.stereo) {
+      assert.equal(e.params[s.knob].name, s.label, s.name);
+      assert.ok(s.stereo[1] <= e.params[s.knob].max, s.name);
+    } else assert.ok(["stereo", "mono"].includes(s.out), s.name);
+    if (s.by !== "zoom") assert.ok(["apart", "summed"].includes(s.in), s.name);
+  }
+});

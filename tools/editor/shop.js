@@ -181,6 +181,10 @@
         chip.title = `About ${Math.round((card.cost / budget) * 100)}% of the pedal's ${Math.round(budget)}`;
         meta.appendChild(chip);
       }
+      const st = el("span", "shop-chip st-chip");
+      st.hidden = true;
+      if (S.markStereo) S.markStereo(st, card.id, null, true);
+      if (!st.hidden) meta.appendChild(st);
       meta.appendChild(el("span", "shop-chip quiet", packOf(card.pack).title));
       body.appendChild(meta);
       body.appendChild(el("p", "shop-knobs", card.knobs.join(" · ")));
@@ -342,6 +346,6 @@
         $("shopGrid").hidden = true;
       });
 
-    Object.assign(S, { syncShop: () => render() });
+    Object.assign(S, { syncShop: () => render(), renderShop: () => render(true) });
   };
 })(globalThis);

@@ -116,6 +116,44 @@ export default async function smoke() {
       check("the window closed", !q("#painterDialog").open);
       q("#fxNamIcon").querySelector("[data-art]").remove();
     }
+    {
+      const E = window.EditorEngine,
+        delay = E.DB.stock.find(e => e.name === "Delay"),
+        gyre = E.DB.custom.find(e => e.name === "Gyre"),
+        amp = E.DB.stock.find(e => e.name === "MS 1959");
+      const badge = () => q('.chain-node[data-slot="0"] .st-badge');
+      const was = [...E.patch.fx[0]];
+      const put = async (e, knob, v) => {
+        E.patch.fx[0] = [1, e.id, ...e.params.map(p => p.default || 0)];
+        if (knob != null) E.patch.fx[0][knob + 2] = v;
+        E.render();
+        await wait(60);
+      };
+      await put(delay, 4, 0);
+      check(
+        "a delay set to mono shows one circle",
+        badge().dataset.out === "mono" && !badge().hidden && badge().querySelectorAll("circle").length === 1
+      );
+      E.patch.fx[0][6] = 1;
+      E.render();
+      await wait(60);
+      check(
+        "its P-P knob turns it to two circles",
+        badge().dataset.out === "stereo" && badge().querySelectorAll("circle").length === 2
+      );
+      await put(gyre);
+      check("a measured effect of this project shows one circle", badge().dataset.out === "mono");
+      await put(amp);
+      check("an effect nothing is known about has no badge", badge().hidden && !badge().textContent);
+      E.patch.fx[0] = was;
+      E.render();
+      await wait(60);
+      const chips = [...document.querySelectorAll("#shopGrid .st-chip")].map(n => n.textContent);
+      check(
+        "the library's cards show it too",
+        chips.length >= 30 && chips.includes("Stereo") && chips.includes("Mono")
+      );
+    }
     check("offline there is no modulation row to open", getComputedStyle(q("#modDisclosure")).display === "none");
 
     // Themes
