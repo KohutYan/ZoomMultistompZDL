@@ -223,7 +223,11 @@
       tunerBtn.classList.toggle("lit", tuner);
       tunerBtn.setAttribute("aria-pressed", String(tuner));
       brought = brought && !waiting && writable() && !!E.unsavedEdits && !!E.unsavedEdits();
-      if (!notice.dataset.said)
+      // Louder than anything else there is to say, and it stays until the pedal is back
+      const away = E.linkState;
+      stage.classList.toggle("away", !!away);
+      if (away) notice.textContent = away === "lost" ? "PEDAL DISCONNECTED" : "PEDAL NOT ANSWERING";
+      else if (!notice.dataset.said)
         notice.textContent = !online()
           ? "Offline"
           : E.READ_ONLY
@@ -238,6 +242,7 @@
     if ($("noticeText"))
       new MutationObserver(() => {
         if (stage.hidden) return;
+        if (E.linkState) return;
         notice.dataset.said = "1";
         notice.textContent = $("noticeText").textContent;
         clearTimeout(noticeTimer);
@@ -335,6 +340,20 @@
     );
 
     window.addEventListener("pe:render", draw);
+    window.addEventListener("pe:link", () => {
+      if (E.linkState) {
+        clearTimeout(noticeTimer);
+        delete notice.dataset.said;
+      } else notice.textContent = "";
+      draw();
+    });
+    // The pedal is back with a patch of its own: nobody answers questions mid-song, so the pedal's it is
+    window.addEventListener("pe:linkchoice", e => {
+      if (stage.hidden) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.answer("pedal");
+    });
     Object.assign(S, { openStage: open, leaveStage: leave, syncStage: draw });
   };
 })(globalThis);

@@ -34,6 +34,7 @@
       "patches",
       "patchcard",
       "stage",
+      "start",
       "mobile"
     ])
       if (Shell.parts[part]) Shell.parts[part](S); // a page older than its scripts may not have loaded a new part
@@ -79,6 +80,8 @@
       } catch (e) {}
     }
 
+    if (S.askStart) S.askStart();
+
     const model = $("mwModel");
     const syncModel = () => {
       try {
@@ -95,7 +98,10 @@
         const cs = $("connectionState"),
           cb = $("connect");
         if (cs && cb) cb.title = (cs.textContent || "").replace(/^[●○]\s*/, "");
-        S.lcdChain.classList.toggle("offline-demo", !on && !E.PEDAL_ID);
+        const away = E.linkState;
+        S.lcdChain.classList.toggle("offline-demo", !on && !away && !E.PEDAL_ID);
+        S.lcdChain.classList.toggle("pedal-away", !!away);
+        S.lcdChain.dataset.away = away === "lost" ? "PEDAL DISCONNECTED  ·  PLUG IT BACK IN" : "PEDAL NOT ANSWERING";
         S.applyPedalTheme(true);
         if (S.syncClock) S.syncClock();
         if (S.syncPerform) S.syncPerform();
@@ -104,9 +110,13 @@
         if (S.syncStorage) S.syncStorage();
         if (S.syncPatches) S.syncPatches();
         if (S.syncStage) S.syncStage();
+        if (S.syncStart) S.syncStart();
       } catch (e) {}
     };
     syncModel();
     setInterval(syncModel, 2000);
+    // The lamp and the band change with the news, not up to two seconds later
+    window.addEventListener("pe:connectfailed", syncModel);
+    window.addEventListener("pe:link", syncModel);
   };
 })(globalThis);

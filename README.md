@@ -20,7 +20,7 @@ You can look around without a pedal: it opens on a demo patch.
 2. Plug the pedal in over USB and open
    **[MultiStomp Studio](https://kohutyan.github.io/multistomp-studio/tools/editor.html)** in **Opera or
    Edge**. Safari and Firefox have no Web MIDI, and Chrome 152 can send to the pedal but not hear it back.
-3. Click **Connect** and allow MIDI.
+3. Click **Connect** in the window that opens and allow MIDI. **Try the demo** shows the editor without a pedal.
 4. **Before you change anything, make two backups:** the patches (**Patches > Back up**) and the
    pedal's files (**Effects > On the pedal > Back up all files**).
 
@@ -39,6 +39,7 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 - **DSP meter** that adds up the chain as the pedal does and warns before it would answer `DSP full`.
 - **Undo and redo**, up to 40 steps, and a warning before unsaved changes are lost.
 - **Compare** the patch with the stored one, another patch or a file, knob by knob.
+- **Unplugged?** The patch stays on screen and the editor picks up again when the pedal is back.
 - **Stage mode**: the whole screen for playing live, with the patch name, six large switches, tap tempo and the
   next patch. Works with keyboards and Bluetooth page turners.
 - **Dice**: rolls a random chain in a style (Shoegaze, Ambient, Lo-Fi, Chaos).

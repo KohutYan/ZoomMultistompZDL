@@ -20,6 +20,7 @@
 
 Also landed with Phase 1:
 - [x] **Quick reconnect after a reload** (snapshot of the last full read; 0.5 s instead of ~12 s, the pedal stays silent)
+- [x] **The way in and the way out**: a fresh tab asks for the pedal or the demo, and a Connect that finds no pedal says so instead of taking the demo for its patch. When the cable goes, the patch stays on screen; when it is back the editor goes on by itself, asking first if there are edits the pedal does not have. A pedal that stops answering is noticed after something was sent to it; one left alone is never asked. Checked against a stand-in pedal
 - [x] **Live style reload on localhost** (edits to `editor.html` styles apply without dropping the MIDI connection)
 
 ### Phase 1 follow-ups

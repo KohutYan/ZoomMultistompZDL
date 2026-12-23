@@ -1045,3 +1045,15 @@ test("tap tempo averages the last taps, starts over after a pause and keeps to t
   tap(10540);
   assert.equal(bpm, 250);
 });
+
+test("the way in: reconnect after a reload, ask once a tab, never over a link or without MIDI", () => {
+  const plan = o => core.startPlan({ midi: true, link: false, connected: false, demo: false, ...o });
+  assert.equal(plan({}), "ask");
+  assert.equal(plan({ demo: true }), "");
+  assert.equal(plan({ connected: true }), "reconnect");
+  assert.equal(plan({ connected: true, demo: true }), "reconnect");
+  assert.equal(plan({ connected: true, link: true }), "reconnect");
+  assert.equal(plan({ link: true }), "");
+  assert.equal(plan({ midi: false }), "no-midi");
+  assert.equal(plan({ midi: false, link: true }), "");
+});
