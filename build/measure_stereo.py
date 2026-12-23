@@ -246,6 +246,11 @@ def table(measured: dict) -> dict:
             effects[ours[name]["id"]] = {"name": name, "by": "measured", **said}
     for name, said in MATUJUICE.items():
         effects[ours[name]["id"]] = {"name": name, "by": "file", **said}
+    # Zoom's list speaks only where a knob decides or for a few effects; the rest is build/measure_stock_stereo.py's
+    stock = json.loads((ROOT / "build/stock_stereo.json").read_text())["effects"]
+    for e in db["stock"]:
+        if e["name"] not in ZOOM and stock.get(str(e["id"]), {}).get("name") == e["name"]:
+            effects[e["id"]] = {"by": "file", **stock[str(e["id"])]}
     for name, said in ZOOM.items():
         for e in db["stock"]:
             if e["name"] != name:

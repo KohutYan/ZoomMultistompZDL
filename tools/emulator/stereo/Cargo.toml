@@ -1,0 +1,18 @@
+# Built next to an unpacked Ziddle, see docs/EMULATOR-TESTING.md section 6. Copy its Cargo.lock here first.
+[package]
+name = "zdlstereo"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+ziddle-effect-emulator = { path = "../ziddle/crates/3-act/effect-emulator" }
+ziddle-firmware = { path = "../ziddle/crates/2-things/firmware" }
+ziddle-firmware-environment = { path = "../ziddle/crates/3-act/firmware-environment" }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"

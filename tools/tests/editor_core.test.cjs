@@ -1121,7 +1121,11 @@ test("stereo.json: every entry is an effect the editor knows, and a switch is on
   const { effects } = read("stereo.json"),
     db = read("effects_db.json");
   const byId = Object.fromEntries([...db.custom, ...db.stock].map(e => [e.id, e]));
-  assert.ok(Object.keys(effects).length > 50);
+  assert.ok(Object.keys(effects).length > 180);
+  const named = n => Object.values(effects).find(s => s.name === n);
+  assert.deepEqual([named("Hall").out, named("Hall").in], ["stereo", "summed"]);
+  assert.equal(named("Comp").out, "mono");
+  assert.equal(named("Delay").by, "zoom", "Zoom's own list decides where it speaks");
   for (const [id, s] of Object.entries(effects)) {
     const e = byId[id];
     assert.equal(e && e.name, s.name, id);
@@ -1129,7 +1133,7 @@ test("stereo.json: every entry is an effect the editor knows, and a switch is on
       assert.equal(e.params[s.knob].name, s.label, s.name);
       assert.ok(s.stereo[1] <= e.params[s.knob].max, s.name);
     } else assert.ok(["stereo", "mono"].includes(s.out), s.name);
-    if (s.by === "file") assert.ok(["left", undefined].includes(s.in), s.name);
+    if (s.by === "file") assert.ok(["apart", "summed", "left", undefined].includes(s.in), s.name);
     else if (s.by !== "zoom") assert.ok(["apart", "summed"].includes(s.in), s.name);
   }
 });
