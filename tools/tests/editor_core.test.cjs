@@ -1107,6 +1107,8 @@ test("stereo badge: says what is known, follows a Mode knob, and never guesses",
   assert.equal(stereoBadge({ by: "measured", out: "stereo", in: "apart" }).out, "stereo");
   assert.match(stereoBadge({ by: "measured", out: "stereo", in: "summed" }).text, /mixed together/);
   assert.equal(stereoBadge({ by: "measured", out: "mono", in: "summed" }).out, "mono");
+  assert.match(stereoBadge({ by: "file", out: "mono", in: "left" }).text, /left side only/);
+  assert.equal(stereoBadge({ by: "file", out: "mono" }).text, "Mono: the same sound on both sides");
   const delay = { by: "zoom", knob: 4, label: "P-P", stereo: [1, 1] };
   assert.equal(stereoBadge(delay, [0, 0, 0, 0, 0]).out, "mono");
   assert.equal(stereoBadge(delay, [0, 0, 0, 0, 1]).out, "stereo");
@@ -1127,6 +1129,7 @@ test("stereo.json: every entry is an effect the editor knows, and a switch is on
       assert.equal(e.params[s.knob].name, s.label, s.name);
       assert.ok(s.stereo[1] <= e.params[s.knob].max, s.name);
     } else assert.ok(["stereo", "mono"].includes(s.out), s.name);
-    if (s.by !== "zoom") assert.ok(["apart", "summed"].includes(s.in), s.name);
+    if (s.by === "file") assert.ok(["left", undefined].includes(s.in), s.name);
+    else if (s.by !== "zoom") assert.ok(["apart", "summed"].includes(s.in), s.name);
   }
 });

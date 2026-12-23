@@ -1,5 +1,5 @@
 {
- "note": "Written by build/measure_stereo.py. by: measured = this project's effect, run on a computer; source = read in its code; zoom = Zoom's effect list for the MS-70CDR. Not listed: not known.",
+ "note": "Written by build/measure_stereo.py. by: measured = this project's effect, run on a computer; source = read in its code; file = its .ZDL run in an emulator; zoom = Zoom's effect list for the MS-70CDR. Not listed: not known.",
  "effects": {
   "516": {
    "name": "St Bs GEQ",
@@ -358,11 +358,75 @@
     21
    ]
   },
+  "1077936912": {
+   "name": "DualShft",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
   "1078461200": {
    "name": "Gyre",
    "by": "measured",
    "out": "mono",
    "in": "summed"
+  },
+  "1078592272": {
+   "name": "DubSiren",
+   "by": "file",
+   "out": "mono"
+  },
+  "1078723344": {
+   "name": "Choral",
+   "by": "file",
+   "out": "mono"
+  },
+  "1078854416": {
+   "name": "WaveFold",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
+  "1078985488": {
+   "name": "EuGate",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
+  "1079116560": {
+   "name": "S.GN_L",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
+  "1079247632": {
+   "name": "Scrub",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
+  "1079378704": {
+   "name": "DirtBox",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
+  "1079640848": {
+   "name": "Breather",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
+  "1079771920": {
+   "name": "SyncEQ",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
+  },
+  "1079902992": {
+   "name": "GridDly",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
   },
   "1080033808": {
    "name": "A-Pan DLY",
@@ -378,6 +442,12 @@
     1,
     1
    ]
+  },
+  "1080034064": {
+   "name": "Sweep",
+   "by": "file",
+   "out": "mono",
+   "in": "left"
   },
   "1080427280": {
    "name": "Tonic",

@@ -886,6 +886,9 @@
     }
     if (info.by === "zoom") return { out, text: `${out === "stereo" ? "Stereo" : "Mono"} output (${by})` };
     if (info.in === "apart") return { out, text: "Stereo: left and right go through separately" };
+    if (info.in === "left")
+      return { out, text: "Mono: its effect sound is made from the left side only, the same on both sides" };
+    if (!info.in) return { out, text: out === "stereo" ? "Stereo output" : "Mono: the same sound on both sides" };
     return {
       out,
       text:
