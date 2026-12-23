@@ -35,6 +35,7 @@
       "patchcard",
       "stage",
       "start",
+      "painter",
       "mobile"
     ])
       if (Shell.parts[part]) Shell.parts[part](S); // a page older than its scripts may not have loaded a new part

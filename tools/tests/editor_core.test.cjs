@@ -1057,3 +1057,46 @@ test("the way in: reconnect after a reload, ask once a tab, never over a link or
   assert.equal(plan({ midi: false }), "no-midi");
   assert.equal(plan({ midi: false, link: true }), "");
 });
+
+test("one-bit shapes: a line keeps both ends, an oval and a rectangle keep to their box, a fill stops at a wall", () => {
+  assert.deepEqual(core.bitLine(3, 3, 3, 3), [[3, 3]]);
+  const line = core.bitLine(9, 1, 0, 5);
+  assert.deepEqual([line[0], line.at(-1)], [[9, 1], [0, 5]]);
+  for (let i = 1; i < line.length; i++)
+    assert.ok(Math.abs(line[i][0] - line[i - 1][0]) <= 1 && Math.abs(line[i][1] - line[i - 1][1]) <= 1, "no gap");
+  for (const shape of [core.bitRect, core.bitOval]) {
+    const p = shape(12, 9, 2, 4),
+      xs = p.map(a => a[0]),
+      ys = p.map(a => a[1]);
+    assert.deepEqual([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [2, 12, 4, 9]);
+  }
+  const bits = new Uint8Array(10 * 6);
+  for (const [x, y] of core.bitRect(2, 1, 6, 4)) bits[y * 10 + x] = 1;
+  assert.equal(core.bitArea(bits, 10, 6, 4, 2).length, 3 * 2);
+  assert.equal(core.bitArea(bits, 10, 6, 0, 0).length, 60 - 5 * 4);
+  assert.deepEqual(core.bitArea(bits, 10, 6, -1, 2), []);
+});
+
+test("an image turns to dots: a plain cut without them, the same share of light with them", () => {
+  const w = 64,
+    h = 32,
+    ramp = Float64Array.from({ length: w * h }, (_, i) => 60 + ((i % w) / (w - 1)) * 80);
+  const cut = core.bitsFromGray(ramp, w, h, { dots: 0 });
+  for (let i = 0; i < cut.length; i++) assert.equal(cut[i], i % w >= w / 2 ? 1 : 0, "its own span, cut in the middle");
+  const share = (bits, from, to) => {
+    let n = 0;
+    for (let i = 0; i < bits.length; i++) if (i % w >= from && i % w < to) n += bits[i];
+    return n / ((to - from) * h);
+  };
+  const dots = core.bitsFromGray(ramp, w, h, { dots: 100 });
+  assert.ok(Math.abs(share(dots, 8, 24) - 0.25) < 0.05, String(share(dots, 8, 24)));
+  assert.ok(Math.abs(share(dots, 40, 56) - 0.75) < 0.05, String(share(dots, 40, 56)));
+  assert.ok(share(core.bitsFromGray(ramp, w, h, { brightness: 80 }), 0, w) > share(dots, 0, w));
+  assert.equal(share(core.bitsFromGray(ramp.map(() => 0), w, h), 0, w), 0, "a black image stays black");
+  assert.equal(share(core.bitsFromGray(ramp.map(() => 255), w, h), 0, w), 1);
+});
+
+test("a drawing goes over its base and both flip the same way", () => {
+  assert.deepEqual([...core.bitsOver([0, 1, 0, 1], [0, 0, 1, 2])], [0, 1, 1, 0]);
+  assert.deepEqual([...core.bitsFlip([1, 0, 0, 0, 2, 0], 3)], [0, 0, 1, 0, 2, 0]);
+});

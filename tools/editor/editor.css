@@ -7227,3 +7227,236 @@ html:not(.phone) .mw-nav svg {
   min-height: var(--ctl);
   padding: 0 var(--sp-4);
 }
+
+/* The picture window (painter.js): tools, the screen enlarged, and what can be added */
+#painterDialog {
+  width: min(1040px, 96vw);
+  box-sizing: border-box;
+}
+#painterDialog h2 {
+  margin: 0;
+  font-size: var(--fs-title);
+}
+#painterDialog [hidden] {
+  display: none !important;
+}
+.paint-body {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 236px;
+  gap: var(--sp-4);
+  align-items: start;
+  margin-top: var(--sp-4);
+}
+.paint-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.paint-tools i {
+  height: 1px;
+  margin: var(--sp-1) 0;
+  background: var(--line);
+}
+.paint-tools button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+.paint-tools svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.paint-tools button[aria-pressed="true"],
+.paint-tabs button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--surface);
+}
+#painterCanvas,
+#painterSmall,
+#painterSource {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-sizing: border-box;
+  border: 4px solid var(--rubber);
+  border-radius: var(--r-1);
+  image-rendering: pixelated;
+}
+#painterCanvas {
+  cursor: crosshair;
+  touch-action: none;
+}
+#painterSource {
+  cursor: move;
+  touch-action: none;
+  image-rendering: auto;
+}
+.paint-side,
+.paint-image {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.paint-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.paint-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.paint-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+}
+.paint-text input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.paint-tabs {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.paint-tabs button {
+  flex: 1;
+  height: 30px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: none;
+  box-shadow: none;
+}
+.paint-stamps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-1);
+  max-height: 236px;
+  padding: 3px; /* room for the mark around a chosen one */
+  margin: -3px;
+  overflow-y: auto;
+}
+.paint-stamps button {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-1);
+  background: var(--screen-fg);
+  overflow: hidden;
+}
+.paint-stamps button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.paint-stamps canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.paint-sliders {
+  display: grid;
+  gap: var(--sp-2);
+}
+.paint-sliders label {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  font-size: var(--fs-small);
+}
+.paint-sliders input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--rubber);
+}
+.paint-pick {
+  display: flex;
+  gap: var(--sp-2);
+}
+.paint-pick button {
+  flex: 1;
+  margin: 0;
+}
+.paint-image .hint {
+  margin: 0;
+}
+.paint-end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.paint-end .hint {
+  flex: 1;
+}
+.paint-end button {
+  margin: 0;
+}
+@media (max-width: 800px) {
+  .paint-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paint-tools {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .paint-tools i,
+  #painterSmall {
+    display: none; /* the picture above is as small already */
+  }
+}
+
+/* The capture and cab forms: a label sits over its field, and the picture beside them */
+.ident-row,
+.nam-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-4);
+}
+.ident-row {
+  align-items: flex-start;
+  margin: var(--sp-3) 0;
+}
+.nam-form {
+  align-items: flex-end;
+  margin: var(--sp-3) 0;
+}
+.ident-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
+}
+.ident-fields label:not([hidden]),
+.nam-form label:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+}
+.ident-fields > button,
+.nam-form > button {
+  margin: 0;
+}
+.lcd-preview {
+  cursor: pointer;
+}

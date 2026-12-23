@@ -6459,8 +6459,22 @@ async function fsCover(kind){
 async function fsIcons(kind,prefer){
   const pre=kind==="cab"?"fxCab":"fxNam",cover=await fsCover(kind),sel=$(pre+"Icon");
   if(!sel.options.length)for(const {id,label} of CoverArt.icons(cover)){const o=document.createElement("option");o.value=id;o.textContent=label;sel.appendChild(o);}
+  if(CoverArt.isArt(prefer))fsArtOption(sel,prefer);
   if(prefer&&[...sel.options].some(o=>o.value===prefer))sel.value=prefer;else if(!sel.value)sel.value=cover.default_icon;
   fsPreview(kind);
+}
+// A picture of one's own is one more choice in the icon list, its value the picture itself (cover_art.js).
+function fsArtOption(sel,art){
+  let o=sel.querySelector("option[data-art]");
+  if(!o){o=document.createElement("option");o.dataset.art="1";o.textContent="My picture";sel.prepend(o);}
+  o.value=art;
+}
+function fsUseArt(kind,art){const sel=$(kind==="cab"?"fxCabIcon":"fxNamIcon");fsArtOption(sel,art);sel.value=art;fsPreview(kind);}
+// What the picture window starts from: the engine's cover, the name that will be on it, the icon chosen now.
+async function fsArtStart(kind){
+  await fsIcons(kind);
+  const pre=kind==="cab"?"fxCab":"fxNam",first=fsPacks[kind]&&fsPacks[kind].rows.find(r=>r.on);
+  return {cover:fsCovers[kind],name:first?first.name:$(pre+"Name").value.trim(),icon:$(pre+"Icon").value};
 }
 // The 128x64 screen at 2x, pixels 1.4x tall as the pedal shows them.
 function fsPreview(kind){

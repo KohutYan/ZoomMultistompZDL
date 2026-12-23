@@ -937,6 +937,107 @@
     return link || demo ? "" : "ask";
   }
 
+  /* ---------- Pictures of one bit per pixel (painter.js). A picture is w * h values, 1 = lit ---------- */
+
+  // The pixels of a straight line, ends included
+  function bitLine(x0, y0, x1, y1) {
+    const dx = Math.abs(x1 - x0),
+      dy = -Math.abs(y1 - y0),
+      sx = x0 < x1 ? 1 : -1,
+      sy = y0 < y1 ? 1 : -1,
+      out = [];
+    for (let e = dx + dy; ;) {
+      out.push([x0, y0]);
+      if (x0 === x1 && y0 === y1) return out;
+      const twice = 2 * e;
+      if (twice >= dy) {
+        e += dy;
+        x0 += sx;
+      }
+      if (twice <= dx) {
+        e += dx;
+        y0 += sy;
+      }
+    }
+  }
+  function bitRect(x0, y0, x1, y1) {
+    return [
+      ...bitLine(x0, y0, x1, y0),
+      ...bitLine(x0, y1, x1, y1),
+      ...bitLine(x0, y0, x0, y1),
+      ...bitLine(x1, y0, x1, y1)
+    ];
+  }
+  // The oval that fills the box between two corners
+  function bitOval(x0, y0, x1, y1) {
+    const cx = (x0 + x1) / 2,
+      cy = (y0 + y1) / 2,
+      rx = Math.abs(x1 - x0) / 2,
+      ry = Math.abs(y1 - y0) / 2,
+      steps = Math.max(8, Math.ceil(8 * (rx + ry))),
+      seen = new Map();
+    for (let i = 0; i < steps; i++) {
+      const a = (2 * Math.PI * i) / steps,
+        x = Math.round(cx + rx * Math.cos(a)),
+        y = Math.round(cy + ry * Math.sin(a));
+      seen.set(x + "," + y, [x, y]);
+    }
+    return [...seen.values()];
+  }
+  // The area of one shade around a pixel
+  function bitArea(bits, w, h, x, y) {
+    if (x < 0 || y < 0 || x >= w || y >= h) return [];
+    const shade = bits[y * w + x],
+      seen = new Uint8Array(w * h),
+      todo = [[x, y]],
+      out = [];
+    while (todo.length) {
+      const [a, b] = todo.pop();
+      if (a < 0 || b < 0 || a >= w || b >= h || seen[b * w + a] || bits[b * w + a] !== shade) continue;
+      seen[b * w + a] = 1;
+      out.push([a, b]);
+      todo.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+    return out;
+  }
+  /* Brightness values (0..255) to lit and dark. The picture's own darkest and lightest parts are first
+     stretched to the full span; `brightness` and `contrast` (0..100) change nothing at 50, and `dots`
+     (0..100) is how much of each pixel's error goes to its neighbors: 0 is a plain cut, 100 a full dither. */
+  function bitsFromGray(gray, w, h, { brightness = 50, contrast = 50, dots = 70 } = {}) {
+    const sorted = Float64Array.from(gray).sort(),
+      low = sorted[Math.floor((sorted.length - 1) * 0.02)],
+      high = sorted[Math.ceil((sorted.length - 1) * 0.98)],
+      span = high - low;
+    const gain = Math.pow(2, (contrast - 50) / 25),
+      shift = (brightness - 50) * 2.55,
+      share = dots / 100;
+    const v = Float64Array.from(gray, g => {
+      const full = span >= 1 ? ((g - low) / span) * 255 : g;
+      return Math.max(0, Math.min(255, (full - 127.5) * gain + 127.5 + shift));
+    });
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        out[i] = v[i] > 127.5 ? 1 : 0;
+        const err = (v[i] - (out[i] ? 255 : 0)) * share;
+        if (x + 1 < w) v[i + 1] += (err * 7) / 16;
+        if (y + 1 < h) {
+          if (x) v[i + w - 1] += (err * 3) / 16;
+          v[i + w] += (err * 5) / 16;
+          if (x + 1 < w) v[i + w + 1] += err / 16;
+        }
+      }
+    return out;
+  }
+  // Drawing over a base: 0 leaves the base, 1 lights the pixel, 2 darkens it
+  function bitsOver(base, over) {
+    return Uint8Array.from(base, (b, i) => (over[i] ? (over[i] === 1 ? 1 : 0) : b));
+  }
+  function bitsFlip(bits, w) {
+    return Uint8Array.from(bits, (_, i) => bits[i - (i % w) + w - 1 - (i % w)]);
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -1004,6 +1105,13 @@
     stageStep,
     tapTempo,
     startPlan,
+    bitLine,
+    bitRect,
+    bitOval,
+    bitArea,
+    bitsFromGray,
+    bitsOver,
+    bitsFlip,
     effectUse
   };
   if (typeof module !== "undefined") module.exports = api;

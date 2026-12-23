@@ -21,15 +21,39 @@ function nameScale(cover,n){
  const sy=Math.max(1,Math.min(my,Math.floor((y1-y0+1)/5),sx+1));
  return [sx,sy];
 }
+// A picture of one's own goes wherever an icon's id goes (the loaders' records, their calls), as text:
+// "art:" + 1 or 0 (the name on top or not) + ":" + the panel's pixels, 1 = lit (white), base64.
+// The panel is the dark part above the knobs; the pedal draws the knobs' positions below it.
+const PANEL={x:5,y:3,w:118,h:31};
+function packArt(lit,named){
+ const b=new Uint8Array(Math.ceil(PANEL.w*PANEL.h/8));for(let i=0;i<PANEL.w*PANEL.h;i++)if(lit[i])b[i>>3]|=0x80>>(i&7);
+ let s='';for(const x of b)s+=String.fromCharCode(x);return 'art:'+(named?1:0)+':'+(typeof btoa==='function'?btoa(s):Buffer.from(b).toString('base64'));
+}
+const isArt=icon=>typeof icon==='string'&&icon.startsWith('art:');
+function unpackArt(icon){
+ const m=/^art:([01]):([A-Za-z0-9+/]+=*)$/.exec(icon||''),b=m&&unb64(m[2]);
+ need(b&&b.length===Math.ceil(PANEL.w*PANEL.h/8),'This picture is damaged.');
+ const lit=new Uint8Array(PANEL.w*PANEL.h);for(let i=0;i<lit.length;i++)lit[i]=(b[i>>3]>>(7-(i&7)))&1;
+ return {lit,named:m[1]==='1'};
+}
+// The panel of a finished cover, 1 = lit: an icon's cover as a start for a picture.
+function panelOf(pixels){
+ const lit=new Uint8Array(PANEL.w*PANEL.h);
+ for(let y=0;y<PANEL.h;y++)for(let x=0;x<PANEL.w;x++)lit[y*PANEL.w+x]=pixels[(PANEL.y+y)*128+PANEL.x+x]?0:1;
+ return lit;
+}
 // The cover's pixels: bare panel, the icon's white pixels, then the name in white.
 function draw(cover,name,icon){
- const p=fromBits(unb64(cover.base)),it=cover.icons.find(i=>i.id===(icon||cover.default_icon));
- need(it,'Unknown icon.');
- const m=fromBits(unb64(it.mask));for(let i=0;i<p.length;i++)p[i]^=m[i];
+ const p=fromBits(unb64(cover.base)),it=cover.icons.find(i=>i.id===(icon||cover.default_icon)),art=isArt(icon)?unpackArt(icon):null;
+ need(it||art,'Unknown icon.');
+ if(art){for(let y=0;y<PANEL.h;y++)for(let x=0;x<PANEL.w;x++)p[(PANEL.y+y)*128+PANEL.x+x]=art.lit[y*PANEL.w+x]?0:1;if(!art.named)return p;}
+ else{const m=fromBits(unb64(it.mask));for(let i=0;i<p.length;i++)p[i]^=m[i];}
  const text=nameText(cover,name||'');if(!text.trim())return p;
  const [sx,sy]=nameScale(cover,text.length),[x0,y0,x1,y1]=cover.name_box;
  const w=text.length*(3*sx+1)-1,h=5*sy;
  let x=x0+Math.floor((x1-x0+1-w)/2);const y=y0+Math.floor((y1-y0+1-h)/2);
+ // over a picture the name gets a dark ground of its own, two pixels wider than the text
+ if(art)for(let Y=Math.max(PANEL.y,y-2);Y<Math.min(PANEL.y+PANEL.h,y+h+2);Y++)for(let X=Math.max(PANEL.x,x-2);X<Math.min(PANEL.x+PANEL.w,x+w+2);X++)p[Y*128+X]=1;
  const px=(X,Y)=>{if(X>=0&&X<128&&Y>=0&&Y<64)p[Y*128+X]=0;};
  for(const ch of text){
   cover.font[ch].forEach((row,yy)=>{for(let xx=0;xx<row.length;xx++)if(row[xx]==='1')
@@ -71,6 +95,6 @@ async function thumbnailPng(pixels){
  g.putImageData(new ImageData(new Uint8ClampedArray(thumbnail(pixels)),128,96),0,0);
  return new Promise(r=>c.toBlob(r,'image/png'));
 }
-const api={icons,draw,picture,thumbnail,thumbnailPng,writeCover,nameText};
+const api={PANEL,isArt,packArt,unpackArt,panelOf,icons,draw,picture,thumbnail,thumbnailPng,writeCover,nameText};
 if(typeof module!=='undefined')module.exports=api;else root.CoverArt=api;
 })(globalThis);

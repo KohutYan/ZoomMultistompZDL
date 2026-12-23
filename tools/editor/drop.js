@@ -134,6 +134,10 @@
         dragDepth = 0;
         veil(false);
         const files = [...(e.dataTransfer.files || [])];
+        if (S.painterDlg && S.painterDlg.open) {
+          if (files.length) S.painterImage(files[0]);
+          return;
+        } // dropped on the picture window: the picture to start from
         if (S.diffDlg.open) {
           if (files.length) S.diffAddFiles(files);
           return;

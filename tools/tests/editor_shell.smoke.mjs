@@ -81,6 +81,41 @@ export default async function smoke() {
       kn._mod(null);
       check("the range goes with the cable", !parts().some(Boolean), parts());
     }
+    {
+      const pic = () => q("#fxNamIcon").value;
+      q("#fxNamDraw").click();
+      for (let i = 0; i < 40 && !q("#painterDialog").open; i++) await wait(50);
+      check(
+        "the picture window opens on the icon chosen in the form",
+        q("#painterDialog").open && !pic().startsWith("art:")
+      );
+      q('[data-act="clear"]').click();
+      const cv = q("#painterCanvas"),
+        r = cv.getBoundingClientRect();
+      const press = (type, x, y) =>
+        cv.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            button: 0,
+            clientX: r.left + cv.clientLeft + ((x + 0.5) * cv.clientWidth) / 128,
+            clientY: r.top + cv.clientTop + ((y + 0.5) * cv.clientHeight) / 64,
+            bubbles: true
+          })
+        );
+      press("pointerdown", 10, 10);
+      press("pointermove", 19, 10);
+      press("pointerup", 19, 10);
+      q("#painterNamed").click();
+      q("#painterUse").click();
+      const lit = CoverArt.isArt(pic()) ? CoverArt.unpackArt(pic()) : { lit: [] };
+      check(
+        "what was drawn is in the form, pixel for pixel",
+        lit.lit.reduce((a, b) => a + b, 0) === 10 && !lit.named,
+        pic()
+      );
+      check("the window closed", !q("#painterDialog").open);
+      q("#fxNamIcon").querySelector("[data-art]").remove();
+    }
     check("offline there is no modulation row to open", getComputedStyle(q("#modDisclosure")).display === "none");
 
     // Themes
