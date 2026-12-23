@@ -101,6 +101,17 @@ READ = {
     "Stasis": {"out": "mono", "in": "summed"},
 }
 
+# Matujuice's pack comes as .ZDL files without source. Its README says "All twelve are mono"; the files, run
+# in an emulator of the pedal's processor (Ziddle, see docs/EMULATOR-TESTING.md), agree, and show that the
+# effects listen to the left side only. Choral (wants a sung or played note) and DubSiren (sounds by itself)
+# did not show clearly what they listen to: no "in" for them.
+MATUJUICE = {
+    **{n: {"out": "mono", "in": "left"} for n in (
+        "Breather", "DirtBox", "DualShft", "EuGate", "GridDly", "S.GN_L", "Scrub", "Sweep", "SyncEQ", "WaveFold")},
+    "Choral": {"out": "mono"},
+    "DubSiren": {"out": "mono"},
+}
+
 # Zoom's own effects, only where Zoom's effect list says so (E_MS-70CDR_FX-list_v2.pdf, zoomcorp.com).
 # It speaks of the output; whether left and right stay apart on the way in, it does not say.
 # (knob, from, to): the output is stereo while the knob's raw value is in that range, mono otherwise.
@@ -233,6 +244,8 @@ def table(measured: dict) -> dict:
         # The screens and the modulators leave the sound alone: nothing to say about it
         if said:
             effects[ours[name]["id"]] = {"name": name, "by": "measured", **said}
+    for name, said in MATUJUICE.items():
+        effects[ours[name]["id"]] = {"name": name, "by": "file", **said}
     for name, said in ZOOM.items():
         for e in db["stock"]:
             if e["name"] != name:
@@ -248,7 +261,7 @@ def table(measured: dict) -> dict:
             effects[e["id"]] = entry
     return {
         "note": "Written by build/measure_stereo.py. by: measured = this project's effect, run on a computer; "
-        "source = read in its code; zoom = Zoom's effect list for the MS-70CDR. Not listed: not known.",
+        "source = read in its code; file = its .ZDL run in an emulator; zoom = Zoom's effect list for the MS-70CDR. Not listed: not known.",
         "effects": {str(k): effects[k] for k in sorted(effects)},
     }
 
