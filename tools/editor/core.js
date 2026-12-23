@@ -870,6 +870,31 @@
     });
   }
 
+  /* ---------- Stereo or mono (tools/stereo.json) ---------- */
+
+  /* What the badge says of an effect. info: its entry in stereo.json; knobs: its knob values, for the
+     effects that have a mono/stereo switch. Null when nothing reliable is known: no badge, not a guess. */
+  function stereoBadge(info, knobs = null) {
+    if (!info) return null;
+    let out = info.out,
+      by = "Zoom's effect list";
+    if (info.stereo) {
+      const v = knobs ? knobs[info.knob] : null;
+      if (!Number.isFinite(v)) return { out: "either", text: `Mono or stereo output, set by its ${info.label} knob` };
+      out = v >= info.stereo[0] && v <= info.stereo[1] ? "stereo" : "mono";
+      by = `set by its ${info.label} knob`;
+    }
+    if (info.by === "zoom") return { out, text: `${out === "stereo" ? "Stereo" : "Mono"} output (${by})` };
+    if (info.in === "apart") return { out, text: "Stereo: left and right go through separately" };
+    return {
+      out,
+      text:
+        out === "stereo"
+          ? "Stereo output, but its effect sound is made from left and right mixed together"
+          : "Mono: its effect sound is made from left and right mixed together, the same on both sides"
+    };
+  }
+
   /* ---------- A patch at a glance (the Patches page's rows) ---------- */
 
   // The effects of a patch in slot order, how much DSP they take, and whether it is an empty one.
@@ -1101,6 +1126,7 @@
     installPlan,
     shopStatus,
     shopFilter,
+    stereoBadge,
     patchGlance,
     stageStep,
     tapTempo,

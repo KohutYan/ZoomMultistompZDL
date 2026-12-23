@@ -21,6 +21,7 @@
       "drop",
       "diff",
       "blocks",
+      "stereo",
       "routing",
       "inspector",
       "chain",
@@ -60,6 +61,7 @@
       });
     }).observe(S.slotsEl, { attributes: true, attributeFilter: ["class"], subtree: true });
 
+    if (S.loadStereo) S.loadStereo();
     window.addEventListener("pe:render", () => {
       S.syncModColors();
       S.syncInspectorCards();

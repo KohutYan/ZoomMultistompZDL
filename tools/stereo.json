@@ -1,0 +1,389 @@
+{
+ "note": "Written by build/measure_stereo.py. by: measured = this project's effect, run on a computer; source = read in its code; zoom = Zoom's effect list for the MS-70CDR. Not listed: not known.",
+ "effects": {
+  "516": {
+   "name": "St Bs GEQ",
+   "by": "zoom",
+   "out": "stereo"
+  },
+  "528": {
+   "name": "DriveEcho",
+   "by": "zoom",
+   "knob": 7,
+   "label": "Mode",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "780": {
+   "name": "CE-Cho5",
+   "by": "zoom",
+   "knob": 5,
+   "label": "MODE",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "1048592": {
+   "name": "Delay",
+   "by": "zoom",
+   "knob": 4,
+   "label": "P-P",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "2097164": {
+   "name": "DuoTrem",
+   "by": "zoom",
+   "knob": 5,
+   "label": "Link",
+   "stereo": [
+    2,
+    2
+   ]
+  },
+  "2097424": {
+   "name": "StereoDly",
+   "by": "zoom",
+   "out": "stereo"
+  },
+  "2097680": {
+   "name": "SlapBackD",
+   "by": "zoom",
+   "knob": 6,
+   "label": "Mode",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "2097938": {
+   "name": "ParticleR",
+   "by": "zoom",
+   "knob": 4,
+   "label": "MONO",
+   "stereo": [
+    0,
+    0
+   ]
+  },
+  "2361104": {
+   "name": "Spool",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "2491152": {
+   "name": "Oxide",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "3146512": {
+   "name": "Galactic",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "4194572": {
+   "name": "StereoCho",
+   "by": "zoom",
+   "out": "stereo"
+  },
+  "4326160": {
+   "name": "Deform",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "4457232": {
+   "name": "Chimera",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4588304": {
+   "name": "Horizon",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "4719376": {
+   "name": "HorizonL",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "4850448": {
+   "name": "Carillon",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "4981520": {
+   "name": "Droplets",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "5112592": {
+   "name": "Cloud",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "5243664": {
+   "name": "Aurora",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "5636880": {
+   "name": "Osc",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6291472": {
+   "name": "AnalogDly",
+   "by": "zoom",
+   "knob": 4,
+   "label": "P-P",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "6686480": {
+   "name": "Chopdly",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "6946828": {
+   "name": "DuoPhase",
+   "by": "zoom",
+   "knob": 5,
+   "label": "Link",
+   "stereo": [
+    2,
+    2
+   ]
+  },
+  "7340816": {
+   "name": "Stasis",
+   "by": "source",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073742096": {
+   "name": "StompDly",
+   "by": "zoom",
+   "knob": 4,
+   "label": "Mode",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "1073742352": {
+   "name": "SlwAtkDly",
+   "by": "zoom",
+   "knob": 5,
+   "label": "Mode",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "1073742354": {
+   "name": "Echo",
+   "by": "zoom",
+   "knob": 5,
+   "label": "Mode",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "1073873680": {
+   "name": "Spiral",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1074004752": {
+   "name": "Microlm",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1074135824": {
+   "name": "Flower",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1074266896": {
+   "name": "Shatter",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1074529040": {
+   "name": "Corrupt",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1074660112": {
+   "name": "Klang",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1074791184": {
+   "name": "GenLoss",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1074922256": {
+   "name": "Scorch",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1075053328": {
+   "name": "Howl",
+   "by": "measured",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1075184400": {
+   "name": "Hydra",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1075446544": {
+   "name": "Dissolve",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1075708688": {
+   "name": "Dustbox",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1075838990": {
+   "name": "AutoPan",
+   "by": "zoom",
+   "out": "stereo"
+  },
+  "1075839244": {
+   "name": "SuperCho",
+   "by": "zoom",
+   "knob": 4,
+   "label": "Mode",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "1075970832": {
+   "name": "Rewire",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1076101904": {
+   "name": "Taffy",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1076232976": {
+   "name": "Loop",
+   "by": "source",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1076626192": {
+   "name": "Mangle",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1076888336": {
+   "name": "Rooms",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1077019408": {
+   "name": "Arrakis",
+   "by": "measured",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1077936388": {
+   "name": "St Gt GEQ",
+   "by": "zoom",
+   "out": "stereo"
+  },
+  "1077936400": {
+   "name": "DualDigiD",
+   "by": "zoom",
+   "knob": 4,
+   "label": "Depth",
+   "stereo": [
+    51,
+    101
+   ]
+  },
+  "1077936656": {
+   "name": "FLTR PPD",
+   "by": "zoom",
+   "knob": 7,
+   "label": "Depth",
+   "stereo": [
+    11,
+    21
+   ]
+  },
+  "1078461200": {
+   "name": "Gyre",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1080033808": {
+   "name": "A-Pan DLY",
+   "by": "zoom",
+   "out": "stereo"
+  },
+  "1080034060": {
+   "name": "ANA234Cho",
+   "by": "zoom",
+   "knob": 5,
+   "label": "Mode",
+   "stereo": [
+    1,
+    1
+   ]
+  },
+  "1080427280": {
+   "name": "Tonic",
+   "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  }
+ }
+}

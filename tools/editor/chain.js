@@ -218,6 +218,7 @@
       const sub = document.createElement("div");
       sub.className = "chain-node-sub";
       sub.textContent = e && Number.isFinite(e.cost) ? `${Math.round(e.cost)} DSP` : `Slot ${s + 1}`;
+      sub.appendChild(document.createElement("span")).className = "st-badge";
       caps.append(lbl, sub);
       node.append(box, caps);
       keyable(
@@ -492,6 +493,9 @@
           led.classList.toggle("on", on);
           led.title = on ? "Bypass slot" : "Enable slot";
         }
+        // A Mode knob can turn an effect from mono to stereo, so this follows the knobs
+        const f = E.patch.fx[sl];
+        if (S.markStereo) S.markStereo(n.querySelector(".st-badge"), f[1], f.slice(2));
         const isLocked = S.lockedSlots.has(sl);
         n.classList.toggle("locked", isLocked);
         const lock = n.querySelector(".chain-lock");
