@@ -37,9 +37,9 @@ function unpackArt(icon){
  return {lit,named:m[1]==='1'};
 }
 // The panel of a finished cover, 1 = lit: an icon's cover as a start for a picture.
-function panelOf(pixels){
- const lit=new Uint8Array(PANEL.w*PANEL.h);
- for(let y=0;y<PANEL.h;y++)for(let x=0;x<PANEL.w;x++)lit[y*PANEL.w+x]=pixels[(PANEL.y+y)*128+PANEL.x+x]?0:1;
+function panelOf(pixels,area=PANEL){
+ const lit=new Uint8Array(area.w*area.h);
+ for(let y=0;y<area.h;y++)for(let x=0;x<area.w;x++)lit[y*area.w+x]=pixels[(area.y+y)*128+area.x+x]?0:1;
  return lit;
 }
 // The cover's pixels: bare panel, the icon's white pixels, then the name in white.
@@ -64,16 +64,64 @@ function draw(cover,name,icon){
 }
 // Zoom's column-major 1-bpp RLE (screen_image.encode_zoom_rle), zero-padded to `capacity`.
 function picture(cover,pixels){
+ const out=encode(pixels);
+ while(out.length%4)out.push(0);
+ need(out.length<=cover.capacity,'This cover is too detailed to fit the pedal file.');
+ const blob=new Uint8Array(cover.capacity);blob.set(out);return blob;
+}
+function encode(pixels){
  const raw=[];for(let yx=0;yx<8;yx++)for(let x=0;x<128;x++){let b=0;for(let z=0;z<8;z++)if(pixels[(yx*8+z)*128+x])b|=1<<z;raw.push(b);}
  const out=[];let i=0;
  while(i<raw.length){
   if(i+1<raw.length&&raw[i]===raw[i+1]){let j=i+2;while(j<raw.length&&raw[j]===raw[i])j++;j=Math.min(j,i+257);out.push(raw[i],raw[i],j-i-2);i=j;}
   else out.push(raw[i++]);
  }
- while(out.length%4)out.push(0);
- need(out.length<=cover.capacity,'This cover is too detailed to fit the pedal file.');
- const blob=new Uint8Array(cover.capacity);blob.set(out);return blob;
+ return out;
 }
+/* An effect file (.ZDL) of this project. Its picture is followed at once by the effect's own tables, so a new
+   one may take only the bytes the old one has: `room`. `area` is the part of the screen above (Stasis: below)
+   the knobs and their names, which the pedal and the picture share. */
+function effectPicture(bytes){
+ const b=Uint8Array.from(bytes),v=new DataView(b.buffer),bad='This effect file has no picture that can be changed.';
+ try{
+  const base=0x14+v.getUint32(12,true);need(v.getUint32(base,true)===0x464c457f,bad);        // 7F 'ELF'
+  const u32=o=>v.getUint32(base+o,true),at=u32(0x20),size=v.getUint16(base+0x2e,true),secs=[];
+  for(let k=0,n=v.getUint16(base+0x30,true);k<n;k++){const o=at+k*size;secs.push({type:u32(o+4),addr:u32(o+12),off:u32(o+16),size:u32(o+20),link:u32(o+24),each:u32(o+36)});}
+  let pic=null;
+  for(const s of secs)if((s.type===2||s.type===11)&&s.each)for(let o=s.off;o<s.off+s.size&&!pic;o+=s.each){
+   let name='';for(let p=base+secs[s.link].off+u32(o);b[p]&&name.length<64;p++)name+=String.fromCharCode(b[p]);
+   if(name.startsWith('picEffectType_'))pic={va:u32(o+4),room:u32(o+8)};
+  }
+  need(pic&&pic.room,bad);
+  const file=va=>{const s=secs.find(s=>s.type!==8&&s.addr&&va>=s.addr&&va<s.addr+s.size);need(s,bad);return base+s.off+va-s.addr;};
+  const start=file(pic.va),end=start+pic.room,raw=[];need(end<=b.length,bad);
+  for(let i=start;raw.length<1024;){need(i<end,bad);if(i+2<end&&b[i+1]===b[i]){for(let r=b[i+2]+2;r>0;r--)raw.push(b[i]);i+=3;}else raw.push(b[i++]);}
+  need(raw.length<=1025,bad);raw.length=1024;        // a last byte of 0 reads as a pair with the padding after it (Rooms)
+  const pixels=new Uint8Array(128*64);
+  raw.forEach((x,i)=>{for(let z=0;z<8;z++)if(x&(1<<z))pixels[((i>>7)*8+z)*128+(i&127)]=1;});
+  // the image's record: 0, 1, 0, width 128, height 64, the picture's address, 2 words, how many knobs, then id, x, y of each
+  let knobY=-1;
+  for(let i=base;i+48<=b.length&&knobY<0;i+=4)if(v.getUint32(i+4,true)===1&&v.getUint32(i+12,true)===128&&v.getUint32(i+16,true)===64&&v.getUint32(i+20,true)===pic.va)knobY=v.getUint32(i+44,true);
+  need(knobY===46||knobY===11,bad);
+  return {at:start,room:pic.room,pixels,area:{x:0,y:knobY===46?0:28,w:128,h:36}};
+ }catch(e){throw e.message===bad?e:Error(bad);}
+}
+// The effect's screen with `lit` (1 = white) in its area; the knobs' part stays the file's own.
+function onScreen(pixels,area,lit){
+ need(lit.length===area.w*area.h,'This picture is damaged.');
+ const p=Uint8Array.from(pixels);
+ for(let y=0;y<area.h;y++)for(let x=0;x<area.w;x++)p[(area.y+y)*128+area.x+x]=lit[y*area.w+x]?0:1;
+ return p;
+}
+// A copy of the file with that picture; every byte outside the picture stays.
+function putEffectPicture(bytes,lit){
+ const e=effectPicture(bytes),data=encode(onScreen(e.pixels,e.area,lit));
+ // with no byte to spare, a last byte like the one after it would make the pedal read on as if it were a run
+ need(data.length<e.room||data.length===e.room&&data[e.room-1]!==bytes[e.at+e.room],'This picture is too detailed for the effect\'s file.');
+ const out=Uint8Array.from(bytes);out.fill(0,e.at,e.at+e.room);out.set(data,e.at);return out;
+}
+function packBits(bits){const b=new Uint8Array(Math.ceil(bits.length/8));bits.forEach((v,i)=>{if(v)b[i>>3]|=0x80>>(i&7);});let s='';for(const x of b)s+=String.fromCharCode(x);return typeof btoa==='function'?btoa(s):Buffer.from(b).toString('base64');}
+function unpackBits(text,n){let b=null;try{b=unb64(text);}catch{}need(b&&b.length===Math.ceil(n/8),'This picture is damaged.');return Uint8Array.from({length:n},(_,i)=>(b[i>>3]>>(7-(i&7)))&1);}
 // Effect Manager icon: 128x96 RGBA, black ink, transparent ground, the cover
 // stretched by the LCD's pixel aspect (PIL NEAREST sampling) and centred.
 const PIXEL_ASPECT=1.4;
@@ -95,6 +143,6 @@ async function thumbnailPng(pixels){
  g.putImageData(new ImageData(new Uint8ClampedArray(thumbnail(pixels)),128,96),0,0);
  return new Promise(r=>c.toBlob(r,'image/png'));
 }
-const api={PANEL,isArt,packArt,unpackArt,panelOf,icons,draw,picture,thumbnail,thumbnailPng,writeCover,nameText};
+const api={encode,effectPicture,onScreen,putEffectPicture,packBits,unpackBits,PANEL,isArt,packArt,unpackArt,panelOf,icons,draw,picture,thumbnail,thumbnailPng,writeCover,nameText};
 if(typeof module!=='undefined')module.exports=api;else root.CoverArt=api;
 })(globalThis);

@@ -34,7 +34,7 @@ compilers, and the TI C674x `.ZDL` toolchain), see [ARCHITECTURE.md](ARCHITECTUR
 | `tools/editor/patchcard.js` | Share > Make a picture dialog around `cardart.js` |
 | `tools/editor/stage.js` | Stage mode: full-screen live view with six switches, tap tempo, and keyboard / page-turner support |
 | `tools/editor/start.js` | Start prompt (Connect vs Try the demo) and unplug / auto-resume handling |
-| `tools/editor/painter.js` | 1-bit pedal-screen picture painter and image ditherer for NAM captures and cabinets |
+| `tools/editor/painter.js` | 1-bit pedal-screen picture painter and image ditherer for NAM captures, cabinets and this project's effects |
 | `tools/editor/mobile.js` | Phone layout (`<= 640px`): bottom navigation and `"…"` action sheet |
 | `tools/editor/modulation.js` | The modulation panel in the theme's colors and live modulation range frames on faders |
 | `tools/editor/theme.js` | Pedal color themes (`MS-70CDR`, `MS-50G`, `MS-60B`, Auto) |

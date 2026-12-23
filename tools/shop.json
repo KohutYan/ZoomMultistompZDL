@@ -52,6 +52,7 @@
     "Feedbk",
     "Mix"
    ],
+   "live": true,
    "picture": "graphics/fx/chopdly.webp"
   },
   {
@@ -102,6 +103,7 @@
     "Feedbk",
     "Mix"
    ],
+   "live": true,
    "picture": "graphics/fx/droplets.webp"
   },
   {
@@ -177,6 +179,7 @@
     "Beats",
     "Click"
    ],
+   "live": true,
    "picture": "graphics/fx/loop.webp"
   },
   {
@@ -319,7 +322,9 @@
     "Width",
     "Mix"
    ],
-   "note": "Not yet tried on the pedal."
+   "note": "Not yet tried on the pedal.",
+   "live": true,
+   "picture": "graphics/fx/aurora.webp"
   },
   {
    "name": "Cloud",
@@ -342,6 +347,7 @@
     "Mix"
    ],
    "note": "Not yet tried on the pedal.",
+   "live": true,
    "picture": "graphics/fx/cloud.webp"
   },
   {
@@ -394,6 +400,7 @@
     "Width",
     "Mix"
    ],
+   "live": true,
    "picture": "graphics/fx/horizon.webp"
   },
   {
@@ -417,6 +424,7 @@
     "Mix"
    ],
    "note": "Not yet tried on the pedal.",
+   "live": true,
    "picture": "graphics/fx/horizonl.webp"
   },
   {
@@ -582,6 +590,7 @@
     "Decay",
     "Mix"
    ],
+   "live": true,
    "inspired": "Torso S-4",
    "picture": "graphics/fx/deform.webp"
   },
@@ -742,6 +751,7 @@
     "Noise",
     "Mix"
    ],
+   "live": true,
    "picture": "graphics/fx/carillon.webp"
   },
   {
@@ -764,6 +774,7 @@
     "Breath",
     "Mix"
    ],
+   "live": true,
    "picture": "graphics/fx/chimera.webp"
   },
   {
@@ -828,6 +839,7 @@
     "Size",
     "Spin"
    ],
+   "live": true,
    "picture": "graphics/fx/ring.webp"
   },
   {
@@ -844,6 +856,7 @@
     "Gain",
     "Mode"
    ],
+   "live": true,
    "picture": "graphics/fx/scope.webp"
   },
   {
@@ -861,6 +874,7 @@
     "Shake",
     "Boom"
    ],
+   "live": true,
    "picture": "graphics/fx/skull.webp"
   },
   {
@@ -877,6 +891,7 @@
     "Fall",
     "Tilt"
    ],
+   "live": true,
    "picture": "graphics/fx/spectrum.webp"
   },
   {
@@ -899,7 +914,9 @@
     "Sens",
     "Dir"
    ],
-   "note": "Needs firmware 2.10 or MIDISTOMP."
+   "note": "Needs firmware 2.10 or MIDISTOMP.",
+   "live": true,
+   "picture": "graphics/fx/adsr.webp"
   },
   {
    "name": "LFO",
@@ -920,7 +937,9 @@
     "Mode",
     "Quant"
    ],
-   "note": "Needs firmware 2.10 or MIDISTOMP."
+   "note": "Needs firmware 2.10 or MIDISTOMP.",
+   "live": true,
+   "picture": "graphics/fx/lfo.webp"
   },
   {
    "name": "Osc",
@@ -942,7 +961,8 @@
     "Glide",
     "Sub"
    ],
-   "note": "Not yet tried on the pedal."
+   "note": "Not yet tried on the pedal.",
+   "picture": "graphics/fx/osc.webp"
   },
   {
    "name": "Breather",

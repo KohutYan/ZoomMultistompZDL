@@ -53,6 +53,10 @@ export default [
         curProg: "writable",
         // the missing-effect checks stand in for a pedal whose effects were read
         fsInstalled: "writable",
+        // and the effect-picture checks for one that is written to
+        DEVID: "writable",
+        fsFiles: "writable",
+        fsInfo: "readonly",
         render: "readonly"
       }
     },

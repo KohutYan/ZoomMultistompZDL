@@ -1,8 +1,13 @@
-/* A picture of one's own for a NAM capture or a cab: drawn by hand, made from an image, or both.
+/* A picture of one's own for a NAM capture, a cab or one of this project's effects: drawn by hand, made from
+   an image, or both.
 
-   The window changes one part of the pedal's screen, the dark panel above the knobs (CoverArt.PANEL). What
-   comes out is text that stands where an icon's id stands (CoverArt.packArt), so the file, its thumbnail and
-   the editor's own pictures follow without knowing about this window.
+   The window changes one part of the pedal's screen, the one above the knobs. For a capture or a cab that is
+   the dark panel (CoverArt.PANEL), and what comes out is text that stands where an icon's id stands
+   (CoverArt.packArt), so the file, its thumbnail and the editor's own pictures follow without knowing about
+   this window. For an effect it is the whole width above the knobs' names, and the engine keeps the picture
+   and puts it into the file when it writes it. `job` holds what differs between the two.
+
+   A file has only so much room for its picture, and the more detail, the more it takes: the meter shows it.
 
    A picture is a base (the icon it started from, or an image turned to dots) and the drawing over it. They
    stay apart while the window is open, so an image can still be moved or made lighter after drawing on it. */
@@ -12,7 +17,7 @@
   const E = root.EditorEngine;
   Shell.parts.painter = function (S) {
     const { $, say } = S;
-    const { bitLine, bitRect, bitOval, bitArea, bitsFromGray, bitsOver, bitsFlip } = root.EditorCore;
+    const { pictureRoom, bitLine, bitRect, bitOval, bitArea, bitsFromGray, bitsOver, bitsFlip } = root.EditorCore;
     const Art = () => root.CoverArt; // loaded after this file
 
     const CELL_W = 5,
@@ -58,7 +63,9 @@
       `<canvas id="painterCanvas" width="${128 * CELL_W}" height="${64 * CELL_H}" role="img" aria-label="The picture, enlarged"></canvas>` +
       '<div class="paint-side">' +
       '<canvas id="painterSmall" width="256" height="180" role="img" aria-label="How the pedal\'s screen will show it"></canvas>' +
+      '<div class="paint-room"><span>Room in the file</span><b id="painterRoom"></b><i id="painterMeter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Room the picture takes in the file"></i></div>' +
       '<label class="paint-check"><span>Name on top</span><input type="checkbox" id="painterNamed"></label>' +
+      '<button type="button" id="painterOriginal" hidden>Original picture</button>' +
       '<div class="paint-text" hidden><input type="text" id="painterText" maxlength="24" placeholder="Text" aria-label="Text to place" autocomplete="off" spellcheck="false">' +
       '<select id="painterTextSize" aria-label="Text size"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option></select></div>' +
       '<div class="paint-tabs" role="group" aria-label="What to add"><button type="button" data-tab="stamps">Stamps</button><button type="button" data-tab="image">Image</button></div>' +
@@ -77,9 +84,9 @@
       small = $("painterSmall"),
       source = $("painterSource");
 
-    let kind = "nam", // "nam" or "cab": whose form this picture is for
+    let kind = "nam", // "nam", "cab" or an effect's file: whose picture this is
+      job = null, // {area, room, name, draw(lit, named), use(lit, named), original}
       cover = null, // the engine's cover: base picture, icons, letters
-      name = "",
       tool = "pen",
       stamp = null, // the icon being placed, as points around its middle
       ghost = null, // where the text or stamp would land
@@ -87,16 +94,16 @@
       sliding = false,
       undo = [],
       redo = [];
-    /* st.start: the base without an image; st.over: the drawing (0 nothing, 1 light, 2 dark); flipped and
-       inverted say what to do to the base, the drawing is changed at once. Never changed in place where an
-       undo step may hold it. */
+    /* st.start: the base without an image; st.over: the drawing (0 nothing, 1 light, 2 dark); st.ink: what the
+       pen puts down, light on a dark ground and dark on a light one; flipped and inverted say what to do to
+       the base, the drawing is changed at once. Never changed in place where an undo step may hold it. */
     let st = null;
     const drafts = {}; // what each form's window held, with the choice it belongs to
 
     /* ---------- The picture ---------- */
 
-    const area = () => Art().PANEL;
-    const blank = () => new Uint8Array(area().w * area().h);
+    const area = () => job.area;
+    const blank = (v = 0) => new Uint8Array(area().w * area().h).fill(v);
     // The shape of the panel as the eye sees it, width by height
     const ratio = () => (area().w * CELL_W) / (area().h * CELL_H);
     const fullWidth = img => Math.max(img.pic.width, img.pic.height * ratio());
@@ -161,11 +168,10 @@
       }
       return g;
     }
-    let art = "";
     function render() {
       const { x, y, w, h } = area();
-      const over = ghost ? withPoints(st.over, ghost, 1) : st.over;
-      const px = Art().draw(cover, name, Art().packArt(picture(over), st.named));
+      const over = ghost ? withPoints(st.over, ghost, st.ink) : st.over;
+      const px = job.draw(picture(over), st.named);
       const g = paint(cv, px, CELL_W, CELL_H);
       // The rest of the screen belongs to the knobs: it is shown, and dimmed
       g.save();
@@ -181,17 +187,19 @@
       for (let i = 1; i < h; i++) g.fillRect(x * CELL_W, (y + i) * CELL_H, w * CELL_W, 1);
       g.restore();
 
-      art = Art().packArt(picture(), st.named);
-      const done = Art().draw(cover, name, art);
+      const done = job.draw(picture(), st.named);
       paint(small, done, 2, 180 / 64);
-      let note = "";
-      try {
-        Art().picture(cover, done);
-      } catch (err) {
-        note = "Too detailed for the pedal's file: fewer dots will fit.";
-      }
-      $("painterNote").textContent = note;
-      $("painterUse").disabled = !!note;
+      const room = pictureRoom(Art().encode(done).length, job.room);
+      $("painterRoom").textContent = room.percent + "%";
+      $("painterMeter").setAttribute("aria-valuenow", String(Math.min(100, room.percent)));
+      $("painterMeter").style.setProperty("--p", String(Math.min(1, room.percent / 100)));
+      q(".paint-room").classList.toggle("over", !room.fits);
+      $("painterNote").textContent = room.fits
+        ? ""
+        : st.img
+          ? "Too detailed for the pedal's file. Turn Dots down, or zoom in on less."
+          : "Too detailed for the pedal's file. Larger plain shapes take less room.";
+      $("painterUse").disabled = !room.fits;
       q('[data-act="undo"]').disabled = !undo.length;
       q('[data-act="redo"]').disabled = !redo.length;
     }
@@ -294,7 +302,7 @@
         ghost = placed(at);
         return render();
       }
-      const v = tool === "erase" || e.button === 2 ? 2 : 1;
+      const v = tool === "erase" || e.button === 2 ? 3 - st.ink : st.ink;
       if (tool === "fill") {
         const points = bitArea(picture(), area().w, area().h, ...at);
         if (!points.length) return;
@@ -329,7 +337,7 @@
       const points = ghost || [];
       if (put && points.length) {
         keep();
-        st.over = withPoints(st.over, points, 1);
+        st.over = withPoints(st.over, points, st.ink);
       }
       ghost = null;
       render();
@@ -366,8 +374,9 @@
         st.over = bitsFlip(st.over, area().w);
       } else if (act === "invert") {
         st.inverted = !st.inverted;
+        st.ink = 3 - st.ink;
         st.over = st.over.map(v => (v ? 3 - v : 0));
-      } else st = { ...st, start: blank(), over: blank(), img: null, flipped: false, inverted: false };
+      } else st = { ...st, start: blank(st.ink - 1), over: blank(), img: null, flipped: false, inverted: false };
       show();
     });
     $("painterNamed").onchange = e => {
@@ -376,11 +385,18 @@
       render();
     };
 
+    $("painterOriginal").onclick = () => {
+      keep();
+      st = fresh(job.original, false);
+      show();
+    };
+
     /* ---------- Stamps: the ready icons ---------- */
 
     function stampPoints(id) {
-      const with_ = Art().draw(cover, "", id),
-        without = Art().draw(cover, "", Art().packArt(blank(), false)),
+      const { w, h } = Art().PANEL,
+        with_ = Art().draw(cover, "", id),
+        without = Art().draw(cover, "", Art().packArt(new Uint8Array(w * h), false)),
         // what every icon's cover has is not the icon: the dotted line and the engine's tag
         other = Art().draw(cover, "", cover.icons.find(i => i.id !== id).id);
       const points = [];
@@ -483,7 +499,7 @@
         zoom: Math.max(0, Math.min(100, (100 * Math.log(w / full)) / Math.log(SMALLEST))),
         brightness: 50,
         contrast: 50,
-        dots: 70
+        dots: job.original ? 0 : 70 // an effect's file has room for plain shapes, hardly ever for dots
       };
       st.flipped = st.inverted = false;
       st.named = false; // an image has the panel to itself until the name is asked for
@@ -539,42 +555,98 @@
 
     /* ---------- The window ---------- */
 
-    async function open(which) {
-      let from;
+    const fresh = (lit, named) => {
+      const light = lit.reduce((n, v) => n + v, 0);
+      return {
+        start: lit,
+        over: blank(),
+        img: null,
+        flipped: false,
+        inverted: false,
+        named,
+        ink: light * 2 > lit.length ? 2 : 1
+      };
+    };
+    // A capture's or a cab's picture goes into its form
+    async function formJob(which) {
+      const from = await E.fsArtStart(which),
+        own = Art().isArt(from.icon) ? Art().unpackArt(from.icon) : null;
+      return {
+        cover: from.cover,
+        key: from.icon,
+        area: Art().PANEL,
+        room: from.cover.capacity,
+        title: "Screen picture",
+        done: "Use this picture",
+        named: own ? own.named : true,
+        lit: own ? own.lit : Art().panelOf(Art().draw(from.cover, "", from.icon)),
+        draw: (lit, named) => Art().draw(from.cover, from.name, Art().packArt(lit, named)),
+        use(lit, named) {
+          const art = Art().packArt(lit, named);
+          E.fsUseArt(which, art);
+          return art;
+        }
+      };
+    }
+    // An effect's is kept by the engine; `then` is what the page does next (write it to the pedal, or not)
+    async function effectJob(file, done, then) {
+      const { cover, name, pic, own } = await E.fsPicStart(file),
+        original = Art().panelOf(pic.pixels, pic.area),
+        lit = own || original;
+      return {
+        cover,
+        key: Art().packBits(lit),
+        area: pic.area,
+        room: pic.room,
+        title: "Screen picture: " + name,
+        done,
+        named: false,
+        lit,
+        original,
+        draw: lit => Art().onScreen(pic.pixels, pic.area, lit),
+        use(lit) {
+          const same = lit.every((v, i) => v === original[i]);
+          E.fsPicSave(file, pic.area, same ? null : lit);
+          setTimeout(() => then(!same), 0); // after the window has closed
+          return Art().packBits(lit);
+        }
+      };
+    }
+    async function open(which, making) {
+      let next;
       try {
-        from = await E.fsArtStart(which);
+        next = await making;
       } catch (err) {
         say(err.message);
-        return;
+        return false;
       }
-      if (dlg.open) return;
+      if (dlg.open) return false;
       kind = which;
-      ({ cover, name } = from);
+      job = next;
+      cover = job.cover;
       undo = [];
       redo = [];
       stroke = hold = null;
       sliding = false;
       const draft = drafts[kind];
-      if (draft && draft.key === from.icon) st = draft.st;
-      else {
-        const own = Art().isArt(from.icon) ? Art().unpackArt(from.icon) : null;
-        st = {
-          start: own ? own.lit : Art().panelOf(Art().draw(cover, "", from.icon)),
-          over: blank(),
-          img: null,
-          flipped: false,
-          inverted: false,
-          named: own ? own.named : true
-        };
-      }
-      drafts[kind] = { key: from.icon, st };
+      st = draft && draft.key === job.key ? draft.st : fresh(job.lit, job.named);
+      drafts[kind] = { key: job.key, st };
+      $("painterTitle").textContent = job.title;
+      $("painterUse").textContent = job.done;
+      $("painterNamed").closest("label").hidden = !!job.original; // an effect's name is part of its picture
+      $("painterOriginal").hidden = !job.original;
+      $("painterHint").textContent = job.original
+        ? "Or drop one here. Only simple logos fit in an effect's file; photos hardly ever do."
+        : "Or drop one here. Simple logos work best.";
       buildStamps();
       setTool("pen");
       setTab(st.img ? "image" : "stamps");
       dlg.showModal();
       q('[data-tool="pen"]').focus({ focusVisible: false });
       show();
+      return true;
     }
+    S.paintEffect = (file, done, then) => open(file, effectJob(file, done, then));
     // Closed by mistake, the drawing is still there next time, as long as the form's choice is the same
     dlg.addEventListener("close", () => {
       stroke = hold = ghost = null;
@@ -592,8 +664,12 @@
     });
     $("painterCancel").onclick = () => dlg.close();
     $("painterUse").onclick = () => {
-      E.fsUseArt(kind, art);
-      drafts[kind].key = art;
+      try {
+        drafts[kind].key = job.use(picture(), st.named);
+      } catch (err) {
+        $("painterNote").textContent = err.message;
+        return;
+      }
       dlg.close();
     };
 
@@ -609,10 +685,10 @@
       b.id = pre + "Draw";
       b.textContent = "Draw a picture";
       b.title = "Draw what the pedal's screen shows, or make it from an image";
-      b.onclick = () => open(which);
+      b.onclick = () => open(which, formJob(which));
       icon.closest("label").after(b);
       preview.title = b.title;
-      preview.addEventListener("click", () => open(which));
+      preview.addEventListener("click", () => open(which, formJob(which)));
     }
   };
 })(globalThis);

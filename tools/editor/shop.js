@@ -129,6 +129,21 @@
       render(true);
     }
 
+    // A picture of one's own. It is kept in this browser and goes into the file at every install and update;
+    // for an effect the pedal already has, the engine asks and writes it at once.
+    function paint(card) {
+      const there = () => shopStatus(card, installed()) === "on" && writable();
+      S.paintEffect(card.file, there() ? "Put on the pedal" : "Save picture", own => {
+        if (there()) return change(() => E.fsPicWrite(card.file));
+        say(
+          own
+            ? `Your picture for ${card.name} is saved in this browser. It goes to the pedal when you install or update the effect here.`
+            : `${card.name} has its original picture again.`
+        );
+        render(true);
+      });
+    }
+
     /* ---------- Drawing ---------- */
 
     const el = (tag, cls, text) => {
@@ -212,6 +227,17 @@
         b.setAttribute("aria-pressed", "false");
         b.onclick = () => play(card, b, toggle);
         acts.append(b, toggle);
+      }
+      // Its own screen while it plays would hide the picture, so those effects don't get the button
+      if (!card.live && S.paintEffect && E.fsPicStart) {
+        const own = !!E.fsPics()[card.file.toUpperCase()],
+          b = el("button", "quiet", own ? "Edit picture" : "Picture");
+        b.type = "button";
+        b.disabled = busy;
+        b.title = "Change what the pedal's screen shows above this effect's knobs";
+        b.onclick = () => paint(card);
+        acts.appendChild(b);
+        if (own) meta.appendChild(el("span", "shop-chip quiet", "Your picture"));
       }
       if (status === "off") {
         const b = el("button", "primary", "Install");

@@ -6122,8 +6122,65 @@ async function fsRemoveMany_(names,{mixed=false}={}){
   return true;
 }
 const fsRemoveMany=(...a)=>fsJobRun(null,()=>fsRemoveMany_(...a));
-// An effect from dist/, checked against dist/index.json's size and SHA-256.
+/* Pictures of one's own for this project's effects (the shell's drawing window). Kept in this browser by file,
+   and put into the file whenever it is written, so an update keeps them; dist/ and its checksums stay as they
+   are. {FILE: {y, h, lit}}: the part of the screen the picture covers, and its bits (cover_art.js packBits). */
+const FS_PICS="pe-fx-pictures-v1";
+function fsPics(){try{const o=JSON.parse(localStorage.getItem(FS_PICS)||"{}");return o&&typeof o==="object"&&!Array.isArray(o)?o:{};}catch(e){return {};}}
+function fsPicLit(file,area){
+  const p=fsPics()[file.toUpperCase()];if(!p||p.y!==area.y||p.h!==area.h)return null;
+  try{return CoverArt.unpackBits(p.lit,area.w*area.h);}catch(e){return null;}
+}
+function fsPicSave(file,area,lit){
+  const all=fsPics(),key=file.toUpperCase();
+  if(lit)all[key]={y:area.y,h:area.h,lit:CoverArt.packBits(lit)};else delete all[key];
+  try{localStorage.setItem(FS_PICS,JSON.stringify(all));}catch(e){throw new Error("This browser didn't keep the picture: its storage is off or full.");}
+  fsPicCovers();
+}
+// The slots' Screen view shows the picture too.
+const FX_BASE_COVERS=new Map(DB.custom.filter(e=>!e.namSlot&&!e.cabSlot).map(e=>[e.name,e.cover]));
+function fsPicCovers(){
+  if(!fsIndex)return;
+  const all=fsPics();let changed=false;
+  for(const i of fsIndex){
+    const e=DB.custom.find(d=>d.name===i.name),was=FX_BASE_COVERS.get(i.name),p=all[i.file.toUpperCase()];if(!e||!was)continue;
+    let cover=was;
+    if(p)try{const a={x:0,y:p.y,w:128,h:p.h};cover=CoverArt.packBits(CoverArt.onScreen(CoverArt.unpackBits(was,8192),a,CoverArt.unpackBits(p.lit,128*p.h)));}catch(err){}
+    if(e.cover!==cover){e.cover=cover;changed=true;}
+  }
+  if(changed&&patch)render();
+}
+const fsIndexed=file=>{const e=fsIndex&&fsIndex.find(e=>e.file.toUpperCase()===file.toUpperCase());if(!e)throw new Error(file+" is not in dist/index.json.");return e;};
+// What the drawing window starts from.
+async function fsPicStart(file){
+  await fsLoadIndex();
+  const e=fsIndexed(file),pic=CoverArt.effectPicture(await fsFetchDist(e));
+  return {cover:await fsCover("nam"),name:e.name,pic,own:fsPicLit(file,pic.area)};
+}
+// Write an effect the pedal already has again, with its picture as it is now. True once the pedal holds it.
+async function fsPicWrite_(file){
+  const e=fsIndexed(file);
+  if(!fsFiles)await fsScan_();
+  const p=fsFiles.files.find(f=>f.name.toUpperCase()===file.toUpperCase());
+  if(!p||!p.info||p.info.gid!==e.gid||p.info.fxid!==e.fxid)throw new Error("The pedal doesn't hold "+e.name+".");
+  if(!confirm("Write "+e.name+" to the pedal with "+(fsPics()[file.toUpperCase()]?"your picture":"its original picture")+"?"
+     +(p.info.version!==e.version?" This also changes it from version "+p.info.version+" to "+e.version+".":"")
+     +"\n\nIt is read back to check. Don't touch the pedal or the cable until it's done, then power-cycle the pedal."))return false;
+  return fsInstall(e.file,await fsFetchIndexed(e),{confirmed:true});
+}
+const fsPicWrite=file=>fsJobRun(null,()=>fsPicWrite_(file));
+// An effect from dist/ as it is written to the pedal: with the picture of one's own, if there is one.
 async function fsFetchIndexed(e){
+  const data=await fsFetchDist(e);
+  if(!fsPics()[e.file.toUpperCase()])return data;
+  try{
+    const lit=fsPicLit(e.file,CoverArt.effectPicture(data).area);
+    if(!lit)throw new Error("It was drawn for another layout of this effect.");
+    return Array.from(CoverArt.putEffectPicture(data,lit));
+  }catch(err){banner("Your picture for "+e.name+" was left out: "+err.message+" The effect keeps its original one.");return data;}
+}
+// An effect from dist/, checked against dist/index.json's size and SHA-256.
+async function fsFetchDist(e){
   const r=await fetch("../dist/"+encodeURIComponent(e.file),{cache:"no-store"});
   if(!r.ok)throw new Error("Could not download "+e.file+".");
   const data=Array.from(new Uint8Array(await r.arrayBuffer()));
@@ -7011,7 +7068,7 @@ $("fxInstallFile").onclick=midiAction(async()=>{
   }
   fsSay("Installed "+ok+" of "+files.length+" files. Power-cycle the pedal.");
 });
-fsLoadIndex().then(fsRender).catch(()=>{});
+fsLoadIndex().then(()=>{fsRender();fsPicCovers();}).catch(()=>{});
 
 // Check effect files before installing (issue #14). Reads each file's group and
 // effect ID from its header, and the effect's name from its descriptor table

@@ -967,6 +967,13 @@
 
   /* ---------- Pictures of one bit per pixel (painter.js). A picture is w * h values, 1 = lit ---------- */
 
+  // How much of a file's room a picture of so many bytes takes; 100% is only said when it still fits
+  function pictureRoom(bytes, room) {
+    const fits = bytes <= room,
+      percent = Math.ceil((bytes / room) * 100);
+    return { fits, percent: fits ? percent : Math.max(101, percent) };
+  }
+
   // The pixels of a straight line, ends included
   function bitLine(x0, y0, x1, y1) {
     const dx = Math.abs(x1 - x0),
@@ -1141,6 +1148,7 @@
     bitsFromGray,
     bitsOver,
     bitsFlip,
+    pictureRoom,
     effectUse
   };
   if (typeof module !== "undefined") module.exports = api;
