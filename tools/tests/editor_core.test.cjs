@@ -927,12 +927,20 @@ test("effect library: shop.json matches what it is built from", () => {
     );
     assert.ok(shop.groups.includes(c.group));
     if (c.picture) assert.ok(fs.existsSync(path.join(ROOT, c.picture)), c.picture);
+    assert.ok([true, undefined].includes(c.live), c.name);
     if (c.sample) for (const f of [c.sample.wet, c.sample.dry]) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
     // "Inspired by" may only repeat what the description says
     if (c.inspired)
       for (const w of c.inspired.split(" "))
         assert.ok(c.text.toLowerCase().includes(w.toLowerCase()), c.name + ": " + w);
   }
+});
+
+test("the room a picture takes: 100% only while it fits", () => {
+  assert.deepEqual(core.pictureRoom(300, 600), { fits: true, percent: 50 });
+  assert.deepEqual(core.pictureRoom(600, 600), { fits: true, percent: 100 });
+  assert.deepEqual(core.pictureRoom(601, 600), { fits: false, percent: 101 });
+  assert.deepEqual(core.pictureRoom(1200, 600), { fits: false, percent: 200 });
 });
 
 test("a patch at a glance: its effects in order, their DSP, and whether it is empty", () => {

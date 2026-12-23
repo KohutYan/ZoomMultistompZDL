@@ -49,6 +49,12 @@ def words():
     return out
 
 
+def live_screens():
+    """Effects that draw their own screen while they play (the zvis kit): the picture in the file is hardly seen."""
+    return {f.parent.name for f in (ROOT / "src" / "custom").glob("*/*.c")
+            if any(x.startswith("#include") and "zvis" in x for x in f.read_text().splitlines())}
+
+
 def patch_id(gid, fxid):
     return (((fxid & 63) << 17) | (((fxid >> 6) & 1) << 30) | (((fxid >> 7) & 7) << 8) | (gid << 1)) & 0xFFFFFFFF
 
@@ -68,6 +74,7 @@ def build():
     for n, text in w["MATUJUICE"].items():
         about[w["DB_NAME"].get(n, n)] = ("matujuice", "Matujuice pack", text, None, n)
 
+    live = live_screens()
     effects = []
     for e in index:
         name = e["name"]
@@ -87,6 +94,8 @@ def build():
         }
         if note:
             card["note"] = note
+        if low in live:
+            card["live"] = True
         if shown in INSPIRED:
             missing = [t for t in INSPIRED[shown].split() if t.lower() not in text.lower()]
             assert not missing, f"{shown}: its description does not mention {missing}"

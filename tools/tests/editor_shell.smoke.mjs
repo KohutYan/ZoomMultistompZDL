@@ -469,6 +469,144 @@ export default async function smoke() {
       q("#navGrid").click();
     }
 
+    // A picture of one's own in an effect file, written to a stand-in pedal: nothing here reaches a real one
+    if (!midiOut) {
+      const KEY = "pe-fx-pictures-v1",
+        kept = localStorage.getItem(KEY),
+        real = Object.fromEntries(["fsRead", "fsWrite", "fsScan_", "confirm"].map(k => [k, window[k]])),
+        was = { fsInstalled, fsFiles, DEVID, READ_ONLY },
+        card = () => q('.shop-card[data-name="Klang"]'),
+        find = t => [...card().querySelectorAll(".shop-acts button")].find(b => b.textContent === t),
+        text = sel => q(sel).textContent,
+        opened = async () => {
+          for (let i = 0; i < 60 && !q("#painterDialog").open; i++) await wait(50);
+          return q("#painterDialog").open;
+        },
+        original = new Uint8Array(await (await fetch("../dist/Klang.ZDL")).arrayBuffer()),
+        pic = CoverArt.effectPicture(original),
+        writes = [];
+      let disk = Array.from(original);
+      try {
+        localStorage.removeItem(KEY);
+        check(
+          "effects with a live screen have no picture button, the others do",
+          qa(".shop-card").length > 40 &&
+            !/Picture/.test(q('.shop-card[data-name="Skull"] .shop-acts')?.textContent || "") &&
+            !!find("Picture")
+        );
+        find("Picture").click();
+        check("an effect's picture opens as it is in the file", await opened(), text("#painterTitle"));
+        check("its name is part of the picture", q("#painterNamed").closest("label").hidden);
+        check("nothing is over the room at the start", !q("#painterUse").disabled, text("#painterRoom"));
+        const blob = await new Promise(ok => {
+          const c = document.createElement("canvas");
+          c.width = 128;
+          c.height = 36;
+          const g = c.getContext("2d");
+          for (let i = 0; i < 4608; i++) {
+            g.fillStyle = (i * 7919) % 13 < 6 ? "#fff" : "#000";
+            g.fillRect(i % 128, i >> 7, 1, 1);
+          }
+          c.toBlob(ok);
+        });
+        const from = new DataTransfer();
+        from.items.add(new File([blob], "dots.png", { type: "image/png" }));
+        q("#painterFile").files = from.files;
+        q("#painterFile").dispatchEvent(new Event("change"));
+        for (let i = 0; i < 60 && q("#painterSource").hidden; i++) await wait(50);
+        q('[data-slider="contrast"]').value = "100";
+        q('[data-slider="contrast"]').dispatchEvent(new Event("input"));
+        check(
+          "a picture over the room is not let through, and it says why",
+          q("#painterUse").disabled && parseInt(text("#painterRoom")) > 100 && /Dots/.test(text("#painterNote")),
+          text("#painterRoom")
+        );
+        q('[data-act="clear"]').click();
+        check("a cleared picture takes little room", parseInt(text("#painterRoom")) < 60, text("#painterRoom"));
+        q('[data-tool="line"]').click();
+        const cv = q("#painterCanvas"),
+          r = cv.getBoundingClientRect(),
+          press = (type, x, y) =>
+            cv.dispatchEvent(
+              new PointerEvent(type, {
+                pointerId: 1,
+                button: 0,
+                clientX: r.left + cv.clientLeft + ((x + 0.5) * cv.clientWidth) / 128,
+                clientY: r.top + cv.clientTop + ((y + 0.5) * cv.clientHeight) / 64,
+                bubbles: true
+              })
+            );
+        press("pointerdown", 0, 10);
+        press("pointermove", 127, 10);
+        press("pointerup", 127, 10);
+        q("#painterUse").click();
+        await wait(100);
+        const saved = JSON.parse(localStorage.getItem(KEY) || "{}")["KLANG.ZDL"],
+          lit = saved ? CoverArt.unpackBits(saved.lit, 128 * 36) : [];
+        check(
+          "the drawn line is saved, dark on light",
+          lit.length === 4608 && lit.every((v, i) => v === (i >> 7 === 10 ? 0 : 1))
+        );
+        check("the card says so", /Your picture/.test(card().textContent) && !!find("Edit picture"));
+
+        // The same effect on a pedal: written once, only after a yes, and only the picture differs
+        window.fsRead = async () => disk.slice();
+        window.fsWrite = async (name, data) => {
+          writes.push(name);
+          disk = Array.from(data);
+        };
+        window.fsScan_ = async () => {
+          fsFiles = { files: [{ name: "KLANG.ZDL", size: disk.length, info: fsInfo(disk) }], free: 200000 };
+        };
+        midiOut = { state: "connected", send() {} };
+        DEVID = 0x61;
+        READ_ONLY = false;
+        await window.fsScan_();
+        fsInstalled = new Set([1074660112]);
+        render();
+        q("#shopOnly").dispatchEvent(new Event("input"));
+        await wait(60);
+        const put = async answer => {
+          window.confirm = () => answer;
+          find("Edit picture").click();
+          await opened();
+          q("#painterUse").click();
+          await wait(600);
+        };
+        await put(false);
+        check("a no writes nothing", writes.length === 0, writes);
+        await put(true);
+        check("a yes writes the effect once", writes.join() === "KLANG.ZDL", writes);
+        check(
+          "only the picture's bytes changed",
+          disk.length === original.length &&
+            disk.some((b, i) => b !== original[i]) &&
+            disk.every((b, i) => b === original[i] || (i >= pic.at && i < pic.at + pic.room))
+        );
+        // Back to the original
+        find("Edit picture").click();
+        await opened();
+        q("#painterOriginal").click();
+        q("#painterUse").click();
+        await wait(600);
+        check(
+          "the original picture brings the original file back",
+          writes.length === 2 && disk.every((b, i) => b === original[i]) && !!find("Picture"),
+          writes
+        );
+      } finally {
+        if (q("#painterDialog").open) q("#painterDialog").close();
+        Object.assign(window, real);
+        midiOut = null;
+        ({ fsInstalled, fsFiles, DEVID, READ_ONLY } = was);
+        if (kept == null) localStorage.removeItem(KEY);
+        else localStorage.setItem(KEY, kept);
+        q("#shopOnly").dispatchEvent(new Event("input"));
+        render();
+        await wait(60);
+      }
+    }
+
     // Missing effects: said only for a pedal whose effects were read
     {
       const strip = q("#healthStrip");

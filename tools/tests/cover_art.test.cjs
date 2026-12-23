@@ -55,3 +55,35 @@ test('a drawn picture lands in the cab file as an icon does',async()=>{
  for(let i=0;i<b.length;i++)if(r.bytes[i]!==b[i])assert.ok(i>=s.picture_offset&&i<s.picture_offset+m.cover.capacity,`byte ${i} changed outside the picture`);
  assert.deepEqual(Array.from(r.bytes.slice(s.picture_offset,s.picture_offset+m.cover.capacity)),Array.from(A.picture(m.cover,A.draw(m.cover,'sm57',art))));
 });
+
+const dist=path.join(base,'../dist'),index=JSON.parse(fs.readFileSync(path.join(dist,'index.json'))).effects;
+test('every effect of this project has a picture that can be found, and it goes back as it was',()=>{
+ const db=JSON.parse(fs.readFileSync(path.join(base,'effects_db.json'))).custom;
+ for(const e of index){
+  const file=fs.readFileSync(path.join(dist,e.file)),p=A.effectPicture(file);
+  assert.equal(A.packBits(p.pixels),db.find(d=>d.name===e.name).cover,`${e.name}: the picture the editor shows`);
+  assert.equal(p.area.y,e.name==='Stasis'?28:0,e.name);
+  assert.ok(A.encode(p.pixels).length<=p.room,e.name);
+  assert.deepEqual(Buffer.from(A.putEffectPicture(file,A.panelOf(p.pixels,p.area))),file,`${e.name}: unchanged picture, unchanged file`);
+ }
+});
+
+test('a new picture changes the picture\'s bytes in an effect file and nothing else',()=>{
+ for(const e of index){
+  const file=fs.readFileSync(path.join(dist,e.file)),p=A.effectPicture(file),n=p.area.w*p.area.h;
+  // the knobs' part alone needs room too: a plain picture always has it
+  const lit=Uint8Array.from({length:n},(_,i)=>i%128>20&&i%128<40&&i>>7>8&&i>>7<16?0:1),out=A.putEffectPicture(file,lit),back=A.effectPicture(out);
+  assert.equal(out.length,file.length);
+  out.forEach((b,i)=>{if(b!==file[i]&&(i<p.at||i>=p.at+p.room))assert.fail(`${e.name}: byte ${i} is not the picture's`);});
+  assert.deepEqual(A.panelOf(back.pixels,back.area),lit,e.name);
+  back.pixels.forEach((v,i)=>{const y=i>>7;if(y<p.area.y||y>=p.area.y+p.area.h)assert.equal(v,p.pixels[i],`${e.name}: the knobs' part`);});
+  let r=1;const noise=Uint8Array.from({length:n},()=>(r=r*16807%2147483647)&1);
+  assert.throws(()=>A.putEffectPicture(file,noise),/too detailed/,e.name);
+ }
+ assert.throws(()=>A.effectPicture(new Uint8Array(500)),/no picture/);
+});
+
+test('the bits of a picture pack and unpack',()=>{
+ const bits=Uint8Array.from({length:4608},(_,i)=>i*i%7<3?1:0);assert.deepEqual(A.unpackBits(A.packBits(bits),4608),bits);
+ for(const bad of ['','AAAA','%%%'])assert.throws(()=>A.unpackBits(bad,4608),/damaged/);
+});

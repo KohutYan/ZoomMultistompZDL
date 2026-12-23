@@ -7307,6 +7307,28 @@ html:not(.phone) .mw-nav svg {
   gap: var(--sp-3);
   min-width: 0;
 }
+.paint-room {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+}
+.paint-room i {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--ok), var(--ok)) no-repeat 0 0 / calc(var(--p, 0) * 100%) 100%
+    color-mix(in srgb, var(--text) 16%, transparent);
+}
+.paint-room.over b {
+  color: var(--err);
+}
+.paint-room.over i {
+  background: var(--err);
+}
+#painterOriginal {
+  margin: 0;
+}
 .paint-check {
   display: flex;
   align-items: center;
