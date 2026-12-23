@@ -563,6 +563,8 @@ export default async function smoke() {
     q("#diffDialogClose").click();
     await wait(40);
     check("compare closes", !q("#diffDialog").open);
+
+    await stageChecks({ check, wait, q, qa });
   } catch (err) {
     failed.push("threw: " + ((err && err.stack) || err));
   } finally {
@@ -574,6 +576,165 @@ export default async function smoke() {
     }
   }
   return { pass, fail: failed.length, failed };
+}
+
+/* Stage mode, offline and then with a stand-in pedal that keeps a bank and an edit buffer, answers patch
+   requests and takes patch writes. It counts what it is sent, so what reached "the pedal" can be checked. */
+async function stageChecks({ check, wait, q, qa }) {
+  const text = s => q("#stage " + s).textContent;
+  const press = key =>
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  const until = async (ok, ms = 9000) => {
+    for (const end = performance.now() + ms; performance.now() < end; await wait(40)) if (ok()) return true;
+    return false;
+  };
+  const sw = s => qa("#stage .stage-sw")[s];
+
+  window.loadDemoPatch();
+  await wait(100);
+  q("#stageBtn").click();
+  check("stage opens over the editor", !q("#stage").hidden && q("#mwShell").inert);
+  check("stage names the patch", text(".stage-name") === "Shoegaze", text(".stage-name"));
+  check(
+    "stage says it is offline, with nowhere to go",
+    text(".stage-notice") === "Offline" && q(".stage-next").disabled
+  );
+  check("four switches lit, two empty", qa(".stage-sw.on").length === 4 && qa(".stage-sw.empty").length === 2);
+  press("2");
+  await until(() => !patch.fx[1][0]);
+  await wait(60);
+  check("key 2 switches slot 2 off", patch.fx[1][0] === 0 && !sw(1).classList.contains("on"));
+  press("/");
+  check("the editor's own keys are held back", !q("dialog[open]"));
+  press("Escape");
+  check("Escape leaves", q("#stage").hidden && !q("#mwShell").inert);
+
+  const was = { midiOut, READ_ONLY, PEDAL_ID, curProg, library: library.slice(), libraryRaw: libraryRaw.slice() };
+  const realConfirm = window.confirm;
+  let asked = 0;
+  window.confirm = () => (asked++, true);
+  try {
+    window.loadDemoPatch();
+    const demo = Array.from(encodePatch(patch, rawPatch));
+    const make = (name, tempo, slots) => {
+      const p = decodePatch(demo.slice());
+      p.name = name;
+      p.tempo = tempo;
+      p.fx.forEach((f, i) => i >= slots && f.fill(0));
+      return Array.from(encodePatch(p, demo));
+    };
+    const bank = Array.from({ length: 50 }, () => make("Empty", 120, 0));
+    bank[0] = make("Clean", 92, 1);
+    bank[2] = make("Shoegaze", 118, 4);
+    bank[3] = make("Drone", 70, 3);
+    let buffer = bank[2].slice();
+    const loads = [];
+    let writes = 0;
+    midiOut = {
+      state: "connected",
+      send(d) {
+        d = Array.from(d);
+        if (d[0] === 0xc0) {
+          loads.push(d[1]);
+          buffer = bank[d[1]].slice();
+        } else if (d.length === 146) {
+          writes++;
+          buffer = d.slice();
+        } else if (d[4] === 0x29) setTimeout(() => onMidi({ data: Uint8Array.from(buffer) }), 15);
+      }
+    };
+    READ_ONLY = false;
+    PEDAL_ID = { id: 0x61, model: "MS-70CDR", fw: "2.10" };
+    bank.forEach((raw, i) => {
+      libraryRaw[i] = raw.slice();
+      library[i] = decodePatch(raw.slice());
+    });
+    curProg = 2;
+    rawFromPedal = bank[2].slice();
+    patch = decodePatch(bank[2].slice());
+    render();
+    updateActionState();
+    await wait(50);
+
+    q("#stageBtn").click();
+    check("nothing unsaved, nothing asked", asked === 0 && !q("#stage").hidden, asked);
+    check("number and next patch", text(".stage-no") === "03" && text(".stage-after b") === "Drone", [
+      text(".stage-no"),
+      text(".stage-after b")
+    ]);
+    sw(3).click();
+    check("a switch shows at once", !sw(3).classList.contains("on"));
+    check("and reaches the pedal", await until(() => decodePatch(buffer).fx[3][0] === 0));
+
+    sw(0).click(); // asked for while the pedal may still be busy
+    sw(1).click();
+    check(
+      "two quick presses both arrive",
+      await until(() => decodePatch(buffer).fx[0][0] === 0 && decodePatch(buffer).fx[1][0] === 0)
+    );
+
+    writes = 0;
+    q(".stage-tap").click();
+    await wait(500);
+    q(".stage-tap").click();
+    const tapped = +text(".stage-tap span");
+    check("two taps make a tempo", tapped > 90 && tapped < 125 && tapped === patch.tempo, tapped);
+    check(
+      "the tempo reaches the pedal, in one write",
+      (await until(() => writes > 0)) && decodePatch(buffer).tempo === tapped
+    );
+
+    q(".stage-next").click();
+    check("the new name shows at once", text(".stage-name") === "Drone" && text(".stage-no") === "04");
+    q(".stage-next").click(); // past 46 empty patches, round to the first
+    check("a second press while loading is kept", text(".stage-name") === "Clean", text(".stage-name"));
+    check(
+      "the pedal ends on the last one asked for",
+      (await until(() => curProg === 0 && patch.name.trim() === "Clean")) && loads.at(-1) === 0,
+      loads
+    );
+    await until(() => !q("#stage").classList.contains("waiting"));
+    check("without a question", asked === 0, asked);
+    press("PageUp");
+    check("a page turner goes back", await until(() => curProg === 3 && patch.name.trim() === "Drone"));
+    await until(() => !q("#stage").classList.contains("waiting"));
+    press("PageUp");
+    await until(() => curProg === 2 && patch.name.trim() === "Shoegaze" && !q("#stage").classList.contains("waiting"));
+    check(
+      "what was switched on stage is gone: the patch is as stored",
+      qa(".stage-sw.on").length === 4 && patch.tempo === 118
+    );
+    onMidi({ data: Uint8Array.from([0xc0, 0]) }); // the pedal's own footswitch
+    buffer = bank[0].slice();
+    check(
+      "a patch chosen on the pedal shows here",
+      await until(() => text(".stage-name") === "Clean" && text(".stage-no") === "01")
+    );
+    await wait(400);
+    q(".stage-leave").click();
+
+    // Edits made before: no question in the way, but the screen says they are at stake
+    patch.fx[0][2] = patch.fx[0][2] ? 0 : 9;
+    q("#stageBtn").click();
+    check("opens over unsaved edits without a question", asked === 0 && !q("#stage").hidden, asked);
+    check("and names them", text(".stage-notice").startsWith("Unsaved changes"), text(".stage-notice"));
+    q(".stage-next").click();
+    await until(() => curProg === 2 && patch.name.trim() === "Shoegaze" && !q("#stage").classList.contains("waiting"));
+    await until(() => text(".stage-notice") === "", 6000);
+    check("until the patch changes", text(".stage-notice") === "", text(".stage-notice"));
+    sw(0).click();
+    await until(() => decodePatch(buffer).fx[0][0] === 0);
+    check("switches pressed on stage are not reported", !text(".stage-notice").startsWith("Unsaved"));
+  } finally {
+    q(".stage-leave").click();
+    window.confirm = realConfirm;
+    await wait(400);
+    ({ midiOut, READ_ONLY, PEDAL_ID, curProg } = was);
+    library.splice(0, library.length, ...was.library);
+    libraryRaw.splice(0, libraryRaw.length, ...was.libraryRaw);
+    window.loadDemoPatch();
+    updateActionState();
+  }
 }
 
 /* A fingerprint of how the shell looks, for restyling without changing anything: the computed style of

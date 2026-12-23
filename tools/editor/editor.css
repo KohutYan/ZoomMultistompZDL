@@ -6088,6 +6088,265 @@ input[type="file"]::file-selector-button:hover {
   }
 }
 
+/* ================= Stage mode =================
+   stage.js: one screen to read from a step away and hit without aiming, so its type and keys grow with the
+   screen (cqh / cqw of .stage) instead of following the size scale. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: max(var(--sp-3), env(safe-area-inset-top, 0px)) max(var(--sp-3), env(safe-area-inset-right, 0px))
+    max(var(--sp-3), env(safe-area-inset-bottom, 0px)) max(var(--sp-3), env(safe-area-inset-left, 0px));
+  background: var(--background);
+  color: var(--text);
+  container-type: size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage[hidden],
+.stage [hidden] {
+  display: none;
+}
+.stage button {
+  min-width: 0;
+  font-family: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.stage-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  height: auto;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-3);
+  background: var(--rubber);
+  color: var(--rubber-ink);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow:
+    inset 0 1px 0 var(--rubber-hi),
+    0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.stage-key:hover:not(:disabled) {
+  background: var(--rubber);
+  color: var(--rubber-ink);
+}
+.stage-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.stage-key:disabled {
+  opacity: 0.35;
+}
+.stage-key svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 1.3em;
+  height: 1.3em;
+}
+.stage-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.stage-top .stage-key {
+  flex: none;
+  min-width: 48px;
+  height: 48px;
+  font-size: var(--fs-name);
+}
+.stage-notice {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-tuner.lit,
+.stage-tuner.lit:hover:not(:disabled) {
+  background: var(--led);
+  color: #fff;
+}
+.stage-screen {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  padding: 2cqh 3cqw;
+  border: 6px solid #14161a;
+  border-radius: var(--r-3);
+  background: var(--screen-bg);
+  color: var(--screen-fg);
+  font-family: var(--mono);
+}
+.stage-no {
+  font-size: min(9cqh, 7cqw);
+  opacity: 0.6;
+}
+.stage-no:empty {
+  display: none;
+}
+.stage-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: min(13cqh, 9.4cqw);
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.stage-after {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: max(var(--fs-label), 2.2cqh);
+  opacity: 0.75;
+}
+.stage-after b {
+  font-size: 1.35em;
+}
+.waiting .stage-name,
+.waiting .stage-grid {
+  opacity: 0.55;
+}
+.stage-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.stage-sw,
+.stage-sw:hover:not(:disabled) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4cqh;
+  height: auto;
+  padding: var(--sp-2);
+  border: 2px solid var(--control-border);
+  border-radius: var(--r-3);
+  background: var(--surface);
+  color: var(--text);
+}
+.stage-sw.on,
+.stage-sw.on:hover:not(:disabled) {
+  border-color: var(--rubber);
+  background: var(--surface-raised);
+}
+.stage-sw:not(.on) .stage-fx {
+  opacity: 0.6;
+}
+.stage-sw.empty {
+  border-style: dashed;
+  background: none;
+  opacity: 0.3;
+}
+.stage-sw.empty .stage-led {
+  display: none;
+}
+.stage-fx {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: min(5.6cqh, 4.6cqw);
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-led {
+  flex: none;
+  width: 46%;
+  height: 12px;
+  border-radius: var(--r-1);
+  background: rgba(0, 0, 0, 0.2);
+}
+.stage-sw.on .stage-led {
+  background: var(--led);
+  box-shadow: 0 0 12px var(--led);
+}
+/* A red light on red enamel needs the black bezel around it */
+:root[data-pedal-theme="ms60b"] .stage-led {
+  background: #3a0a0f;
+  outline: 4px solid var(--rubber);
+}
+:root[data-pedal-theme="ms60b"] .stage-sw.on .stage-led {
+  background: #ff5a4d;
+}
+.stage-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  gap: var(--sp-3);
+  height: 17cqh;
+}
+.stage-foot .stage-key {
+  font-size: min(4.4cqh, 5cqw);
+}
+.stage-tap {
+  flex-direction: column;
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+}
+.stage-tap small {
+  font-size: max(0.5em, var(--fs-label));
+  letter-spacing: 0.12em;
+  opacity: 0.75;
+}
+@container (max-aspect-ratio: 1 / 1) {
+  .stage-screen {
+    flex-wrap: wrap;
+    gap: 0 3cqw;
+  }
+  .stage-name {
+    font-size: min(13cqh, 11cqw);
+  }
+  .stage-after {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.6em;
+    width: 100%;
+  }
+  .stage-grid {
+    grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  }
+  .stage-fx {
+    font-size: min(5.6cqh, 6cqw);
+  }
+  .stage-foot {
+    height: 13cqh;
+  }
+}
+/* A phone on its side: one row of six */
+@container (max-height: 480px) and (min-aspect-ratio: 1 / 1) {
+  .stage-grid {
+    grid-template: minmax(0, 1fr) / repeat(6, minmax(0, 1fr));
+  }
+  .stage-fx {
+    font-size: 2.05cqw;
+  }
+}
+
 /* ================= The phone layout =================
    mobile.js puts .phone on the page at 640px and narrower and moves the controls; this places them. */
 html:not(.phone) .m-only,

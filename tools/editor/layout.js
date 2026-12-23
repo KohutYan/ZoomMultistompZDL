@@ -222,12 +222,15 @@
     shareBtn.id = "sharePatch";
     shareBtn.type = "button";
     shareBtn.onclick = () => S.openPatchCard && S.openPatchCard(); // patchcard.js
+    const stageBtn = document.createElement("button"); // stage.js opens it
+    stageBtn.id = "stageBtn";
+    stageBtn.type = "button";
     // The row holds what is done with the patch: compare it with what is stored, apply it to the edit
     // buffer, save it to memory. The other two buttons live by what they act on: "All slots off" in the
     // chain's head (chain.js puts it there on every redraw), the view switch in the selected slot's
     // header (inspector.js). Until the chain is first drawn, "All slots off" waits here, unseen.
     const allOff = $("allSlotsOff");
-    stripActs.append(shareBtn, diffBtn);
+    stripActs.append(stageBtn, shareBtn, diffBtn);
     for (const id of ["store", "storebtn"]) if ($(id)) stripActs.appendChild($(id));
     if (allOff) {
       allOff.classList.add("chain-alloff");
@@ -241,6 +244,8 @@
         '<path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="17" r="2.2"/>',
       compare:
         '<rect x="3" y="6" width="7" height="12" rx="1.5"/><rect x="14" y="6" width="7" height="12" rx="1.5" stroke-dasharray="2.2 2.4"/>',
+      stage:
+        '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>',
       share:
         '<circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.500" r="2.5"/><circle cx="17.5" cy="18.500" r="2.5"/><path d="M8.200 10.800l7-4M8.200 13.200l7 4"/>',
       power: '<path d="M12 3v9"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0"/>',
@@ -256,6 +261,7 @@
     };
     const lower = t => t.charAt(0).toLowerCase() + t.slice(1);
     setIcon(diffBtn, "compare", "Compare", "this patch with the stored one, another patch or a file");
+    setIcon(stageBtn, "stage", "Stage mode", "large switches and patch names for playing live");
     setIcon(shareBtn, "share", "Share", "a picture of this patch with a QR code that opens it");
     if (allOff) setIcon(allOff, "power", "All slots off", lower(allOff.title));
     for (const [id, icon, name] of [

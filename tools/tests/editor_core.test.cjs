@@ -1007,3 +1007,41 @@ test("sizes come from the scale: no new odd type size, space, corner or letter s
     }
   assert.deepEqual(odd, [], "use the variables at the top of editor.css");
 });
+
+test("Stage mode steps over empty patches, round the bank, and never to where it is", () => {
+  const full = { fx: [[1, 5]] },
+    empty = { fx: [[0, 0]] },
+    unknown = { unmapped: true, fx: [] };
+  const lib = [full, empty, full, null, unknown, empty];
+  assert.equal(core.stageStep(lib, 0, 1), 2);
+  assert.equal(core.stageStep(lib, 2, 1), 3); // not read yet: it may hold something
+  assert.equal(core.stageStep(lib, 3, 1), 4); // effects not known: the same
+  assert.equal(core.stageStep(lib, 4, 1), 0);
+  assert.equal(core.stageStep(lib, 0, -1), 4);
+  assert.equal(core.stageStep(lib, null, 1), 0);
+  assert.equal(core.stageStep(lib, null, -1), 4);
+  assert.equal(core.stageStep([full, empty], 0, 1), null);
+  assert.equal(core.stageStep([], null, 1), null);
+});
+
+test("tap tempo averages the last taps, starts over after a pause and keeps to the pedal's range", () => {
+  let taps = [],
+    bpm;
+  const tap = t => ({ taps, bpm } = core.tapTempo(taps, t));
+  tap(0);
+  assert.equal(bpm, null);
+  tap(500);
+  assert.equal(bpm, 120);
+  tap(1010);
+  tap(1500);
+  assert.equal(bpm, 120);
+  tap(9000);
+  assert.equal(bpm, null);
+  tap(10500);
+  assert.equal(bpm, 40);
+  tap(10510);
+  tap(10520);
+  tap(10530);
+  tap(10540);
+  assert.equal(bpm, 250);
+});

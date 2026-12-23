@@ -2779,10 +2779,11 @@ function replayParams(slots, why){
   if(skipped) log(`slot(s) 4-6 not replayed ${why}: the pedal ignores live 0x31 there, `
                 + `so those keep their old sound until a knob is moved ON THE PEDAL`, "warn");
 }
-// Switch the pedal to stored patch i and show it (the bank list's click; the shell's Patches page too)
-async function loadStoredPatch(i){
+// Switch the pedal to stored patch i and show it (the bank list's click; the shell's Patches page too).
+// ask:false drops unsaved edits without a question (the shell's Stage mode, which names them on its screen).
+async function loadStoredPatch(i,{ask=true}={}){
   if(!midiOut){banner("Connect MIDI first.");return;}
-  if(!mayLeavePatch(i===curProg?"Loading it again from the pedal":"Switching to another patch"))return;
+  if(ask&&!mayLeavePatch(i===curProg?"Loading it again from the pedal":"Switching to another patch"))return;
   await waitIdle(2500); curProg=i;
   send([0xc0,i]); await sleep(80);
   await reread();                    // load + read the stored patch

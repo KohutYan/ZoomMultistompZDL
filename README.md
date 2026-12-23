@@ -39,6 +39,8 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 - **DSP meter** that adds up the chain as the pedal does and warns before it would answer `DSP full`.
 - **Undo and redo**, up to 40 steps, and a warning before unsaved changes are lost.
 - **Compare** the patch with the stored one, another patch or a file, knob by knob.
+- **Stage mode**: the whole screen for playing live, with the patch name, six large switches, tap tempo and the
+  next patch. Works with keyboards and Bluetooth page turners.
 - **Dice**: rolls a random chain in a style (Shoegaze, Ambient, Lo-Fi, Chaos).
 - **Favorites**, and copy and paste of a slot with its settings.
 

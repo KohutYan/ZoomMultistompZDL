@@ -887,6 +887,29 @@
     return { effects, cost, empty: !effects.length };
   }
 
+  /* ---------- Stage mode (stage.js) ---------- */
+
+  // The patch to go to from `at`, one way or the other, round the end of the bank. Patches with no effect in
+  // them are passed over; one not read yet, or whose effects are not known, is not. null: nowhere to go.
+  function stageStep(library, at, dir) {
+    const n = library.length,
+      from = at == null ? (dir > 0 ? -1 : n) : at;
+    for (let k = 1; k <= n; k++) {
+      const i = (((from + dir * k) % n) + n) % n,
+        p = library[i];
+      if (i !== at && (!p || p.unmapped || !patchGlance(p).empty)) return i;
+    }
+    return null;
+  }
+  // One more tap: the taps that still count, and the tempo they make (null until there are two)
+  function tapTempo(taps, now) {
+    const kept = [...taps.filter(t => now - t < 8000), now].slice(-5);
+    if (kept.length > 1 && now - kept[kept.length - 2] > 2200) return { taps: [now], bpm: null }; // a new count
+    if (kept.length < 2) return { taps: kept, bpm: null };
+    const beat = (now - kept[0]) / (kept.length - 1);
+    return { taps: kept, bpm: Math.max(40, Math.min(250, Math.round(60000 / beat))) };
+  }
+
   /* ---------- What uses the effects on the pedal ---------- */
 
   // For each effect ID, the stored patches (0-based) that hold it. `buffer`, the patch being edited, counts
@@ -970,6 +993,8 @@
     shopStatus,
     shopFilter,
     patchGlance,
+    stageStep,
+    tapTempo,
     effectUse
   };
   if (typeof module !== "undefined") module.exports = api;

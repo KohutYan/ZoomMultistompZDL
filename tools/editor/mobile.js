@@ -86,6 +86,7 @@
       [nav, () => shell.appendChild(nav)],
       [$("dspmeter"), () => S.lcdChain.after($("dspmeter"))],
       [$("sharePatch"), () => actions.appendChild($("sharePatch")), "Share"],
+      [$("stageBtn"), () => actions.appendChild($("stageBtn")), "Stage mode"],
       [$("diffBtn"), () => actions.appendChild($("diffBtn")), "Compare"],
       [$("store"), () => actions.appendChild($("store")), "Apply changes"],
       [$("redoBtn"), () => actions.appendChild($("redoBtn")), "Redo"],
