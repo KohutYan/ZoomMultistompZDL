@@ -3033,6 +3033,34 @@ button.primary,
     inset 0 1px 0 rgba(255, 255, 255, 0.18),
     0 1px 3px rgba(0, 0, 0, 0.45);
 }
+/* A connected modulation cable: the span it moves the value across, in the color of its source, and where
+   the value is now. Lower in the stack than the cap, which keeps showing the set value. */
+.kslider u,
+.kslider s {
+  position: absolute;
+  top: 50%;
+  height: 18px;
+  margin-top: -9px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.kslider u {
+  left: calc(8px + (100% - 16px) * var(--lo));
+  right: calc(8px + (100% - 16px) * (1 - var(--hi)));
+  border: 1.5px solid var(--modc);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--modc) 22%, transparent);
+}
+.kslider s {
+  left: calc(6px + (100% - 16px) * var(--at));
+  width: 4px;
+  border-radius: 2px;
+  background: var(--modc);
+}
+.kslider u[hidden],
+.kslider s[hidden] {
+  display: none;
+}
 .kslider b::after {
   content: "";
   position: absolute;

@@ -67,6 +67,20 @@ export default async function smoke() {
     );
 
     check("modulation is not in the chain head", !q(".chain-mod-btn"));
+    {
+      const kn = q(".slot.mw-selected .knob:has(.kslider)");
+      const parts = () =>
+        [...kn.querySelectorAll(".kslider u, .kslider s")].map(x => getComputedStyle(x).display !== "none");
+      check("a fader without a cable shows no range", !parts().some(Boolean), parts());
+      kn._mod(0.5, { low: 0.25, high: 0.75, moves: true });
+      const r = kn.querySelector(".kslider u").getBoundingClientRect(),
+        k = kn.querySelector(".kslider").getBoundingClientRect();
+      check("the range is as wide as its span", Math.abs(r.width - (k.width - 16) / 2) < 1.5, [r.width, k.width]);
+      kn._mod(0.5, { low: 0.25, high: 0.75, moves: false });
+      check("a slot that is off has a range and no moving mark", parts().join() === "true,false", parts());
+      kn._mod(null);
+      check("the range goes with the cable", !parts().some(Boolean), parts());
+    }
     check("offline there is no modulation row to open", getComputedStyle(q("#modDisclosure")).display === "none");
 
     // Themes
