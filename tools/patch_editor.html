@@ -3431,7 +3431,8 @@ function makeKnob(label, raw, max, onchange, onrelease, choices, disp=0, fmt=nul
   };
   wrap._setNorm = setNorm;
   wrap._release = onrelease;
-  wrap._mod = n => { if(n===modNorm) return; modNorm = n==null?null:Math.max(0,Math.min(1,n)); draw(); };
+  // n: where a modulation source has this knob now; span: the [low, high] it moves between (a view may draw it)
+  wrap._mod = (n,span) => { if(wrap._modShow)wrap._modShow(n,span); if(n===modNorm) return; modNorm = n==null?null:Math.max(0,Math.min(1,n)); draw(); };
   return wrap;
 }
 /* ---------- presets: an effect's knob positions, saved by name ------------------
@@ -4852,14 +4853,15 @@ function modValue(src,t){
   const f=ph*ph*(3-2*ph);                      // smoothstep between holds: a drift, not a jump
   return src.rnd[0]+(src.rnd[1]-src.rnd[0])*f;
 }
-// Where a cable moves its knob now: around the set value by +-depth/2 of the range.
-function modTarget(c,t){
+// Where a cable moves its knob for a source at x (-1..1): around the set value by +-depth/2 of the range.
+function modAt(c,x){
   const src=MOD.sources.find(s=>s.id===c.src), f=patch&&patch.fx[c.slot];
   if(!src||!f)return null;
   const e=BYID[f[1]>>>0], pd=e&&e.params&&e.params[c.k-2]; if(!pd)return null;
   const max=pd.max||100, base=f[c.k]|0;
-  return Math.max(0,Math.min(max,Math.round(base+modValue(src,t)*src.depth/100*max/2)));
+  return Math.max(0,Math.min(max,Math.round(base+x*src.depth/100*max/2)));
 }
+function modTarget(c,t){const src=MOD.sources.find(s=>s.id===c.src);return src?modAt(c,modValue(src,t)):null;}
 function modCanSend(){return !!(midiOut&&patch&&!READ_ONLY&&!busy&&!syncing&&!midiActionActive&&!(typeof editingBlocked==="function"&&editingBlocked()));}
 function modTick(){
   if(!MOD)return;
@@ -4870,9 +4872,10 @@ function modTick(){
     const c=MOD.cables[(MOD.queue+i)%n], v=modTarget(c,t);
     if(v==null)continue;
     const kn=(KNOBREG[c.slot]||[])[c.k-2], e=BYID[patch.fx[c.slot][1]>>>0], max=(e&&e.params[c.k-2].max)||100;
-    if(kn&&kn._mod)kn._mod(v/max);
+    const moves=liveEditable(c.slot)&&!!patch.fx[c.slot][0];   // a slot that is off or can't move live stays put
+    if(kn&&kn._mod)kn._mod(v/max,{low:modAt(c,-1)/max,high:modAt(c,1)/max,moves});
     const key=c.slot+":"+c.k;
-    if(MOD.sent.get(key)===v||sent>=MOD_PER_TICK||!modCanSend()||!liveEditable(c.slot)||!patch.fx[c.slot][0]
+    if(MOD.sent.get(key)===v||sent>=MOD_PER_TICK||!modCanSend()||!moves
        ||performance.now()<modQuietUntil)continue;
     sendParam(c.slot,c.k,v);MOD.sent.set(key,v);sent++;
   }
@@ -4992,7 +4995,7 @@ function modJacks(){
     kn.style.setProperty("--modc",src?`rgb(${src.color.replace(/ /g,",")})`:"");
     j.title=ls>=0?`${lfoEff(ls).name} in slot ${ls+1} moves this knob on the pedal: pull to move, drop on nothing to set its Slot to Off`
       :!liveEditable(s)?"This slot can't move live on this firmware":c?`${src.label}: pull to move, drop on nothing to remove`:"Modulation input: drag a cable here";
-    if(!c&&kn._mod)kn._mod(null);
+    if((!c||!show)&&kn._mod)kn._mod(null);
   }));
   modCables();
 }

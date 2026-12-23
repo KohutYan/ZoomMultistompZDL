@@ -49,6 +49,26 @@
           attributeFilter: ["aria-valuenow", "aria-valuetext"]
         });
         sync();
+        // The span a modulation cable moves the value across, and where it is now. Called for every tick of
+        // the engine's modulation, so nothing is touched unless it changed.
+        const range = document.createElement("u"),
+          mark = document.createElement("s");
+        range.hidden = mark.hidden = true;
+        sl.insertBefore(range, sl.lastChild);
+        sl.append(mark);
+        const seen = {};
+        const setVar = (name, v) => {
+          if (seen[name] !== v) sl.style.setProperty(name, (seen[name] = v));
+        };
+        w._modShow = (n, span) => {
+          const on = n != null && !!span && span.high > span.low; // depth 0 moves nothing
+          if (range.hidden === on) range.hidden = !on;
+          if (mark.hidden === (on && span.moves)) mark.hidden = !(on && span.moves);
+          if (!on) return;
+          setVar("--lo", span.low.toFixed(4));
+          setVar("--hi", span.high.toFixed(4));
+          setVar("--at", n.toFixed(4));
+        };
         let drag = false;
         const at = e => {
           const r = sl.getBoundingClientRect();

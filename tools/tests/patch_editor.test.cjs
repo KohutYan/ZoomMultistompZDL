@@ -805,6 +805,19 @@ test('modulation is saved with its patch (by name and effects) and comes back wi
  c.patch={name:'A',fx:[[1,10],[1,20],[0,0],[0,0],[0,0],[0,0]]};M.cables.length=0;c.modSave();
  assert.deepEqual(JSON.parse(store.pe_mod_patches_v1),{});
 });
+test('a modulation cable knows the span it moves its knob across, and a tick hands it to the knob',()=>{
+ const seen=[],sent=[];
+ const c=context({midiOut:{},READ_ONLY:false,modJacks(){},performance:{now:()=>1000},KNOBREG:[[{_mod:(...a)=>seen.push(a)}]],BYID:{10:{params:[{max:50}]}},liveEditable:()=>true,modCanSend:()=>true,
+  modScopes(){},modQuietUntil:0,MOD_PER_TICK:1,sendParam:(...a)=>sent.push(a),patch:{fx:[[1,10,25]]}});
+ vm.runInContext(['modAt','modTarget','modTick'].map(fn).join('\n')+';function modValue(){return 0.5;}'
+  +'var MOD={sources:[{id:"lfo1",depth:40}],cables:[{src:"lfo1",slot:0,k:2,id:10}],sent:new Map(),queue:0,t0:0};globalThis.M=()=>MOD;',c);
+ const tick=()=>{seen.length=0;c.modTick();return JSON.parse(JSON.stringify(seen[0]));};
+ assert.deepEqual(tick(),[0.6,{low:0.3,high:0.7,moves:true}]);assert.deepEqual(sent.splice(0),[[0,2,30]]);
+ c.patch.fx[0][2]=48;assert.equal(tick()[1].high,1,'the span ends where the knob ends');
+ c.patch.fx[0][2]=25;c.M().sources[0].depth=0;let r=tick()[1];assert.equal(r.low,r.high);
+ c.patch.fx[0][0]=0;sent.length=0;c.M().sources[0].depth=80;r=tick()[1];
+ assert.equal(r.moves,false);assert.equal(sent.length,0,'a slot that is off is not moved');
+});
 test('a file read whose block fails its checksum is read again, and progress is not counted twice',async()=>{
  const c=context({fsAsk:null});
  const a=src.indexOf('const fsName='),z=src.indexOf('\n}',src.indexOf('async function fsReadOnce('))+2;
