@@ -1,10 +1,39 @@
 {
  "note": "Written by build/measure_stereo.py. by: measured = this project's effect, run on a computer; source = read in its code; file = its .ZDL run in an emulator; zoom = Zoom's effect list for the MS-70CDR. Not listed: not known.",
  "effects": {
+  "258": {
+   "by": "file",
+   "name": "OrangeLim",
+   "out": "mono",
+   "in": "summed"
+  },
+  "260": {
+   "by": "file",
+   "name": "SlowFLTR",
+   "out": "mono"
+  },
+  "268": {
+   "by": "file",
+   "name": "Detune",
+   "out": "mono",
+   "in": "summed"
+  },
+  "272": {
+   "by": "file",
+   "name": "PitchDly",
+   "out": "mono",
+   "in": "summed"
+  },
   "516": {
    "name": "St Bs GEQ",
    "by": "zoom",
    "out": "stereo"
+  },
+  "524": {
+   "by": "file",
+   "name": "Vibrato",
+   "out": "mono",
+   "in": "summed"
   },
   "528": {
    "name": "DriveEcho",
@@ -16,6 +45,12 @@
     1
    ]
   },
+  "530": {
+   "by": "file",
+   "name": "Cave",
+   "out": "stereo",
+   "in": "summed"
+  },
   "780": {
    "name": "CE-Cho5",
    "by": "zoom",
@@ -25,6 +60,36 @@
     1,
     1
    ]
+  },
+  "784": {
+   "by": "file",
+   "name": "ICE Delay",
+   "out": "mono",
+   "in": "summed"
+  },
+  "786": {
+   "by": "file",
+   "name": "ShimmerRv",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1036": {
+   "by": "file",
+   "name": "CoronaTri",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1048578": {
+   "by": "file",
+   "name": "Comp",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1048588": {
+   "by": "file",
+   "name": "Tremolo",
+   "out": "mono",
+   "in": "summed"
   },
   "1048592": {
    "name": "Delay",
@@ -36,6 +101,42 @@
     1
    ]
   },
+  "1048594": {
+   "by": "file",
+   "name": "HD Hall",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1048836": {
+   "by": "file",
+   "name": "Z Tron",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1048844": {
+   "by": "file",
+   "name": "Ba Detune",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1572882": {
+   "by": "file",
+   "name": "HD Reverb",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "2097154": {
+   "by": "file",
+   "name": "RackComp",
+   "out": "mono",
+   "in": "summed"
+  },
+  "2097156": {
+   "by": "file",
+   "name": "GraphicEQ",
+   "out": "mono",
+   "in": "summed"
+  },
   "2097164": {
    "name": "DuoTrem",
    "by": "zoom",
@@ -46,10 +147,58 @@
     2
    ]
   },
+  "2097166": {
+   "by": "file",
+   "name": "BitCrush",
+   "out": "mono",
+   "in": "summed"
+  },
+  "2097168": {
+   "by": "file",
+   "name": "TapeEcho",
+   "out": "mono",
+   "in": "summed"
+  },
+  "2097170": {
+   "by": "file",
+   "name": "Hall",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "2097410": {
+   "by": "file",
+   "name": "GrayComp",
+   "out": "mono",
+   "in": "summed"
+  },
+  "2097412": {
+   "by": "file",
+   "name": "M-Filter",
+   "out": "mono",
+   "in": "summed"
+  },
+  "2097420": {
+   "by": "file",
+   "name": "VintageCE",
+   "out": "mono",
+   "in": "summed"
+  },
   "2097424": {
    "name": "StereoDly",
    "by": "zoom",
    "out": "stereo"
+  },
+  "2097426": {
+   "by": "file",
+   "name": "Plate",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "2097676": {
+   "by": "file",
+   "name": "Octave",
+   "out": "mono",
+   "in": "summed"
   },
   "2097680": {
    "name": "SlapBackD",
@@ -60,6 +209,17 @@
     1,
     1
    ]
+  },
+  "2097682": {
+   "by": "file",
+   "name": "Ambience",
+   "out": "stereo"
+  },
+  "2097932": {
+   "by": "file",
+   "name": "CloneCho",
+   "out": "mono",
+   "in": "summed"
   },
   "2097938": {
    "name": "ParticleR",
@@ -83,16 +243,129 @@
    "out": "stereo",
    "in": "apart"
   },
+  "2752772": {
+   "by": "file",
+   "name": "A-Filter",
+   "out": "mono",
+   "in": "summed"
+  },
+  "3145732": {
+   "by": "file",
+   "name": "Ba GEQ",
+   "out": "mono",
+   "in": "summed"
+  },
+  "3146252": {
+   "by": "file",
+   "name": "Ba Octave",
+   "out": "mono",
+   "in": "summed"
+  },
   "3146512": {
    "name": "Galactic",
    "by": "measured",
    "out": "stereo",
    "in": "apart"
   },
+  "3408132": {
+   "by": "file",
+   "name": "Ba Cry",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194306": {
+   "by": "file",
+   "name": "M Comp",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194308": {
+   "by": "file",
+   "name": "ParaEQ",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194316": {
+   "by": "file",
+   "name": "Slicer",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194318": {
+   "by": "file",
+   "name": "Bomber",
+   "out": "mono",
+   "in": "left"
+  },
+  "4194320": {
+   "by": "file",
+   "name": "ModDelay",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194322": {
+   "by": "file",
+   "name": "Room",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "4194562": {
+   "by": "file",
+   "name": "DualComp",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194564": {
+   "by": "file",
+   "name": "Step",
+   "out": "mono"
+  },
   "4194572": {
    "name": "StereoCho",
    "by": "zoom",
    "out": "stereo"
+  },
+  "4194576": {
+   "by": "file",
+   "name": "PhaseDly",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194578": {
+   "by": "file",
+   "name": "ModReverb",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "4194828": {
+   "by": "file",
+   "name": "PitchSHFT",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4194832": {
+   "by": "file",
+   "name": "SmoothDly",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "4194834": {
+   "by": "file",
+   "name": "GateRev",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4195084": {
+   "by": "file",
+   "name": "StonePha",
+   "out": "mono",
+   "in": "summed"
+  },
+  "4195090": {
+   "by": "file",
+   "name": "SpaceHole",
+   "out": "stereo",
+   "in": "summed"
   },
   "4326160": {
    "name": "Deform",
@@ -110,6 +383,12 @@
    "name": "Horizon",
    "by": "measured",
    "out": "stereo",
+   "in": "summed"
+  },
+  "4718596": {
+   "by": "file",
+   "name": "Ba PEQ",
+   "out": "mono",
    "in": "summed"
   },
   "4719376": {
@@ -136,6 +415,18 @@
    "out": "stereo",
    "in": "summed"
   },
+  "5242884": {
+   "by": "file",
+   "name": "Splitter",
+   "out": "mono",
+   "in": "summed"
+  },
+  "5242896": {
+   "by": "file",
+   "name": "ModDelay2",
+   "out": "mono",
+   "in": "summed"
+  },
   "5243664": {
    "name": "Aurora",
    "by": "measured",
@@ -148,6 +439,36 @@
    "out": "mono",
    "in": "summed"
   },
+  "5767172": {
+   "by": "file",
+   "name": "Bottom B",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6291458": {
+   "by": "file",
+   "name": "OptComp",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6291460": {
+   "by": "file",
+   "name": "Exciter",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "6291468": {
+   "by": "file",
+   "name": "Phaser",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6291470": {
+   "by": "file",
+   "name": "MonoSynth",
+   "out": "mono",
+   "in": "left"
+  },
   "6291472": {
    "name": "AnalogDly",
    "by": "zoom",
@@ -158,10 +479,75 @@
     1
    ]
   },
+  "6291474": {
+   "by": "file",
+   "name": "TiledRoom",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "6291716": {
+   "by": "file",
+   "name": "SeqFLTR",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6291724": {
+   "by": "file",
+   "name": "Ensemble",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "6291728": {
+   "by": "file",
+   "name": "TrgHldDly",
+   "out": "mono",
+   "in": "left"
+  },
+  "6291730": {
+   "by": "file",
+   "name": "SlapBack",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "6291980": {
+   "by": "file",
+   "name": "MonoPitch",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6291984": {
+   "by": "file",
+   "name": "LO-FI Dly",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "6291986": {
+   "by": "file",
+   "name": "ReverseRv",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6292236": {
+   "by": "file",
+   "name": "BF FLG 2",
+   "out": "mono",
+   "in": "summed"
+  },
+  "6292242": {
+   "by": "file",
+   "name": "MangledSp",
+   "out": "stereo"
+  },
   "6686480": {
    "name": "Chopdly",
    "by": "measured",
    "out": "stereo",
+   "in": "summed"
+  },
+  "6946818": {
+   "by": "file",
+   "name": "160 Comp",
+   "out": "mono",
    "in": "summed"
   },
   "6946828": {
@@ -174,9 +560,74 @@
     2
    ]
   },
+  "7340300": {
+   "by": "file",
+   "name": "Ba Ensmbl",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "7340556": {
+   "by": "file",
+   "name": "Ba Pitch",
+   "out": "mono",
+   "in": "summed"
+  },
   "7340816": {
    "name": "Stasis",
    "by": "source",
+   "out": "mono",
+   "in": "summed"
+  },
+  "7602178": {
+   "by": "file",
+   "name": "Limiter",
+   "out": "mono",
+   "in": "summed"
+  },
+  "7602188": {
+   "by": "file",
+   "name": "WarpPhase",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073741826": {
+   "by": "file",
+   "name": "SlowATTCK",
+   "out": "mono"
+  },
+  "1073741828": {
+   "by": "file",
+   "name": "CombFLTR",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073741836": {
+   "by": "file",
+   "name": "TheVibe",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073741838": {
+   "by": "file",
+   "name": "Z-Organ",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073741840": {
+   "by": "file",
+   "name": "ReverseDL",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073741842": {
+   "by": "file",
+   "name": "Spring",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073742084": {
+   "by": "file",
+   "name": "RndmFLTR",
    "out": "mono",
    "in": "summed"
   },
@@ -189,6 +640,18 @@
     1,
     1
    ]
+  },
+  "1073742098": {
+   "by": "file",
+   "name": "Spring63",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073742348": {
+   "by": "file",
+   "name": "HPS",
+   "out": "mono",
+   "in": "summed"
   },
   "1073742352": {
    "name": "SlwAtkDly",
@@ -209,6 +672,18 @@
     1,
     1
    ]
+  },
+  "1073742604": {
+   "by": "file",
+   "name": "SilkyCho",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1073742610": {
+   "by": "file",
+   "name": "DualRev",
+   "out": "mono",
+   "in": "summed"
   },
   "1073873680": {
    "name": "Spiral",
@@ -282,10 +757,40 @@
    "out": "mono",
    "in": "summed"
   },
+  "1075838978": {
+   "by": "file",
+   "name": "ZNR",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1075838980": {
+   "by": "file",
+   "name": "AutoWah",
+   "out": "mono",
+   "in": "summed"
+  },
   "1075838990": {
    "name": "AutoPan",
    "by": "zoom",
    "out": "stereo"
+  },
+  "1075838992": {
+   "by": "file",
+   "name": "MultiTapD",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1075838994": {
+   "by": "file",
+   "name": "Arena",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1075839236": {
+   "by": "file",
+   "name": "fCycle",
+   "out": "mono",
+   "in": "summed"
   },
   "1075839244": {
    "name": "SuperCho",
@@ -296,6 +801,42 @@
     1,
     1
    ]
+  },
+  "1075839248": {
+   "by": "file",
+   "name": "TapeEcho3",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1075839250": {
+   "by": "file",
+   "name": "Chamber",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1075839500": {
+   "by": "file",
+   "name": "BendCho",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1075839504": {
+   "by": "file",
+   "name": "TremDelay",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1075839506": {
+   "by": "file",
+   "name": "TremoloRv",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1075839756": {
+   "by": "file",
+   "name": "MirageCho",
+   "out": "mono",
+   "in": "summed"
   },
   "1075970832": {
    "name": "Rewire",
@@ -321,6 +862,18 @@
    "out": "mono",
    "in": "summed"
   },
+  "1076887556": {
+   "by": "file",
+   "name": "BaAutoWah",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1076887820": {
+   "by": "file",
+   "name": "VinFLNGR",
+   "out": "mono",
+   "in": "summed"
+  },
   "1076888336": {
    "name": "Rooms",
    "by": "measured",
@@ -333,10 +886,44 @@
    "out": "stereo",
    "in": "summed"
   },
+  "1077936130": {
+   "by": "file",
+   "name": "NoiseGate",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1077936132": {
+   "by": "file",
+   "name": "Resonance",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1077936142": {
+   "by": "file",
+   "name": "Rt Closet",
+   "out": "stereo"
+  },
+  "1077936144": {
+   "by": "file",
+   "name": "DynaDelay",
+   "out": "mono"
+  },
+  "1077936146": {
+   "by": "file",
+   "name": "EarlyRef",
+   "out": "stereo",
+   "in": "summed"
+  },
   "1077936388": {
    "name": "St Gt GEQ",
    "by": "zoom",
    "out": "stereo"
+  },
+  "1077936396": {
+   "by": "file",
+   "name": "Flanger",
+   "out": "mono",
+   "in": "summed"
   },
   "1077936400": {
    "name": "DualDigiD",
@@ -348,6 +935,17 @@
     101
    ]
   },
+  "1077936402": {
+   "by": "file",
+   "name": "LOFI Rev",
+   "out": "stereo"
+  },
+  "1077936652": {
+   "by": "file",
+   "name": "MojoRolle",
+   "out": "mono",
+   "in": "summed"
+  },
   "1077936656": {
    "name": "FLTR PPD",
    "by": "zoom",
@@ -357,6 +955,18 @@
     11,
     21
    ]
+  },
+  "1077936658": {
+   "by": "file",
+   "name": "HolyFLERB",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1077936908": {
+   "by": "file",
+   "name": "CoronaCho",
+   "out": "stereo",
+   "in": "apart"
   },
   "1077936912": {
    "name": "DualShft",
@@ -385,6 +995,12 @@
    "by": "file",
    "out": "mono",
    "in": "left"
+  },
+  "1078984972": {
+   "by": "file",
+   "name": "BaFlanger",
+   "out": "mono",
+   "in": "summed"
   },
   "1078985488": {
    "name": "EuGate",
@@ -428,9 +1044,67 @@
    "out": "mono",
    "in": "left"
   },
+  "1080033282": {
+   "by": "file",
+   "name": "DirtyGate",
+   "out": "stereo",
+   "in": "apart"
+  },
+  "1080033284": {
+   "by": "file",
+   "name": "Cry",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1080033292": {
+   "by": "file",
+   "name": "Chorus",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1080033296": {
+   "by": "file",
+   "name": "FilterDly",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1080033298": {
+   "by": "file",
+   "name": "Air",
+   "out": "stereo",
+   "in": "summed"
+  },
+  "1080033548": {
+   "by": "file",
+   "name": "DynaFLNGR",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1080033552": {
+   "by": "file",
+   "name": "CarbonDly",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1080033554": {
+   "by": "file",
+   "name": "Church",
+   "out": "stereo"
+  },
+  "1080033804": {
+   "by": "file",
+   "name": "RingMod",
+   "out": "mono",
+   "in": "summed"
+  },
   "1080033808": {
    "name": "A-Pan DLY",
    "by": "zoom",
+   "out": "stereo"
+  },
+  "1080033810": {
+   "by": "file",
+   "name": "DynaRev",
    "out": "stereo"
   },
   "1080034060": {
@@ -452,6 +1126,12 @@
   "1080427280": {
    "name": "Tonic",
    "by": "measured",
+   "out": "mono",
+   "in": "summed"
+  },
+  "1081081868": {
+   "by": "file",
+   "name": "Ba Chorus",
    "out": "mono",
    "in": "summed"
   }

@@ -156,3 +156,39 @@ instead. `ZDL_MATERIALIZE_INIT_MAX_CALLS` exists for this (see
 Pair it with a probe that fails safe. `MatProb` defaults its Gain knob to 0, so
 "params did not materialize" is silence rather than an ambiguous noise — see
 [../src/hardware_probes/README.md](../src/hardware_probes/README.md).
+
+## 6. Stereo or mono, measured from the effect files
+
+`build/measure_stock_stereo.py` runs Zoom's factory effects with Zoom's own firmware
+and writes `build/stock_stereo.json`; `build/measure_stereo.py` puts it into the
+editor's `tools/stereo.json`. It uses a newer Ziddle than the rig above
+(`ziddle-1796941187`, 0BSD, laid out as `crates/...`).
+
+1. Unpack Ziddle as `<work>/ziddle` and copy `tools/emulator/stereo` to
+   `<work>/zdlstereo`, with Ziddle's `Cargo.lock` beside its `Cargo.toml`.
+2. Apply the local changes below.
+3. `RUSTFLAGS="-C target-cpu=native" cargo build --release` in `<work>/zdlstereo`.
+4. Download Zoom's MS-70CDR 2.10 updater from Zoom's support page, outside this
+   repository. It is only read, never run: `zdlstereo extract "<updater>.exe" <files>`
+   takes out the firmware and the 137 factory effects. **Never commit them.**
+5. `python3 build/measure_stock_stereo.py <work>/zdlstereo/target/release/zdlstereo <files>`,
+   then `python3 build/measure_stereo.py`.
+
+Local changes to Ziddle:
+
+- `effect-emulator/src/runtime/host.rs`: a public `edit_failures()` that returns
+  `(self.edit_pass.called, self.edit_pass.failed.clone())`.
+- `effect-emulator/src/runtime/state_slots.rs`, `answer_from_image`: return at once for
+  `ServiceKey::Curve` when there is no firmware image (only for running without one).
+- `c674x-cpu/src/mem.rs`, where the access exclusions are rebuilt: raise `code_gen` only
+  if an exclusion overlaps `code_span`. Otherwise every block throws away all decoded
+  instructions. The output is the same byte for byte and the run 2.5 to 4 times faster.
+
+What to know about the results:
+
+- Checked against Zoom's effect list: no disagreement, and the knobs that switch an effect
+  between mono and stereo were found with the same values.
+- An effect that did nothing audible is "unclear", never "mono": a flat EQ, an echo later
+  than the test. Delays and reverbs are heard for three seconds for that reason.
+- DuoTrem does not run (a stack check stops it); its badge comes from Zoom's list.
+- SlapBackD's echoes do not sound in the emulator; its badge comes from Zoom's list too.
