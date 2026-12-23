@@ -184,6 +184,7 @@ how they fit and how to run the checks.
 
 | To | Read |
 |---|---|
+| See how the whole repository fits together | [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Work on the editor | [EDITOR-SHELL.md](docs/EDITOR-SHELL.md) |
 | Write or build an effect | [BUILDING-EFFECTS.md](docs/BUILDING-EFFECTS.md): the toolchain, what freezes a pedal, effect IDs, and every technical document |
 | Understand installing over USB | [EFFECT-INSTALL-PROTOCOL.md](docs/EFFECT-INSTALL-PROTOCOL.md) |

@@ -2,32 +2,44 @@
 
 `tools/editor.html` is the shell around the engine in `tools/patch_editor.html`. The engine owns MIDI, the
 patch model and its own markup; the shell loads it unchanged and arranges it into the workspace. The shell is
-plain scripts with no build step.
+plain scripts with no build step. For a map of the whole repository (engine internals, browser NAM/Cab
+compilers, and the TI C674x `.ZDL` toolchain), see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Layout
 
 | File | What it holds |
 |---|---|
-| `tools/editor.html` | The page frame's markup and a short loader |
+| `tools/editor.html` | The page frame's markup and a short loader (`SHELL_MODULES`) |
 | `tools/editor/editor.css` | Every style of the shell: tokens, the three pedal themes, components |
-| `tools/editor/core.js` | Logic that needs no page: patch files, file kinds, blocks, the patch diff, theme choice |
+| `tools/editor/core.js` | Logic that needs no page: patch files, file kinds, blocks, patch diff, randomizer, PERFORM codec, theme & start rules |
 | `tools/editor/categories.js` | Effect categories: label, color token, icon, and which effect goes where |
 | `tools/editor/engine.js` | The one doorway to the engine: every engine variable and function the shell uses |
 | `tools/editor/layout.js` | Top bar, tabs, patch row, bank dialog, status bar |
 | `tools/editor/drop.js` | Drop Anything |
 | `tools/editor/diff.js` | Visual Patch Diff |
 | `tools/editor/blocks.js` | Copy / paste of a slot, Favorites |
+| `tools/editor/stereo.js` | Stereo and mono badges from `tools/stereo.json` |
 | `tools/editor/routing.js` | MIDISTOMP routing values and their offline stand-in |
 | `tools/editor/inspector.js` | Slot inspector, 6-Grid view, routing node inspector |
 | `tools/editor/chain.js` | The signal chain on the LCD |
 | `tools/editor/fxbrowser.js` | The effects list in the sidebar |
 | `tools/editor/randomizer.js` | Chain Randomizer: the dice, the vibes, the slot locks |
 | `tools/editor/clock.js` | MIDI clock from the browser, at the patch tempo |
-| `tools/editor/perform.js` | PERFORM editor for MIDISTOMP: read, edit, write ([PERFORM-EDITOR.md](PERFORM-EDITOR.md)) |
-| `tools/editor/modulation.js` | The modulation panel in the theme's colors |
-| `tools/editor/theme.js` | Pedal color themes |
+| `tools/editor/perform.js` | PERFORM editor for MIDISTOMP: read, edit, write, templates ([PERFORM-EDITOR.md](PERFORM-EDITOR.md)) |
+| `tools/editor/health.js` | Missing-effect notice on the chain and across the bank, with one-click install from `dist/` |
+| `tools/editor/shop.js` | Effects > Library: cards from `tools/shop.json`, dry/wet audio previews, install/update/remove |
+| `tools/editor/storage.js` | Effects > On the pedal: flash usage, patch references per effect, batch remove, file backup/restore |
+| `tools/editor/patches.js` | Patches page: the pedal's 50 slots beside the browser library, with drag-and-drop between them |
+| `tools/editor/cardart.js` | QR encoder, SVG pedal/card renderer, and PNG patch byte embedding/extraction |
+| `tools/editor/patchcard.js` | Share > Make a picture dialog around `cardart.js` |
+| `tools/editor/stage.js` | Stage mode: full-screen live view with six switches, tap tempo, and keyboard / page-turner support |
+| `tools/editor/start.js` | Start prompt (Connect vs Try the demo) and unplug / auto-resume handling |
+| `tools/editor/painter.js` | 1-bit pedal-screen picture painter and image ditherer for NAM captures and cabinets |
+| `tools/editor/mobile.js` | Phone layout (`<= 640px`): bottom navigation and `"…"` action sheet |
+| `tools/editor/modulation.js` | The modulation panel in the theme's colors and live modulation range frames on faders |
+| `tools/editor/theme.js` | Pedal color themes (`MS-70CDR`, `MS-50G`, `MS-60B`, Auto) |
 | `tools/editor/main.js` | Runs the parts in order and wires them to the engine's events |
-| `tools/editor/dev.js` | Localhost only: reloads the stylesheet when it changes |
+| `tools/editor/dev.js` | Localhost only: reloads the stylesheet when it changes and warns when the dev server stops |
 
 The loader in `editor.html` lists the scripts in `SHELL_MODULES`; `tools/sw.js` caches the same files for
 offline use. A test keeps the list, the folder and the cache in step.
