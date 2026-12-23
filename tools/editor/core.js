@@ -929,6 +929,14 @@
     return use;
   }
 
+  // What the editor does on the way in: "reconnect" (the pedal was connected before a reload), "ask" (pedal
+  // or demo), "no-midi" (say why there is only a demo), or "" (go on with what is already there)
+  function startPlan({ midi, link, connected, demo }) {
+    if (!midi) return link ? "" : "no-midi";
+    if (connected) return "reconnect";
+    return link || demo ? "" : "ask";
+  }
+
   const api = {
     PATCH_BYTES,
     DROP_KINDS,
@@ -995,6 +1003,7 @@
     patchGlance,
     stageStep,
     tapTempo,
+    startPlan,
     effectUse
   };
   if (typeof module !== "undefined") module.exports = api;

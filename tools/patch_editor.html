@@ -1298,8 +1298,9 @@ function pcMessage(i){
   return [0xc0|ch,pcStartsAt1()?i+1:i];
 }
 function send(bytes){
+  // First of all: what was cut off by the cable must stop here, not run on against nothing
+  if(actionCancelled&&midiActionActive) throw new Error(midiOut?"Patch changed on the pedal during this operation. Re-read before retrying.":"the pedal was disconnected.");
   if(!midiOut) return;
-  if(actionCancelled&&midiActionActive) throw new Error("Patch changed on the pedal during this operation. Re-read before retrying.");
   if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; clearUndoHistory(); cancelDump(); bytes=pcMessage(bytes[1]);}
   if(READ_ONLY && bytes.length>4 && bytes[0]===0xf0 && bytes[1]===0x52 && WRITE_CMDS.has(bytes[4])){
     log(`blocked a write (cmd 0x${bytes[4].toString(16)}) — this pedal reports device `
@@ -1311,7 +1312,9 @@ function send(bytes){
   const now=performance.now();
   if(!(bytes[0]===0xf0&&(bytes[4]===0x31||bytes[4]===0x50)))modQuietUntil=now+MOD_QUIET_MS;   // let a write through first
   const t=Math.max(now, nextSend);
-  midiOut.send(bytes, t);
+  try{ midiOut.send(bytes, t); }
+  catch(e){ if(e&&e.name==="InvalidStateError"){ linkDown("lost"); if(midiActionActive)throw new Error("the pedal was disconnected."); return; } throw e; }
+  linkSent(bytes);
   nextSend = t + (bytes.length>=64 ? 22 : 3);   // ms gap after this message
   if(bytes.length===146) lastTxPatch=Array.from(bytes);   // keep for byte-level diffing
   midiRec("→",bytes);
@@ -1362,6 +1365,7 @@ function loaderOpen(){
   const d=$("connectDialog");if(!d)return;
   Object.assign(LOADER,{open:true,state:{},detail:{},done:{},total:{},files:0,filesRead:0,read:new Set(),cur:-1,t0:performance.now()});
   $("connectTitle").textContent="Connecting";
+  d.classList.remove("asking");                  // the shell asked in this window first (editor/start.js)
   const ol=$("connectSteps");ol.textContent="";
   for(const [id,label] of LOADER.steps){
     const li=document.createElement("li");li.dataset.step=id;li.dataset.state="wait";
@@ -1529,9 +1533,186 @@ window.addEventListener("pagehide",()=>{
   snapSave();
   try{ if(midiOut&&midiOut.state!=="disconnected"&&PEDAL_ID)sessionStorage.setItem(AUTO_KEY,"1"); }catch(e){}
 });
+/* ---------- the pedal going away and coming back -----------------------------
+   Two ways to lose it. The browser says the port is gone (the cable, the pedal's power): "lost". Or the port
+   is there and the pedal does not answer: "silent". Nothing is asked of a pedal that is left alone; after
+   something was sent to it, and it said nothing by itself, it is asked who it is, twice, before it counts as
+   silent. Either way the ports are let go of at once (midiIn/midiOut null), so everything behaves as it does
+   offline: the patch on screen stays and can be edited, and nothing goes out half-way.
+   When it answers again its own patch is read and compared before anything is written. Edits it does not have
+   are the user's choice (the shell asks: pe:linkchoice); the pedal's own patch is the default. */
+const LINK={state:"",up:false,full:false,acc:null,inp:null,out:null,prog:null,id:null,check:0,poll:0,heard:0,okAt:0,returning:false};
+const WHO_ARE_YOU=[0xf0,0x7e,0x00,0x06,0x01,0xf7];
+const linkOwn=(p,q)=>!!q&&(p===q||(p.id!=null&&p.id===q.id&&p.type===q.type));
+function linkSet(state){
+  if(LINK.state===state)return;
+  LINK.state=state; updateActionState();
+  try{window.dispatchEvent(new Event("pe:link"));}catch(_){}
+}
+function linkWatch(acc){
+  if(LINK.acc&&LINK.acc!==acc)LINK.acc.onstatechange=null;
+  LINK.acc=acc;
+  acc.onstatechange=ev=>{
+    const p=ev.port;
+    log("MIDI "+p.type+" \""+p.name+"\" -> "+p.state+"/"+p.connection);
+    const own=linkOwn(p,LINK.inp)||linkOwn(p,LINK.out);
+    if(p.state==="disconnected"){ if(own)linkDown("lost"); }
+    else if(LINK.state==="lost"&&(own||/zoom/i.test(p.name)))linkPollSoon(400);
+  };
+}
+function linkDown(state){
+  if(!midiOut&&!midiIn){ if(state==="lost"&&LINK.state==="silent")linkSet("lost"); return; }
+  clearTimeout(LINK.check);LINK.check=0;
+  if(LINK.state==="")LINK.prog=curProg;
+  if(PEDAL_ID)LINK.id=PEDAL_ID; else PEDAL_ID=LINK.id;   // it is still that pedal: the look and the DSP budget stay
+  actionCancelled=true;cancelDump();
+  if(midiIn)midiIn.onmidimessage=null;
+  midiIn=midiOut=null;
+  if(!LINK.up){ updateActionState(); return; }        // Connect was still under way: it reports this itself
+  linkSet(state);
+  banner(state==="lost"?"The pedal was disconnected. The patch stays here: plug the pedal back in to go on."
+    :"The pedal stopped answering. The patch stays here; if the pedal does not come back, turn it off and on.");
+  if(state==="silent")linkPollSoon(3000);
+}
+// Called for everything sent: a while later, has the pedal been heard from?
+function linkSent(bytes){
+  if(bytes[1]===0x7e)return;
+  LINK.heard=rxCount;                            // an answer counts only when it comes after the last thing sent
+  if(!LINK.up||LINK.state||LINK.check)return;
+  const wait=Math.max(1500,LINK.okAt+5000-performance.now());
+  const check=async()=>{
+    LINK.check=0;
+    if(!midiOut||LINK.state)return;
+    if(midiActionActive||busy||syncing){ LINK.check=setTimeout(check,1000); return; }
+    const out=midiOut, asked=rxCount, quiet=rxCount===LINK.heard, answered=()=>!quiet||rxCount!==asked;
+    for(const ms of [800,1500]){
+      if(answered()||midiOut!==out)break;
+      LINK.check=-1;                             // asking: no second check beside this one
+      try{ send(WHO_ARE_YOU); }catch(e){ break; }
+      for(const until=performance.now()+ms;!answered()&&midiOut===out&&performance.now()<until;)await sleep(20);
+    }
+    LINK.check=0;
+    if(midiOut!==out)return;
+    if(answered())LINK.okAt=performance.now();
+    else if(midiActionActive||busy||syncing)LINK.check=setTimeout(check,1000);   // something is waiting for it already
+    else linkDown("silent");
+  };
+  LINK.check=setTimeout(check,wait);
+}
+function linkPorts(){
+  const all=m=>m?[...m.values()].filter(p=>p.state!=="disconnected"):[];
+  const pick=(list,was)=>list.find(p=>linkOwn(p,was))||list.find(p=>/zoom/i.test(p.name));
+  const inp=LINK.acc&&pick(all(LINK.acc.inputs),LINK.inp), out=LINK.acc&&pick(all(LINK.acc.outputs),LINK.out);
+  return inp&&out?{inp,out}:null;
+}
+// Is there an answer? Asked beside the editor: midiOut stays null, so nothing else can go out yet
+async function linkHears(ms){
+  const ports=linkPorts(); if(!ports)return null;
+  let heard=false;
+  try{
+    ports.inp.onmidimessage=ev=>{ if(ev.data[0]===0xf0&&ev.data[1]===0x7e)heard=true; };
+    if(ports.inp.open)await ports.inp.open();
+    ports.out.send(WHO_ARE_YOU);
+  }catch(e){ return null; }
+  for(const until=performance.now()+ms;!heard&&performance.now()<until;)await sleep(20);
+  return heard?ports:null;
+}
+function linkPollSoon(ms){ clearTimeout(LINK.poll); LINK.poll=setTimeout(linkTry,ms); }
+// A pedal powered over the cable shows its port well before it answers: keep asking
+async function linkTry(){
+  clearTimeout(LINK.poll);
+  if(!LINK.state||LINK.returning)return false;
+  LINK.returning=true;
+  let done=false;
+  try{
+    const ports=await linkHears(1000);
+    if(ports&&LINK.state){
+      while(midiActionActive||busy||syncing)await sleep(50);   // what was cut off is still finishing
+      const how=await midiAction(linkReturn)(ports);
+      if(how==="read"){ LINK.up=false; await midiAction(connect)({quick:true}); }
+      done=!LINK.state;
+    }
+  }finally{
+    LINK.returning=false;
+    if(LINK.state&&linkPorts())linkPollSoon(LINK.state==="lost"?1500:3000);
+  }
+  return done;
+}
+async function linkReturn({inp,out}){
+  const was=LINK.id;
+  midiIn=inp;midiOut=out;midiIn.onmidimessage=onMidi;
+  LINK.inp=inp;LINK.out=out;
+  const back=state=>{ LINK.up=true; linkDown(state); };
+  PEDAL_ID=null; send(WHO_ARE_YOU);
+  for(const until=performance.now()+1000;!PEDAL_ID&&midiOut&&performance.now()<until;)await sleep(20);
+  if(!PEDAL_ID){ PEDAL_ID=was; back("silent"); return ""; }
+  // Another pedal, another firmware, or a first read that was cut short: read it all
+  if(!LINK.full||!was||was.id!==PEDAL_ID.id||was.fw!==PEDAL_ID.fw||!patch||patch.g1){ linkSet(""); return "read"; }
+  connecting=true;
+  try{
+    const mine=snapBytes();
+    send(zx([0x50]));await sleep(20);
+    const dump=await awaitDump(1300)||(midiOut&&await awaitDump(1300));
+    if(!dump){ if(midiOut)back("silent"); return ""; }
+    const theirs=decodePatch(dump), name=p=>(p.name||"").trim();
+    const same=name(theirs)===name(patch)&&(theirs.tempo||120)===(patch.tempo||120)&&!slotsChanged(theirs,patch).length;
+    // The same patch with another content: something done here never arrived. Another patch: only edits matter
+    const edited=name(theirs)===name(patch)||bufferDiffersFromStored()!==false;
+    const probed=same?null:await askProgram();
+    if(!midiOut)return "";
+    // To keep the edits the pedal has to be on the patch they belong to, or they would land on another one
+    // (and, with AUTO SAVE on, be stored there)
+    const home=LINK.prog, canKeep=!READ_ONLY&&(home!=null||name(theirs)===name(patch));
+    if(!same&&edited&&canKeep&&mine&&await linkChoice(name(patch)||"Untitled")==="mine"){
+      if(!midiOut)return "";
+      const undo=undoStack.slice(), redo=redoStack.slice();
+      if(home!=null){ send([0xc0,home]); curProg=home; await sleep(120); }
+      undoStack.push(...undo);redoStack.push(...redo);
+      // What the pedal plays now, so that every slot that differs from it is sent to its running effects too
+      patch=home!=null&&libraryRaw[home]?decodePatch(libraryRaw[home]):theirs;
+      await applyHistoryBytes(mine);
+      if(!midiOut)return "";
+      linkSet("");renderLibrary();
+      banner("The pedal is back, with "+JSON.stringify(name(patch))+" as it is here. Not saved yet.");
+      return "";
+    }
+    if(!midiOut)return "";
+    if(!same){
+      const hits=[];for(let i=0;i<bankSize();i++)if(libraryRaw[i]&&bytesEqual(Array.from(libraryRaw[i]).slice(0,patchLen()),Array.from(dump).slice(0,patchLen())))hits.push(i);
+      const named=i=>i!=null&&!!library[i]&&name(library[i])===name(theirs);
+      const at=probed!=null&&(hits.length?hits.includes(probed):named(probed))?probed:hits.includes(home)?home:hits.length===1?hits[0]:!hits.length&&named(home)?home:null;
+      if(at===home&&home!=null)pushUndo(); else clearUndoHistory();
+      curProg=at;
+      patch=theirs;
+    }
+    rawPatch=dump.slice(0,patchLen());rawFromPedal=dump.slice(0,patchLen());
+    dirty.clear();hasLocalEdits=false;editModeActive=false;
+    linkSet("");render();renderLibrary();
+    banner("The pedal is back: "+JSON.stringify(name(patch))+(same?", as you left it.":", as the pedal has it."));
+    return "";
+  }finally{ connecting=false; }
+}
+// "mine" or "pedal". The shell answers by cancelling the event and calling e.answer; alone, a plain question
+function linkChoice(name){
+  return new Promise(res=>{
+    const e=new Event("pe:linkchoice",{cancelable:true});
+    e.patchName=name;e.answer=res;
+    if(!window.dispatchEvent||window.dispatchEvent(e)!==false)
+      res(confirm(`The pedal is back, and ${JSON.stringify(name)} here differs from what it holds.\n\nOK sends this one to the pedal. Cancel takes the pedal's.`)?"mine":"pedal");
+  });
+}
+// The Connect button. While the pedal is away it means "come back", which keeps the edits
+async function connectPedal(){
+  if(!LINK.state)return midiAction(connect)();
+  while(LINK.returning)await sleep(50);            // it is being asked this very moment
+  if(!LINK.state)return;
+  const silent=!!linkPorts();
+  if(!await linkTry()&&LINK.state)connectFailed(silent?"silent":"none");
+}
 async function connect(opts){
   const quick=!!(opts&&opts.quick===true);      // after a reload: restore from the snapshot when there is one
-  clearUndoHistory();                            // what was edited before connecting is not the pedal's patch
+  let failed="";                                 // why there is no pedal, once that is known: see connectFailed
+  if(!LINK.state)LINK.inp=null;
   try{
     const acc=await navigator.requestMIDIAccess({sysex:true});
     midiAccess=acc;
@@ -1539,11 +1720,14 @@ async function connect(opts){
     // "ZOOM MS Series" on the MultiStomps; the G1/B1 pedals name their port differently (#13).
     for(const i of acc.inputs.values()) if(/zoom/i.test(i.name)) inp=i;
     for(const o of acc.outputs.values()) if(/zoom/i.test(o.name)) out=o;
+    // Reconnecting by itself takes a Zoom port or nothing; only a click falls back to whatever is there
+    if(quick&&(!inp||!out)){ failed="none"; return; }
+    const zoomPort=!!(inp&&out);
     if(!inp||!out){
       inp=inp||acc.inputs.values().next().value;
       out=out||acc.outputs.values().next().value;
     }
-    if(!inp||!out){ banner("No MIDI ports found. Pedal on USB and powered? Effect Manager closed?"); return; }
+    if(!inp||!out){ failed="none"; return; }
     midiIn=inp; midiOut=out; rxCount=0;
     refreshCtrlInputs();
     if($("ctrlin") && $("ctrlin").value) bindCtrlInput($("ctrlin").value);
@@ -1557,18 +1741,8 @@ async function connect(opts){
     // into something with a state we can actually report.
     try { await midiIn.open(); } catch(e){ log("input open() failed: "+e.message, "warn"); }
     log("IN port state: "+inp.state+"/"+inp.connection+"  OUT: "+out.state+"/"+out.connection);
-    // If the pedal is unplugged/replugged (or Effect Manager grabs and releases
-    // it), the old port object goes stale and rxCount stays 0 forever. Re-bind
-    // automatically when the device comes back.
-    acc.onstatechange=ev=>{
-      const p=ev.port;
-      if(p===midiIn || p===midiOut){if(p.state==="disconnected"){actionCancelled=true;cancelDump();PEDAL_ID=null;fwWarned="";fwCheck();}updateActionState();}
-      log("MIDI "+p.type+" \""+p.name+"\" -> "+p.state+"/"+p.connection);
-      if(p.state==="connected"&&/zoom/i.test(p.name)){
-        if(p.type==="input"){ midiIn=p; midiIn.onmidimessage=onMidi; log("re-bound IN to "+p.name); }
-        else if(p.type==="output"){ midiOut=p; log("re-bound OUT to "+p.name); send([0xf0,0x7e,0x00,0x06,0x01,0xf7]); }   // ask again who it is
-      }
-    };
+    // The cable, the power, or Effect Manager grabbing the port: see LINK
+    LINK.up=LINK.full=false;LINK.id=null;LINK.inp=inp;LINK.out=out;linkWatch(acc);
     $("devname").textContent=`${inp.name} ⇄ ${out.name}`;
     PEDAL_ID=null;
     send([0xf0,0x7e,0x00,0x06,0x01,0xf7]);        // identity request (universal, safe)
@@ -1584,12 +1758,29 @@ async function connect(opts){
     // one as the pedal saying which patch it's on, not as a change mid-operation.
     loaderStep("patch","active");
     connecting=true;
-    try{ await reread(); } finally{ connecting=false; }
+    let got=null;                                // the patch the pedal sent; the one on screen may be the demo
+    try{
+      got=await reread();
+      // Neither who it is nor a patch. A Zoom port gets one more chance, a pedal slow to wake misses the first
+      // requests; any other port is some other device (a keyboard, the Mac's IAC bus), not a pedal.
+      if(!got&&!PEDAL_ID&&!lastBadDump){
+        if(zoomPort){
+          send([0xf0,0x7e,0x00,0x06,0x01,0xf7]);
+          for(const until=performance.now()+1200;!PEDAL_ID&&performance.now()<until;) await sleep(20);
+        }
+        if(!PEDAL_ID){ failed=zoomPort?"silent":"none"; return; }
+        loaderStep("pedal","done",PEDAL_ID.model+(PEDAL_ID.fw?" · "+fwLabel(PEDAL_ID):""));
+      }
+      // It says who it is but not what it plays: without its patch, the one on screen would pass for the pedal's
+      if(!got&&!lastBadDump){ got=await reread(); if(!got&&!lastBadDump){ failed="silent"; return; } }
+    } finally{ connecting=false; }
+    clearUndoHistory();                          // what was edited before connecting is not the pedal's patch
+    LINK.up=true;LINK.okAt=performance.now();linkSet("");
     // Ask which patch that was: a reconnect with unsaved edits has no number otherwise, the buffer matching
     // no stored patch. snapRestore decides whether the answer can be believed.
-    const probed=patch?await askProgram():null;
-    const g1=!patch&&g1Name(lastBadBytes);
-    loaderStep("patch",patch||g1?"done":"fail",patch?patch.name+(patch.g1?" · read-only":""):g1||"no reply");
+    const probed=got?await askProgram():null;
+    const g1=!got&&g1Name(lastBadBytes);
+    loaderStep("patch",got||g1?"done":"fail",got?patch.name+(patch.g1?" · read-only":""):g1||"no reply");
     // A pedal that is slow to wake (or still busy from an earlier session) can miss the first identity
     // request yet answer the patch read: ask again now that it is talking.
     if(!PEDAL_ID){
@@ -1601,11 +1792,12 @@ async function connect(opts){
     // patches. Reading a stored patch means a program change to it, so the pedal plays each one for a moment:
     // the dialog says to turn the amp down first.
     // Connect already holds the MIDI lock (midiAction(connect)): call these directly, or midiAction refuses them.
-    const snap=quick&&patch&&PEDAL_ID?snapLoad():null;
+    const snap=quick&&got&&PEDAL_ID?snapLoad():null;
     if(snap&&await snapRestore(snap,probed)){
       updateActionState();
       const when=new Date(snapRestoredAt), hh=String(when.getHours()).padStart(2,"0")+":"+String(when.getMinutes()).padStart(2,"0");
       log("quick reconnect: patches and effects restored from the read of "+when.toLocaleString());
+      LINK.full=true;
       await loaderClose("Ready");
       banner("Reconnected. Patches and effects are from the last full read ("+hh+"): Connect reads the pedal again.");
       return;
@@ -1616,14 +1808,39 @@ async function connect(opts){
       if(!fsInstalled&&!actionCancelled&&rxCount>0){ log("effects on the pedal: trying once more","warn"); await sleep(400); await fsReadInstalled(); }
     }
     loaderStep("effects",fsInstalled?"done":DEVID===0x61?"fail":"skip",fsInstalled?fsInstalled.size+" effects":DEVID===0x61?"not read"+(fsReadError?" · "+fsReadError:""):"not on this model");
-    if(patch||g1){ loaderStep("bank","active"); await readAll(); }
+    if(got||g1){ loaderStep("bank","active"); await readAll(); }
     const n=library.filter(Boolean).length;
     loaderStep("bank",n?"done":"fail",n?n+" of "+bankSize():"not read");
     snapSave();
-    await loaderClose(PEDAL_ID?"Ready":rxCount===0?"The pedal isn't answering: power-cycle it":"Connected, but the pedal didn't say who it is");
+    LINK.full=!!midiOut&&n>0;
+    await loaderClose(!midiOut?"The pedal was disconnected":PEDAL_ID?"Ready":rxCount===0?"The pedal isn't answering: power-cycle it":"Connected, but the pedal didn't say who it is");
   }catch(e){
+    if(LINK.state){ await loaderClose("The pedal was disconnected"); return; }      // cut off half-way: LINK waits for it
+    if(!midiOut){ failed=LINK.inp?"none":"denied"; log("MIDI access failed: "+e.message,"warn"); return; }
     await loaderClose("Connect stopped");
     banner("MIDI access failed: "+e.message+" — check: Chrome/Edge? localhost? Did you allow the MIDI permission prompt? Is Zoom Effect Manager closed (it locks the port)?");
+  }finally{
+    if(failed)connectFailed(failed,quick);
+  }
+}
+// No pedal after all: let go of the port, so that nothing takes the patch on screen for the pedal's, and say
+// so. The shell shows it in the connection window (start.js), which it asks for by cancelling the event.
+function connectFailed(why,quick){
+  if(midiIn)midiIn.onmidimessage=null;
+  midiIn=midiOut=null;
+  if(!LINK.state){                               // while a pedal is only away, it is still waited for
+    if(LINK.acc)LINK.acc.onstatechange=null;
+    LINK.acc=LINK.inp=LINK.out=null;PEDAL_ID=null;
+  }
+  $("devname").textContent="";
+  LOADER.open=false;cancelAnimationFrame(LOADER.raf);
+  updateActionState();
+  const said=new Event("pe:connectfailed",{cancelable:true});said.why=why;said.quick=quick;
+  if(!window.dispatchEvent||window.dispatchEvent(said)!==false){
+    const d=$("connectDialog");if(d&&d.open)d.close();
+    banner(why==="denied"?"The browser blocked MIDI: allow MIDI devices for this page in its site settings."
+      :why==="silent"?"The pedal is plugged in but does not answer: turn it off and on, and close Effect Manager."
+      :"No pedal found. Is it on and plugged in by USB? Is Effect Manager closed?");
   }
 }
 function requestPatch(){ return midiAction(reread)(); }
@@ -1656,11 +1873,12 @@ async function reread(){                        // explicit: await the dump and 
     // explicit reload of pedal state, and it is far too infrequent to need a gate.
     lastMaterializedProg = curProg;
     replayParams([0,1,2], `on re-read of patch ${progLabel()}`);
-    banner("Re-read \u201c"+patch.name+"\u201d from the pedal \u2014 PE now matches the hardware."); }
+    banner("Re-read \u201c"+patch.name+"\u201d from the pedal \u2014 PE now matches the hardware."); return patch; }
   else if(lastBadDump&&g1Decode(lastBadBytes)){
     // A G1on: shown, not written (READ_ONLY); rawFromPedal stays unset, so nothing re-encodes it as an MS-70CDR patch.
     dirty.clear(); rawPatch=null; rawFromPedal=null; patch=g1Decode(lastBadBytes); editModeActive=false; render();
     log("re-read OK ("+(G1_MODELS[DEVID]||"G1on")+", read-only): "+patch.name);
+    return patch;
   }
   else if(lastBadDump) banner("The pedal sent its patch ("+lastBadDump+" bytes), but this editor reads only the MS-70CDR's 146-byte patches, so it can't show it yet. Click Copy diag (in Diagnostics) and post it in an issue: that dump is what's needed to map this pedal.");
   else log("re-read: NO dump. MIDI msgs received since connect = "+rxCount
@@ -3623,7 +3841,7 @@ function setTheme(t){
 }
 $("theme").onchange=e=>setTheme(e.target.value);
 try{ setTheme(localStorage.getItem("ms70_theme")||"lcd"); }catch(_){ setTheme("lcd"); }
-$("connect").onclick=midiAction(connect);
+$("connect").onclick=connectPedal;
 $("reread").onclick=midiAction(reread);
 $("trace").onchange=e=>{TRACE=e.target.checked;log("MIDI trace "+(TRACE?"ON":"off"));};
 // ---- diagnostics snapshot (one click -> clipboard, or download if blocked) ----
@@ -6987,10 +7205,12 @@ setTimeout(async()=>{
   try{
     if(sessionStorage.getItem(AUTO_KEY)!=="1")return;
     sessionStorage.removeItem(AUTO_KEY);
-    if(!navigator.requestMIDIAccess||!navigator.permissions)return;
-    const perm=await navigator.permissions.query({name:"midi",sysex:true});
-    if(perm.state!=="granted")return;
-    await midiAction(connect)({quick:true});
+    try{
+      if(!navigator.requestMIDIAccess||!navigator.permissions)return;
+      const perm=await navigator.permissions.query({name:"midi",sysex:true});
+      if(perm.state!=="granted")return;
+      await midiAction(connect)({quick:true});
+    }finally{ window.dispatchEvent(new Event("pe:reconnect")); }   // tried, whether or not it found the pedal
   }catch(e){}
 },80);
 if(!navigator.requestMIDIAccess)

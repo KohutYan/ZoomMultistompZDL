@@ -621,10 +621,10 @@ test('Connect reads the effects and all fifty patches itself, inside its own MID
  const c=context({navigator:{requestMIDIAccess:async()=>({inputs:new Map([['i',inp]]),outputs:new Map([['o',out]])})},
   $:()=>el,refreshCtrlInputs(){},bindCtrlInput(){},log(){},onMidi(){},fwCheck(){},updateActionState(){},fwLabel:()=>'',
   send(m){if(m[0]===0xf0&&m[1]===0x7e)c.PEDAL_ID={id:0x61,model:'MS-70CDR',fw:'2.10'};},
-  reread:async()=>{c.patch={name:'P'};},askProgram:async()=>null,fsReadInstalled:async()=>{effects++;c.fsInstalled=new Set([1]);},
+  reread:async()=>c.patch={name:'P'},askProgram:async()=>null,fsReadInstalled:async()=>{effects++;c.fsInstalled=new Set([1]);},
   readAll:async()=>{bank++;c.library[0]={name:'P'};},banner:t=>{if(/in progress/.test(t))refused++;},
   loaderOpen(){},loaderStep(){},loaderClose:async()=>{},cancelDump(){},sleep:async()=>{},
-  PEDAL_ID:null,patch:null,DEVID:0x61,library:[],fsInstalled:null,nextSend:0,quietApply:false,autoApplyPending:false,connecting:false,clearUndoHistory(){}});
+  PEDAL_ID:null,patch:null,midiIn:null,midiOut:null,LINK:{state:''},linkWatch(){},linkSet(){},bankSize:()=>50,DEVID:0x61,library:[],fsInstalled:null,nextSend:0,quietApply:false,autoApplyPending:false,connecting:false,clearUndoHistory(){}});
  vm.runInContext(fn('midiAction')+'\n'+fn('connect')+';globalThis.go=midiAction(connect);',c);
  await c.go();
  assert.equal(refused,0);assert.equal(effects,1);assert.equal(bank,1);

@@ -233,7 +233,14 @@ test("connecting empties the history: what was edited offline is not the pedal's
   run(ctx, "loadDemoPatch()");
   edit(ctx, 0, 2, 5);
   assert.equal(run(ctx, "undoStack.length"), 1);
-  await run(ctx, "connect().catch(()=>{})"); // no MIDI here: it fails after the first lines, which is all this needs
+  await run(ctx, "connect()"); // no MIDI here
+  assert.equal(run(ctx, "undoStack.length"), 1, "no pedal: the edits and their history stay");
+  const dump = JSON.parse(run(ctx, "JSON.stringify(Array.from(encodePatch(patch,rawPatch)))"));
+  dump[3] = 0x61;
+  fakePorts(ctx, "ZOOM MS Series", d => (d[1] === 0x7e ? IDENTITY : d[4] === 0x29 ? dump : null));
+  run(ctx, "fsReadInstalled=async()=>{};readAll=async()=>{};");
+  await run(ctx, "connect()");
+  assert.equal(run(ctx, "PEDAL_ID.model"), "MS-70CDR");
   assert.equal(run(ctx, "undoStack.length"), 0);
 });
 
@@ -444,7 +451,7 @@ test("askProgram: the pedal's answer is a hint that changes nothing by itself", 
 
 test("a quick reconnect believes the pedal's patch number only when the stored patch agrees", () => {
   const src = PE_HTML;
-  assert.match(src, /const probed=patch\?await askProgram\(\):null;/);
+  assert.match(src, /const probed=got\?await askProgram\(\):null;/);
   assert.match(src, /snapRestore\(snap,probed\)/);
   const rule = src.slice(src.indexOf("const agrees=i=>"), src.indexOf("renderLibrary();", src.indexOf("const agrees=i=>")));
   // The same rule, run on plain data
@@ -536,4 +543,147 @@ test("whatever leaves the current patch asks first when it has unsaved changes, 
   run(ctx, "curProg=4;patch=decodePatch(libraryRaw[4]);patch.fx[0][2]++;");
   answer = false;
   assert.equal((await act("libRename(4)")).warned, 0);
+});
+
+test("reconnecting by itself never settles for a MIDI port that is not the pedal's", async () => {
+  const { ctx } = bootEditorVm();
+  const port = { name: "Keystation 49", state: "connected", connection: "closed", open: async () => {}, send() {} };
+  ctx.navigator.requestMIDIAccess = async () => ({ inputs: new Map([["i", port]]), outputs: new Map([["o", port]]) });
+  await run(ctx, "connect({quick:true})");
+  assert.equal(run(ctx, "midiOut"), null);
+});
+
+// Ports that answer (or not) the two questions Connect asks first: who are you, and what are you playing
+function fakePorts(ctx, name, answer) {
+  const sent = [];
+  const inp = { name, state: "connected", connection: "open", open: async () => {} };
+  const out = {
+    name,
+    state: "connected",
+    connection: "open",
+    send(d) {
+      d = Array.from(d);
+      sent.push(d);
+      const back = answer(d);
+      if (back) setTimeout(() => inp.onmidimessage && inp.onmidimessage({ data: Uint8Array.from(back) }), 1);
+    }
+  };
+  ctx.performance.now = () => Date.now();
+  ctx.navigator.requestMIDIAccess = async () => ({ inputs: new Map([["i", inp]]), outputs: new Map([["o", out]]) });
+  return sent;
+}
+const IDENTITY = [0xf0, 0x7e, 0, 6, 2, 0x52, 0x61, 0, 0, 0, 0x32, 0x2e, 0x31, 0x30, 0xf7];
+
+for (const [what, name, answer] of [
+  ["another MIDI device", "Keystation 49", () => null],
+  ["a pedal that does not answer", "ZOOM MS Series", () => null],
+  ["a pedal that names itself but sends no patch", "ZOOM MS Series", d => (d[1] === 0x7e ? IDENTITY : null)]
+])
+  test("Connect with " + what + ": the demo on screen is not taken for its patch, and nothing is read", async () => {
+    const { ctx, els } = bootEditorVm();
+    run(ctx, "loadDemoPatch()");
+    const sent = fakePorts(ctx, name, answer);
+    const t = Date.now();
+    await run(ctx, "connect()");
+    assert.ok(Date.now() - t < 5000, "gives up quickly");
+    assert.equal(run(ctx, "midiOut"), null);
+    assert.equal(run(ctx, "PEDAL_ID"), null);
+    assert.equal(run(ctx, "patch.name").trim(), "Shoegaze", "the demo is still there");
+    assert.equal(run(ctx, "library.filter(Boolean).length"), 0);
+    assert.equal(sent.filter(d => d[0] === 0xc0 || d[0] === 0xb0).length, 0, "no patch was changed");
+    assert.match(els.get("connectionState").textContent, /Offline/);
+  });
+
+// A pedal that can be unplugged, muted and plugged in again: patch 5 and patch 10 of its bank, and its edit buffer
+async function livePedal() {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch();fsReadInstalled=async()=>{};DEVID=0x61;");
+  const make = name => JSON.parse(run(ctx, `(()=>{const p=decodePatch(snapBytes());p.name=${JSON.stringify(name)};return JSON.stringify(Array.from(encodePatch(p,snapBytes())));})()`));
+  const pedal = { bank: { 4: make("Five"), 9: make("Ten") }, at: 4, mute: false, on: true };
+  pedal.buffer = pedal.bank[4].slice();
+  pedal.sent = fakePorts(ctx, "ZOOM MS Series", d => {
+    if (!pedal.on || pedal.mute) return null;
+    if (d[1] === 0x7e) return IDENTITY;
+    if (d[0] === 0xc0) {
+      pedal.at = d[1];
+      pedal.buffer = pedal.bank[d[1]].slice();
+    } else if (d.length === 146) pedal.buffer = d.slice();
+    else if (d[4] === 0x29) return pedal.buffer;
+    else if (d[4] === 0x33) return [0xc0, pedal.at];
+    return null;
+  });
+  const ports = await ctx.navigator.requestMIDIAccess();
+  ctx.navigator.requestMIDIAccess = async () => ports;
+  ctx._bank = pedal.bank;
+  run(ctx, "readAll=async()=>{for(const i of [4,9]){libraryRaw[i]=_bank[i].slice();library[i]=decodePatch(_bank[i].slice());}curProg=4;}");
+  const plug = on => {
+    pedal.on = on;
+    for (const p of [ports.inputs.get("i"), ports.outputs.get("o")]) {
+      p.state = on ? "connected" : "disconnected";
+      ports.onstatechange({ port: p });
+    }
+  };
+  await run(ctx, "connect()");
+  assert.equal(run(ctx, "LINK.up&&LINK.full&&!!midiOut"), true, "connected");
+  const until = async js => {
+    for (const end = Date.now() + 9000; Date.now() < end; await new Promise(r => setTimeout(r, 30))) if (run(ctx, js)) return;
+    assert.fail("never: " + js);
+  };
+  return { ctx, pedal, plug, until };
+}
+
+test("the cable goes: the patch stays, what was running stops, and the pedal's return changes nothing", async () => {
+  const { ctx, pedal, plug, until } = await livePedal();
+  ctx._cut = () => plug(false);
+  assert.equal(await run(ctx, "midiAction(async()=>{_cut();send(zx([0x29]));return 'ran on';})()"), false);
+  assert.equal(run(ctx, "LINK.state"), "lost");
+  assert.equal(run(ctx, "midiOut"), null);
+  assert.equal(run(ctx, "patch.name.trim()"), "Five");
+  assert.equal(run(ctx, "PEDAL_ID.model"), "MS-70CDR", "still that pedal: its look and DSP budget stay");
+  pedal.sent.length = 0;
+  plug(true);
+  await until("!LINK.state");
+  assert.equal(run(ctx, "patch.name.trim()+curProg"), "Five4");
+  assert.equal(pedal.sent.filter(d => d.length === 146 || d[0] === 0xc0).length, 0, "nothing written, no patch changed");
+});
+
+test("edits made while the pedal was away go to the patch they belong to, and only when asked for", async () => {
+  for (const choice of ["mine", "pedal"]) {
+    const { ctx, pedal, plug, until } = await livePedal();
+    ctx._choice = choice;
+    run(ctx, "linkChoice=async()=>_choice");
+    plug(false);
+    run(ctx, "patch.fx[1][0]=0;markDirty(1,0)");
+    pedal.at = 9; // it woke up on another patch
+    pedal.buffer = pedal.bank[9].slice();
+    pedal.sent.length = 0;
+    plug(true);
+    await until("!LINK.state");
+    const first = pedal.sent.find(d => d.length === 146 || d[0] === 0xc0);
+    if (choice === "mine") {
+      assert.deepEqual(first, [0xc0, 4], "back to its own patch before anything is written");
+      ctx._buffer = pedal.buffer;
+      assert.equal(run(ctx, "(p=>p.name.trim()+p.fx[1][0])(decodePatch(_buffer))"), "Five0");
+      assert.equal(run(ctx, "curProg"), 4);
+    } else {
+      assert.equal(first, undefined, "nothing written");
+      assert.equal(run(ctx, "patch.name.trim()+curProg"), "Ten9");
+    }
+  }
+});
+
+test("a pedal that stops answering is noticed after something was sent, and never asked while left alone", async () => {
+  const { ctx, pedal, until } = await livePedal();
+  run(ctx, "LINK.okAt=-1e9");
+  pedal.sent.length = 0;
+  pedal.mute = true;
+  await new Promise(r => setTimeout(r, 1800));
+  assert.equal(pedal.sent.length, 0);
+  assert.equal(run(ctx, "LINK.state"), "");
+  run(ctx, "rawParam(0,2,5)");
+  await until("LINK.state==='silent'");
+  assert.equal(pedal.sent.filter(d => d[1] === 0x7e).length, 2, "asked twice before giving up");
+  pedal.mute = false;
+  await until("!LINK.state&&!midiActionActive");
+  assert.equal(run(ctx, "!!midiOut"), true);
 });

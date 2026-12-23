@@ -32,6 +32,12 @@ export default async function smoke() {
   const realPrompt = window.prompt,
     realConfirm = window.confirm;
   try {
+    // The way in: a fresh tab is asked first (which visits ask is startPlan's, in the node tests)
+    if (q("#connectDialog").open) {
+      check("asks for the pedal or the demo", qa(".start-actions button").length === 2);
+      qa(".start-actions button")[1].click();
+      check("the demo is behind the question", !q("#connectDialog").open && !!patch);
+    }
     localStorage.removeItem("pe-slot-clip-v1");
     localStorage.removeItem("pe-fav-blocks-v1");
     window.loadDemoPatch();
