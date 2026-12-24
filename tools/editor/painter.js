@@ -665,7 +665,9 @@
     $("painterCancel").onclick = () => dlg.close();
     $("painterUse").onclick = () => {
       try {
-        drafts[kind].key = job.use(picture(), st.named);
+        // The drawing goes with its key at once: the window's close event can come late, in a hidden page
+        // much later, and the next opening would show the old drawing as the saved one
+        drafts[kind] = { key: job.use(picture(), st.named), st };
       } catch (err) {
         $("painterNote").textContent = err.message;
         return;

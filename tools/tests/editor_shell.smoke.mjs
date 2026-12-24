@@ -583,6 +583,16 @@ export default async function smoke() {
             disk.some((b, i) => b !== original[i]) &&
             disk.every((b, i) => b === original[i] || (i >= pic.at && i < pic.at + pic.room))
         );
+        // Opened again before the window's close event was heard, it still shows the saved drawing
+        {
+          const deaf = e => e.stopImmediatePropagation();
+          window.addEventListener("close", deaf, true);
+          await put(false);
+          await put(false);
+          window.removeEventListener("close", deaf, true);
+          window.confirm = () => true;
+          check("a late close event does not lose the picture", !!find("Edit picture"));
+        }
         // Back to the original
         find("Edit picture").click();
         await opened();
@@ -650,6 +660,8 @@ export default async function smoke() {
       // A stand-in pedal that answers MIDISTOMP's hello and PERFORM reads, for as long as this block runs
       const core = globalThis.EditorCore;
       const blank = core.encodePerform(core.emptyPerform());
+      let onPedal = blank; // the entry the stand-in holds
+      const rawBefore = libraryRaw[4];
       const input = new EventTarget();
       const answer = (cmd, n, ...d) =>
         setTimeout(
@@ -668,7 +680,7 @@ export default async function smoke() {
             answer(0x41, m.nonce, 2, 0, 5);
             answer(0x42, m.nonce, features, 0x0f, 0, 0);
           } else if (m.command === core.MST.PERFORM_READ)
-            answer(0x45, m.nonce, m.data[0], m.data[1], 1, ...core.pack7(core.performChunk(blank, m.data[1])));
+            answer(0x45, m.nonce, m.data[0], m.data[1], 1, ...core.pack7(core.performChunk(onPedal, m.data[1])));
         }
       });
       const connectAs = async features => {
@@ -709,6 +721,24 @@ export default async function smoke() {
         q(".pf-tile.sel") === qa(".pf-tile")[0] && qa(".pf-detail .pf-move").length === 0
       );
       check("without a target it offers four templates", qa(".pf-template").length === 4);
+      check("they say what starts the bars", /Clock running/.test(q(".pf-detail").textContent));
+      {
+        // The patch is stored with other effects: the pedal's entry is another one now
+        const held = core.emptyPerform();
+        held.controls[0].target = 86;
+        onPedal = core.encodePerform(held);
+        libraryRaw[4] = Array.from(encodePatch({ ...emptyPatch(), name: "Reordered" }));
+        await wait(3200);
+        check(
+          "a patch stored anew is read again, without a click",
+          /XFade/.test(qa(".pf-tile")[0].textContent) && /As on the pedal/.test(q("#performStatus").textContent),
+          qa(".pf-tile")[0].textContent
+        );
+        onPedal = blank;
+        libraryRaw[4] = Array.from(encodePatch({ ...emptyPatch(), name: "Again" }));
+        await wait(3200);
+        check("and an entry the pedal cleared shows as empty", qa(".pf-tile.idle").length === 8);
+      }
       const swell = q('.pf-template[data-template="swell"]');
       if (!swell.disabled) swell.click();
       await wait(80);
@@ -762,6 +792,7 @@ export default async function smoke() {
       q("#performClear").click();
       await wait(80);
       check("Clear empties the form", qa(".pf-tile.idle").length === 8, qa(".pf-tile.idle").length);
+      libraryRaw[4] = rawBefore;
       perfRow.click();
       await wait(80);
       check("the row folds the panel again", getComputedStyle(q("#performPanel")).display === "none");

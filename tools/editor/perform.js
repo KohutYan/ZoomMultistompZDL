@@ -128,11 +128,21 @@
     let entry = C.emptyPerform(), // the form's content
       loaded = JSON.stringify(entry), // as it was read or last written
       forPatch = null, // the pedal's patch number it belongs to, when read from a pedal
+      forKey = null, // that patch's key when it was read: the pedal clears its PERFORM when the key changes
       note = "";
 
     const online = () => !!(E.mstOn && E.mstOn());
     // The stored patch the pedal is playing: by number, or by name while the number is unknown
     const currentPatch = () => (E.likelyProg ? E.likelyProg() : null);
+    // What the pedal files a patch's PERFORM under: its effects, their order and its name
+    const storedKey = n => {
+      const raw = n != null && E.libraryRaw && E.libraryRaw[n];
+      return raw ? String(C.mstPatchKey(raw)) : null;
+    };
+    const outdated = () => {
+      const key = storedKey(forPatch);
+      return key != null && key !== forKey;
+    };
     const edited = () => JSON.stringify(entry) !== loaded;
     const patchLabel = n =>
       `${String(n + 1).padStart(2, "0")} ${((E.library && E.library[n] && E.library[n].name) || "").trim()}`;
@@ -257,6 +267,9 @@
     const LOOPER = 7;
     let selected = 0,
       advice = null; // what a template just used still needs from the patch: {index, target, text}
+
+    const GRID_HINT =
+      "Moves that wait for a beat or a bar need the Clock running, or one footswitch press to start the count. Until then they happen at once.";
 
     /* ---------- Templates: in the place of a control's moves while it has no target ---------- */
 
@@ -473,7 +486,8 @@
             "pf-hint",
             `Pick what ${meta.label.toLowerCase()} moves in Perform mode, or start from one of these.`
           ),
-          buildTemplates()
+          buildTemplates(),
+          el("p", "pf-hint", GRID_HINT)
         );
         return detail;
       }
@@ -488,6 +502,8 @@
           })
         );
       }
+      if (C.PERFORM_MOVES.some(m => ctl.moves[m.key] && ctl.moves[m.key].next))
+        detail.appendChild(el("p", "pf-hint", GRID_HINT));
       if (advice && advice.index === selected && advice.target === ctl.target)
         detail.appendChild(el("p", "pf-hint", advice.text));
       return detail;
@@ -524,7 +540,9 @@
           : moved
             ? `The pedal is on another patch now. These edits belong to patch ${patchLabel(forPatch)}: go back to it to write them, or Read from pedal to drop them.`
             : edited()
-              ? "Edited. Write to pedal to keep it."
+              ? outdated()
+                ? "Edited. The patch was stored with other effects or another name, which clears its PERFORM on the pedal: Write puts back what is shown here."
+                : "Edited. Write to pedal to keep it."
               : C.performInUse(entry)
                 ? "As on the pedal."
                 : "As on the pedal: nothing assigned yet.");
@@ -554,7 +572,7 @@
           };
         const got = await readEntry(patch);
         if (!got) return { error: "The pedal stopped answering while the entry was read. Nothing was changed." };
-        return { patch, ...got };
+        return { patch, key: storedKey(patch), ...got };
       });
       note = "";
       if (!result || result.error) {
@@ -567,6 +585,7 @@
       entry = decoded && decoded.valid ? decoded : C.emptyPerform();
       loaded = JSON.stringify(entry);
       forPatch = result.patch;
+      forKey = result.key;
       render();
     }
 
@@ -646,6 +665,7 @@
       }
       if (result.verified) {
         loaded = JSON.stringify(entry);
+        forKey = storedKey(patch);
         say(`PERFORM for patch ${patchLabel(patch)} is on the pedal.`);
       } else note = "Written, but the pedal read back something else. Read from pedal to see what it holds.";
       sync();
@@ -678,7 +698,7 @@
     row.onclick = () => setExpanded(!expanded());
 
     // Called every couple of seconds with the connection state: shows the row only for a pedal whose
-    // firmware has PERFORM, and keeps an open, unedited form on the patch the pedal is playing.
+    // firmware has PERFORM, and keeps an open, unedited form on the patch the pedal is playing, as it is stored.
     async function syncPerform() {
       const output = online() ? E.midiOut : null;
       if (!output) {
@@ -702,9 +722,10 @@
       if (!firmware) return;
       $("performRowNote").textContent =
         `MIDISTOMP ${firmware.version}: what the knobs, cursor keys and footswitch do in Perform mode`;
+      if (expanded() && edited()) sync();
       if (!expanded() || busy || edited() || note === "Reading\u2026") return;
       const now = currentPatch();
-      if (now != null && now !== forPatch) readFromPedal();
+      if (now != null && (now !== forPatch || outdated())) readFromPedal();
     }
 
     Object.assign(S, { syncPerform });
