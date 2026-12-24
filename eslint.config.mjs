@@ -40,6 +40,7 @@ export default [
         onMidi: "readonly",
         library: "readonly",
         libraryRaw: "readonly",
+        emptyPatch: "readonly",
         rawPatch: "readonly",
         rawFromPedal: "writable",
         undoStack: "readonly",

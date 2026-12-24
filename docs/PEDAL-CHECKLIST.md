@@ -4,6 +4,9 @@ What has been checked in the browser and in tests, but not yet by eye or ear on 
 MS-70CDR with MIDISTOMP 2.0.5. Parts 1 to 3 change only the patch being edited; parts 4 and 5 write to the
 pedal and are marked **WRITES**. Stop at any point: each part stands on its own.
 
+First run: 2026-12-24, MS-70CDR, MIDISTOMP 2.0.5. Everything passed except what was not tried: how a synced delay
+sounds while the clock runs, and putting the original picture back.
+
 Note for each line: OK, or what you saw or heard instead, with the patch and effect name.
 
 ## Before you start
@@ -35,10 +38,12 @@ One effect at a time, everything else in the chain off, effect level or mix high
 | StereoCho | two circles | wide | |
 | Detune | one circle | the same in both ears | |
 | Vibrato | one circle | the same in both ears | |
-| Delay, P-P off | one circle | repeats in the middle | |
-| Delay, P-P on | two circles | repeats jump from side to side | |
+| SlwAtkDly, Mode 0 | one circle | repeats in the middle | |
+| SlwAtkDly, Mode 1 | two circles | repeats spread over both sides | |
 
-- [ ] The badge on Delay changes when P-P is switched
+- [ ] The badge on SlwAtkDly changes with Mode
+
+If the pedal lacks one of these, any effect whose badge follows a knob will do.
 
 ## 3. MIDI clock
 
@@ -51,7 +56,9 @@ One effect at a time, everything else in the chain off, effect level or mix high
 settings. The pedal steps to the next patch for a moment while it writes; that is expected.
 
 Set up the test patch first: a reverb or delay with its mix at about 30, and one more effect turned
-**off**. Press Save to pedal, then open Perform under the inspector.
+**off**. Press Save to pedal, open Perform under the inspector, and start the **Clock**: without one, the pedal's
+bars only start counting at the first footswitch press, and until then a move that waits for a bar happens at
+once.
 
 - [ ] Knob 1: **Swell**. Knob 2: **Momentary**. Knob 3: **Bar on / off**. Press Write to pedal: the row says it is on the pedal
 - [ ] In Perform mode, press knob 1: the mix rises over a bar, then comes back
