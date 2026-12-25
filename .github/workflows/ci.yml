@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    name: Lint, Test & Browser Smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint shell & tests (ESLint)
+        run: npm run lint
+
+      - name: Check formatting (Prettier)
+        run: npm run format:check
+
+      - name: Run Node unit & protocol test suites
+        run: npm test
+
+      - name: Ensure Chromium is available
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1; then
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Run headless browser smoke suite
+        run: npm run test:smoke
+
+      - name: Run hermetic Python ZDL linker tests
+        run: python3 -m unittest build/tests/test_init_materialize.py build/tests/test_parameter_safety.py build/tests/test_selector_metadata.py

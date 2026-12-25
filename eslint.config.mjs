@@ -25,6 +25,11 @@ export default [
     rules
   },
   {
+    files: ["tools/tests/run_smoke.mjs"],
+    languageOptions: { ecmaVersion: 2023, sourceType: "module", globals: globals.node },
+    rules
+  },
+  {
     // Runs in the page, where the engine's variables are in scope
     files: ["tools/tests/editor_shell.smoke.mjs"],
     languageOptions: {
