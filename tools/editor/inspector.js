@@ -134,7 +134,16 @@
       const installed = E.fsInstalled;
       const budget = E.dspBudget ? E.dspBudget() : 228;
       const cost = Number.isFinite(e.cost) ? Math.round(e.cost) : null;
-      const sig = [e.id, ck, installed ? installed.has(e.id) : "?", budget, cost, !!e.lfoTarget].join("|");
+      const col = S.patchCollapses ? S.patchCollapses().get(idx) || null : null;
+      const sig = [
+        e.id,
+        ck,
+        installed ? installed.has(e.id) : "?",
+        budget,
+        cost,
+        !!e.lfoTarget,
+        col ? col.kind + ":" + col.from : ""
+      ].join("|");
       if (strip && strip.dataset.sig === sig) return;
       if (!strip) {
         strip = document.createElement("div");
@@ -157,6 +166,7 @@
           installed.has(e.id) ? "Installed on the connected pedal" : "Not installed: add it in the Effects tab",
           installed.has(e.id) ? "" : "warn"
         );
+      if (col) chip(col.kind === "left" ? "Drops R ch" : "Mono collapse", col.text, "warn collapse-chip");
       if (e.lfoTarget) chip("LFO", "Its knobs can be driven by the editor's modulation sources");
       const sp = document.createElement("span");
       sp.style.flex = "1";

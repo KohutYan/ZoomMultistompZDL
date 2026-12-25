@@ -58,6 +58,7 @@
       requestAnimationFrame(() => {
         slotStatePending = false;
         S.renderLcdChain();
+        S.syncInspectorCards();
       });
     }).observe(S.slotsEl, { attributes: true, attributeFilter: ["class"], subtree: true });
 
@@ -71,6 +72,7 @@
     });
     window.addEventListener("pe:mst", () => {
       S.renderLcdChain();
+      S.syncInspectorCards();
       S.renderRouteInspector();
     });
 

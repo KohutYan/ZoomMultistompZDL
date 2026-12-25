@@ -1237,3 +1237,61 @@ test("chromeSilentMidi flags silent zero-byte Web MIDI input on Google Chrome 15
     false
   );
 });
+
+test("stereoCollapse detects mono and left-only collapse across Serial, Parallel, and Split chains", () => {
+  const { stereoCollapse } = core;
+  const known = {
+    10: { name: "StereoCho", by: "zoom", out: "stereo" },
+    11: { name: "Comp", by: "file", out: "mono", in: "summed" },
+    12: { name: "DirtBox", by: "file", out: "mono", in: "left" },
+    13: { name: "Aurora", by: "measured", out: "stereo", in: "apart" },
+    14: { name: "Delay", by: "zoom", knob: 0, label: "P-P", stereo: [1, 1] }
+  };
+  const empty = [0, 0];
+
+  // Serial: StereoCho -> bypassed DirtBox -> active Comp -> active DirtBox
+  const serial = stereoCollapse([[1, 10], [0, 12], [1, 11], [1, 12], empty, empty], { known });
+  assert.deepEqual([...serial.keys()], [2], "bypassed slot passes stereo; only the first mono collapse warns");
+  assert.equal(serial.get(2).kind, "mono");
+  assert.equal(serial.get(2).from, "StereoCho");
+
+  // Left-only input drops right channel
+  const leftHit = stereoCollapse([[1, 14, 1], [1, 12], empty, empty, empty, empty], { known });
+  assert.equal(leftHit.get(1).kind, "left");
+  assert.match(leftHit.get(1).text, /drops the right channel/);
+  assert.equal(stereoCollapse([[1, 14, 0], [1, 12], empty, empty, empty, empty], { known }).size, 0, "mono P-P=0");
+
+  // Unknown effect in between clears width so we never guess
+  const withUnknown = stereoCollapse([[1, 10], [1, 999], [1, 11], empty, empty, empty], { known });
+  assert.equal(withUnknown.size, 0);
+
+  // Parallel (mode=1): PRE mono -> Bus A Aurora (stereo) / Bus B Comp (mono) -> POST DirtBox collapses Bus A!
+  const par = stereoCollapse([[1, 11], [1, 13], [1, 11], [1, 12], empty, empty], {
+    known,
+    mode: 1,
+    zones: [0, 1, 2, 3, 3, 3]
+  });
+  assert.deepEqual([...par.keys()], [3]);
+  assert.equal(par.get(3).from, "Aurora");
+  assert.equal(par.get(3).kind, "left");
+
+  // Muting Bus A removes stereo from MIX, so POST DirtBox no longer collapses stereo
+  const parMuted = stereoCollapse([[1, 11], [1, 13], [1, 11], [1, 12], empty, empty], {
+    known,
+    mode: 1,
+    zones: [0, 1, 2, 3, 3, 3],
+    muteA: 1
+  });
+  assert.equal(parMuted.size, 0);
+
+  // Split (mode=2): stereo input splits L -> Bus A and R -> Bus B (mono per bus, so mono DirtBox in Bus A is fine!),
+  // while Split output (outMode=2) makes MIX stereo, so mono Comp in POST warns
+  const split = stereoCollapse([[1, 12], [1, 11], [1, 11], empty, empty, empty], {
+    known,
+    mode: 2,
+    zones: [1, 2, 3, 3, 3, 3],
+    stereoIn: true,
+    outMode: 2
+  });
+  assert.deepEqual([...split.keys()], [2], "mono effects inside Split buses do not false-warn, POST mono does");
+});

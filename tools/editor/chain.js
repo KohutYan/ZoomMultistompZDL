@@ -482,6 +482,7 @@
 
     function patchState(nSlots) {
       const m = S.curMstVal();
+      const collapses = S.patchCollapses ? S.patchCollapses() : null;
       S.lcdChain.querySelectorAll(".chain-node[data-slot]").forEach(n => {
         const sl = +n.dataset.slot,
           on = !!E.patch.fx[sl][0];
@@ -493,9 +494,11 @@
           led.classList.toggle("on", on);
           led.title = on ? "Bypass slot" : "Enable slot";
         }
-        // A Mode knob can turn an effect from mono to stereo, so this follows the knobs
+        // A Mode knob can turn an effect from mono to stereo, so this follows the knobs and upstream width
         const f = E.patch.fx[sl];
-        if (S.markStereo) S.markStereo(n.querySelector(".st-badge"), f[1], f.slice(2));
+        const col = collapses ? collapses.get(sl) || null : null;
+        n.classList.toggle("stereo-collapse", !!col);
+        if (S.markStereo) S.markStereo(n.querySelector(".st-badge"), f[1], f.slice(2), false, col);
         const isLocked = S.lockedSlots.has(sl);
         n.classList.toggle("locked", isLocked);
         const lock = n.querySelector(".chain-lock");
