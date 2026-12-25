@@ -3188,6 +3188,10 @@ button.primary,
   border-style: dashed;
   color: var(--muted);
 }
+.strip-chip.collapse-chip {
+  border-color: var(--warn);
+  color: var(--warn);
+}
 .strip-dsp {
   white-space: nowrap;
   font-weight: 600;
@@ -7518,6 +7522,9 @@ html:not(.phone) .mw-nav svg {
   margin-left: var(--sp-1);
   vertical-align: -2px;
   pointer-events: auto; /* its hint shows: the captions let the pointer through */
+}
+.st-badge[data-collapse] {
+  color: var(--warn);
 }
 .fxb-item .st-badge {
   margin-right: 2px;

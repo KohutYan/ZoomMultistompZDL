@@ -145,7 +145,22 @@ export default async function smoke() {
       check("a measured effect of this project shows one circle", badge().dataset.out === "mono");
       await put(amp);
       check("an effect nothing is known about has no badge", badge().hidden && !badge().textContent);
+      // Stereo collapse: slot 0 StereoCho (stereo) into slot 1 Gyre (mono) flags slot 1 on chain and inspector
+      const was1 = [...E.patch.fx[1]];
       E.patch.fx[0] = was;
+      E.patch.fx[1] = [1, gyre.id, ...gyre.params.map(p => p.default || 0)];
+      q('.chain-node[data-slot="1"]').click();
+      E.render();
+      await wait(60);
+      const b1 = q('.chain-node[data-slot="1"] .st-badge');
+      check(
+        "mono effect after stereo flags stereo collapse on chain and inspector",
+        b1.dataset.collapse === "mono" &&
+          q('.chain-node[data-slot="1"]').classList.contains("stereo-collapse") &&
+          !!q(".slot.mw-selected .collapse-chip")
+      );
+      E.patch.fx[1] = was1;
+      q('.chain-node[data-slot="0"]').click();
       E.render();
       await wait(60);
       const chips = [...document.querySelectorAll("#shopGrid .st-chip")].map(n => n.textContent);

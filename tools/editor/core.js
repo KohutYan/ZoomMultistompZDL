@@ -898,6 +898,75 @@
     };
   }
 
+  /* Traces stereo width through active slots (Serial, Parallel, or Split) and returns a Map of
+     slotIndex -> { kind: "mono" | "left", from, text } for every active slot that collapses an
+     upstream stereo signal to mono (or drops the right channel via left-only input).
+     Bypassed/empty slots pass signal width through; unmeasured effects clear width so we never guess. */
+  function stereoCollapse(
+    fx,
+    {
+      nSlots = 6,
+      known = {},
+      mode = 0,
+      zones = null,
+      muteA = 0,
+      muteB = 0,
+      solo = 0,
+      outMode = 0,
+      stereoIn = false,
+      nameOf = () => null
+    } = {}
+  ) {
+    const out = new Map();
+    if (!fx || !known) return out;
+    const NONE = { stereo: false, from: null };
+    const step = (s, state) => {
+      const f = fx[s],
+        on = !!(f && f[0]),
+        id = f && f[1] ? f[1] >>> 0 : 0;
+      if (!on || !id) return state;
+      const info = known[id],
+        b = stereoBadge(info, f.slice(2));
+      if (!b || b.out === "either") return NONE;
+      const leftOnly = !!(info && info.in === "left");
+      if (state.stereo && (b.out === "mono" || leftOnly)) {
+        const kind = leftOnly ? "left" : "mono";
+        const text = leftOnly
+          ? `Left-input effect after ${state.from}: drops the right channel and outputs mono`
+          : `Mono effect after ${state.from}: collapses stereo width to mono`;
+        out.set(s, { kind, from: state.from, text });
+      }
+      if (b.out === "stereo") {
+        const label = nameOf(id) || (info && info.name) || `Slot ${s + 1}`;
+        return { stereo: true, from: label };
+      }
+      return NONE;
+    };
+    const runLane = (slots, initial) => slots.reduce((st, s) => step(s, st), initial);
+    const start = stereoIn ? { stereo: true, from: "Stereo input" } : NONE;
+
+    if (mode !== 1 && mode !== 2) {
+      const all = Array.from({ length: Math.min(nSlots, fx.length) }, (_, i) => i);
+      runLane(all, start);
+      return out;
+    }
+
+    const z = zones || [0, 0, 0, 0, 0, 0];
+    const preEnd = runLane(slotsInZone(fx, z, nSlots, 0), start);
+    const busStart = mode === 2 ? NONE : preEnd;
+    const busA = runLane(slotsInZone(fx, z, nSlots, 1), busStart);
+    const busB = runLane(slotsInZone(fx, z, nSlots, 2), busStart);
+    const aOn = !muteA && solo !== 2,
+      bOn = !muteB && solo !== 1;
+    let mixEnd = NONE;
+    if (aOn && busA.stereo && bOn && busB.stereo) mixEnd = { stereo: true, from: `${busA.from} + ${busB.from}` };
+    else if (aOn && busA.stereo) mixEnd = busA;
+    else if (bOn && busB.stereo) mixEnd = busB;
+    else if (outMode === 2 && aOn && bOn) mixEnd = { stereo: true, from: "Split buses A / B" };
+    runLane(slotsInZone(fx, z, nSlots, 3), mixEnd);
+    return out;
+  }
+
   /* ---------- A patch at a glance (the Patches page's rows) ---------- */
 
   // The effects of a patch in slot order, how much DSP they take, and whether it is an empty one.
@@ -1152,6 +1221,7 @@
     shopStatus,
     shopFilter,
     stereoBadge,
+    stereoCollapse,
     patchGlance,
     stageStep,
     tapTempo,
