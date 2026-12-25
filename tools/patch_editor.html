@@ -1416,7 +1416,7 @@ function loaderProgress(id,done,total,detail){
 async function loaderClose(title){
   if(!LOADER.open)return;
   $("connectTitle").textContent=title||"Ready";
-  await sleep(matchMedia("(prefers-reduced-motion: reduce)").matches?300:900);
+  await sleep(title==="Ready"?150:matchMedia("(prefers-reduced-motion: reduce)").matches?300:900);   // bad news stays to be read
   LOADER.open=false;cancelAnimationFrame(LOADER.raf);
   const d=$("connectDialog");if(d&&d.open)d.close();
 }
@@ -1499,7 +1499,7 @@ function snapSave(){
     if(!midiOut||!PEDAL_ID||g1fam())return;
     const N=bankSize(), raws=libraryRaw.slice(0,N);
     if(!raws.every(d=>d&&d.length>=patchLen()))return;          // only a complete bank is worth restoring
-    const files=fsFiles&&fsFiles.files&&fsFilesSound(fsFiles.files)?fsFiles.files.map(f=>({name:f.name,size:f.size,info:f.info})):null;
+    const files=fsFiles&&fsFiles.files&&fsFilesSound(fsFiles.files)&&!fsFiles.files.some(f=>f.id&&f.info===undefined)?fsFiles.files.map(f=>({name:f.name,size:f.size,info:f.info})):null;
     localStorage.setItem(SNAP_KEY(),JSON.stringify({t:snapRestoredAt||Date.now(),dev:DEVID,fw:String(PEDAL_ID.fw||""),cur:curProg,
       raws:raws.map(d=>btoa(String.fromCharCode(...d))),files}));
   }catch(e){}
@@ -1964,7 +1964,8 @@ var g1AckWaiter=null;
 function handleSysex(m){
   if(g1AckWaiter && m.length===7 && m[1]===0x52 && m[3]===DEVID && m[4]===0x00 && m[5]===0x00){ g1AckWaiter(); return; }
   if(fsWaiter && m[1]===0x52 && m[3]===DEVID && m[4]===0x60){ fsWaiter(m); return; }
-  if(m[1]===0x52 && m[3]===DEVID && m[4]===0x08){ if(storedWaiter)storedWaiter(m); return; }
+  if(m[1]===0x52 && m[3]===DEVID && m[4]===0x08){ const w=storedWaiters.get(m[7]); if(w)w(m); return; }
+  if(memWaiter && m[1]===0x52 && m[3]===DEVID && m[4]===0x02){ memWaiter(m); return; }
   if(m[1]===0x52 && m[3]===DEVID && m[4]===0x28 && m.length===patchLen()){
     const received=m.slice(0,patchLen()); noteSeenIds(received);
     if(pendingDump){
@@ -2559,20 +2560,29 @@ async function readOnce(i,settle,timeout){   // PC to slot i, request, await one
 // <the packed patch> <CRC32>. It changes neither the patch the pedal plays nor its edit buffer (MS-70CDR 2.10 with
 // MIDISTOMP, 2026-12-26: all 50 in 1.2 s). Only ever ask with 09: 08 towards the pedal is a write.
 // Gives the 146 bytes a dump of that patch would have, or null.
-let storedWaiter=null;
+const storedWaiters=new Map();
+function askStored(i,timeout=300){
+  return new Promise((res,rej)=>{
+    const end=m=>{clearTimeout(t);storedWaiters.delete(i);res(storedRaw(m));};
+    const t=setTimeout(()=>end(null),timeout);
+    storedWaiters.set(i,end);
+    try{send(zx([0x09,0,0,i]));}catch(e){end(null);rej(e);}
+  });
+}
 async function readStored(i,timeout=300,tries=2){
   if(storedJustNow())await storeSettled();
-  for(let k=0;k<tries;k++){
-    const m=await new Promise((res,rej)=>{
-      const end=v=>{clearTimeout(t);storedWaiter=null;res(v);};
-      const t=setTimeout(()=>end(null),timeout);
-      storedWaiter=m=>{if(m[7]===i)end(m);};
-      try{send(zx([0x09,0,0,i]));}catch(e){end(null);rej(e);}
-    });
-    const raw=storedRaw(m);
-    if(raw)return raw;
-  }
-  return null;
+  let raw=null;
+  for(let k=0;k<tries&&!raw;k++)raw=await askStored(i,timeout);
+  return raw;
+}
+// Several at once: the pedal answers four overlapped questions in half the time (50 patches in 0.6 s, 2026-12-26).
+// One that got lost is asked for again on its own.
+const STORED_AT_ONCE=4;
+async function readStoredSome(list){
+  if(storedJustNow())await storeSettled();
+  const got=await Promise.all(list.map(i=>askStored(i)));
+  for(let k=0;k<list.length;k++)if(!got[k])got[k]=await readStored(list[k]);
+  return got;
 }
 function storedRaw(m){
   if(!m||m.length!==156||m[8]+m[9]*128!==122)return null;
@@ -2594,13 +2604,15 @@ async function readAllSilently(){
   const N=bankSize(), t0=performance.now(), miss=[];
   snapRestoredAt=0;badBank=[];badLogged.clear();
   busy=true;busySince=t0;
-  for(let i=0;i<N;i++){
-    loaderProgress("bank",i,N);
-    const d=await readStored(i);
-    libraryRaw[i]=d;library[i]=d?decodePatch(d):null;
-    if(d)noteSeenIds(d);else miss.push(i);
-    if(i%10===9)renderLibrary();
-    loaderProgress("bank",i+1,N,d?library[i].name:"no reply");
+  for(let at=0;at<N;at+=STORED_AT_ONCE){
+    const list=[];for(let i=at;i<Math.min(N,at+STORED_AT_ONCE);i++)list.push(i);
+    const got=await readStoredSome(list);
+    list.forEach((i,k)=>{
+      const d=got[k];
+      libraryRaw[i]=d;library[i]=d?decodePatch(d):null;
+      if(d)noteSeenIds(d);else miss.push(i);
+      loaderProgress("bank",i+1,N,d?library[i].name:"no reply");
+    });
   }
   // Which patch it is on: one chosen on the pedal itself is not announced, so it is asked
   const buffer=await readCurrent(80,1600), probed=buffer?await askProgram():null, before=curProg;
@@ -5525,13 +5537,17 @@ let fsWaiter=null, fsIndex=null, fsFiles=null, fsListSaved=false, fsStock=null;
 // Effect heads already read (name -> {size, info}); a write or delete forgets that file.
 const fsHeads=new Map();
 const FS_LIST="FLST_SEQ.ZDT";
-function fsAsk(body,timeout=1500){
+// `reading`: the pedal's answer is the sign that it is ready, so the next request needs no gap after this one.
+function fsAsk(body,timeout=1500,reading=false){
   return new Promise(resolve=>{
+    let after=0;
     const t=setTimeout(()=>{fsWaiter=null;resolve(null);},timeout);
-    fsWaiter=m=>{clearTimeout(t);fsWaiter=null;resolve(m);};
+    fsWaiter=m=>{clearTimeout(t);fsWaiter=null;if(reading&&nextSend===after)nextSend=performance.now();resolve(m);};
     send(zx(body));
+    after=nextSend;
   });
 }
+const fsAskRead=body=>fsAsk(body,1500,true);
 const fsName=n=>[...Array.from(n,c=>c.charCodeAt(0)),0];
 function fsPack(bytes){const out=[];for(let i=0;i<bytes.length;i+=7){const g=bytes.slice(i,i+7);let hi=0;g.forEach((b,j)=>{if(b&0x80)hi|=1<<(6-j);});out.push(hi,...g.map(b=>b&0x7f));}return out;}
 function fsUnpack(bytes){const out=[];for(let i=0;i<bytes.length;i+=8)for(let j=1;j<8&&i+j<bytes.length;j++)out.push(bytes[i+j]|(bytes[i]&(1<<(7-j))?0x80:0));return out;}
@@ -5540,13 +5556,13 @@ function fsCrc(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<
 // out makes a file header 34 ms instead of 426 (MS-70CDR 2.10, 2026-12-26).
 async function fsClose(wrote){await fsAsk([0x60,0x21,0x40,0,0,0,0]);if(wrote)await fsAsk([0x60,0x09]);}
 async function fsList(){
-  const files=[];let r=await fsAsk([0x60,0x25,0,0,...fsName("*")]);
+  const files=[];let r=await fsAskRead([0x60,0x25,0,0,...fsName("*")]);
   for(let g=0;r&&g<600;g++){
     const d=r.slice(1);if(d[3]!==0x60||d[4]!==0x04)break;
     const end=d.indexOf(0,14), name=String.fromCharCode(...d.slice(14,end>14&&end<26?end:26));
     if(!name)break;
     files.push({name,size:d[29]+d[30]*128+d[31]*16384+d[32]*2097152+d[33]*268435456});
-    r=await fsAsk([0x60,0x26,0,0,...fsName("*")]);
+    r=await fsAskRead([0x60,0x26,0,0,...fsName("*")]);
   }
   await fsClose();
   if(!files.length)throw new Error("The pedal listed no files.");
@@ -5580,11 +5596,11 @@ async function fsRead(name,maxBlocks=256,onData){
 }
 async function fsReadOnce(name,maxBlocks,onData){
   const out=[];
-  await fsAsk([0x60,0x20,0x02,0,0,0,0,0,0,0,0,0,...fsName(name)]);
+  await fsAskRead([0x60,0x20,0x02,0,0,0,0,0,0,0,0,0,...fsName(name)]);
   try{
     for(let b=0;b<maxBlocks;b++){
-      await fsAsk([0x60,0x05,0]);await fsAsk([0x60,0x22,0x14,0x2f,0x60,0,0x0c,0,0x04,0,0,0]);
-      const c=fsChunk(await fsAsk([0x60,0x05,0]));
+      await fsAskRead([0x60,0x05,0]);await fsAskRead([0x60,0x22,0x14,0x2f,0x60,0,0x0c,0,0x04,0,0,0]);
+      const c=fsChunk(await fsAskRead([0x60,0x05,0]));
       if(c.end)break;
       if(!c.ok)throw Object.assign(new Error("Reading "+name+": a block failed its checksum "+FS_READ_TRIES+" times. Close any other app using the pedal (Modwerk, Zoom Effect Manager, ToneLib) and try again."),{badBlock:true});
       out.push(...c.data);
@@ -5791,7 +5807,8 @@ async function fsHead(f){
   if(known&&known.size===f.size&&(!fsIsThirdParty(f.name,known.info)||known.fx!==undefined))return known.info;
   // A header that doesn't read isn't kept: the next scan reads it again, rather than calling the file
   // "another effect" until the page is reloaded.
-  const head=known&&known.size===f.size?null:await fsRead(f.name,1);
+  const whole=!!f.id&&fsIsThirdParty(f.name,f.id);        // needed in full anyway: read it once
+  const head=known&&known.size===f.size?null:await fsRead(f.name,whole?256:1);
   const info=known&&known.size===f.size?known.info:fsInfo(head);
   if(!info)return null;
   if(fsIsThirdParty(f.name,info)){
@@ -5841,11 +5858,88 @@ function fsRemember(){
   for(const [id,fx] of byId){const own=BYID[id];if(fx&&(names||!(own&&(own.namNamed||own.cabNamed))))fsKnownFx.push(fx);}
   rebuildById();
 }
-// Every .ZDL file's header is known (or unreadable): note what is installed and redraw the menus.
+/* The effects the pedal loaded, from its own memory: 03 <address, 5 x 7 bits> <length, 2 x 7 bits>, answered
+   02 <address> <length> <packed bytes> <CRC32>. A list of 4 bytes each (effect number, 0, group; FF FF FF FF
+   ends it) and, in the same order, the file names, 13 bytes each. The addresses are 2.10's (MIDISTOMP is built on
+   it), so no other firmware is asked. 114 effects in 0.14 s, all as in their files' headers (2026-12-26). */
+const RAM_FX={ids:0xC0064F04,names:0xC006570D,max:512};
+let memWaiter=null;
+async function readMemory(addr,len){
+  const m=await new Promise((res,rej)=>{
+    const end=v=>{clearTimeout(t);memWaiter=null;res(v);};
+    const t=setTimeout(()=>end(null),400);
+    memWaiter=end;
+    try{send(zx([3,...[0,7,14,21,28].map(s=>Math.floor(addr/2**s)&0x7f),len&0x7f,len>>7]));}catch(e){end(null);rej(e);}
+  });
+  if(!m||m.length<19)return null;
+  const got=[...m.slice(5,10)].reduce((v,b,k)=>v+b*2**(7*k),0);
+  const data=fsUnpack(m.slice(12,-6)).slice(0,len), c=m.slice(-6,-1);
+  const crc=(c[0]+(c[1]<<7)+(c[2]<<14)+(c[3]<<21)+((c[4]&0x0f)<<28))>>>0, own=fsCrc(data);
+  return got===addr&&data.length===len&&(crc===own||crc===((own^0xffffffff)>>>0))?data:null;
+}
+// File name -> {gid, fxid}, or null when this pedal can't be asked or what came back is not such a list.
+async function fsLoadedList(files){
+  if(DEVID!==0x61||!PEDAL_ID||!(PEDAL_ID.midistomp||String(PEDAL_ID.fw||"").replace(/\s/g,"")===FW_SCREENS))return null;
+  const ids=[];
+  for(let end=false;!end;){
+    if(ids.length>=RAM_FX.max)return null;
+    const b=await readMemory(RAM_FX.ids+4*ids.length,256);if(!b)return null;
+    for(let k=0;k<256&&!end;k+=4){
+      if(b[k]===0xff&&b[k+1]===0xff&&b[k+2]===0xff&&b[k+3]===0xff){end=true;break;}
+      if(b[k+2]||!b[k+3]||b[k+3]>31)return null;
+      ids.push({gid:b[k+3],fxid:b[k]|b[k+1]<<8});
+    }
+  }
+  const names=[];
+  while(names.length<13*ids.length){
+    const b=await readMemory(RAM_FX.names+names.length,Math.min(256,13*ids.length-names.length));if(!b)return null;
+    names.push(...b);
+  }
+  const list=new Map(), here=new Set(files.map(f=>f.name.toUpperCase()));
+  let known=0;
+  for(let k=0;k<ids.length;k++){
+    const name=fsRecord(names,13*k).split("\0")[0].toUpperCase();   // after a short name, the end of an older one
+    if(!/^[^\0]{1,8}\.ZDL$/.test(name))return null;
+    if(here.has(name))known++;
+    list.set(name,ids[k]);
+  }
+  return ids.length&&known>=ids.length*0.8?list:null;        // files removed since the pedal was turned on may differ
+}
+// What the list doesn't say (our effects' versions, other people's knob names and covers, Zoom's versions) is read
+// from the files afterwards, one at a time, while the editor is in use: a click waits for one file at most.
+let fsPointer=false;
+if(window.addEventListener){
+  window.addEventListener("pointerdown",()=>{fsPointer=true;},true);
+  for(const e of ["pointerup","pointercancel","blur"])window.addEventListener(e,()=>{fsPointer=false;},true);
+}
+async function fsReadDetails(files){
+  const out=midiOut, on=()=>midiOut===out&&!!out&&fsFiles&&fsFiles.files===files;
+  const playing=new Set(((patch||{}).fx||[]).map(f=>f[1]>>>0));
+  const rank=f=>!f.id?1:playing.has(fsPatchId(f.id))?0:fsMaybeOurs(f.name)?1:fsIsThirdParty(f.name,f.id)?2:3;
+  const rest=files.filter(f=>/\.ZDL$/i.test(f.name)&&f.info===undefined).sort((a,b)=>rank(a)-rank(b));
+  if(!rest.length)return;
+  const t0=performance.now(), quiet=async()=>{while(on()&&(midiActionActive||busy||syncing||fsPointer))await sleep(100);return on();};
+  const show=()=>{fsSetInstalled(files);fsRender();fsRenderNam();fxCheckRender();};
+  for(const [k,f] of rest.entries()){
+    if(!await quiet())return;
+    if(k&&rank(rest[k-1])===0&&rank(f)>0)show();               // what the current patch plays, first
+    let ok=false;
+    quietApply=true;
+    try{ await midiAction(async()=>{ if(f.info===undefined)f.info=await fsHead(f); ok=true; })(); }
+    finally{ quietApply=false; updateActionState(); }
+    if(!ok){log("effects on the pedal: "+f.name+" was not read; the rest is read when it is needed","warn");break;}
+    await sleep(40);                                           // an action that is waiting goes first
+  }
+  if(!await quiet())return;
+  show();snapSave();
+  log(`effects on the pedal: details of ${rest.length} files read in the background in ${((performance.now()-t0)/1000).toFixed(1)}s`);
+}
+// Every .ZDL file's ID is known (or unreadable): note what is installed and redraw the menus.
 function fsSetInstalled(files){
   for(const f of files)if(f.info===undefined){const k=fsHeads.get(f.name.toUpperCase());if(k&&k.size===f.size)f.info=k.info;}
-  if(files.some(f=>/\.ZDL$/i.test(f.name)&&f.info===undefined))return false;
-  fsInstalled=new Set(files.filter(f=>f.info).map(f=>fsPatchId(f.info)));
+  if(files.some(f=>/\.ZDL$/i.test(f.name)&&f.info===undefined&&!f.id))return false;
+  const whole=files.every(f=>f.info!==undefined||!f.id);
+  fsInstalled=new Set(files.filter(f=>f.info||f.id).map(f=>fsPatchId(f.info||f.id)));
   if(typeof rebuildById==="function"){
     const ext=[],seen=new Set();
     for(const f of files){
@@ -5858,7 +5952,7 @@ function fsSetInstalled(files){
     }
     ext.sort((a,b)=>a.name.localeCompare(b.name));
     fsExternalFx=ext;
-    if(typeof fsKnownFx!=="undefined")fsKnownFx=[];   // the pedal's own list now stands
+    if(whole&&typeof fsKnownFx!=="undefined")fsKnownFx=[];   // the pedal's own list now stands
     rebuildById();
   }
   if(patch)render();
@@ -5873,9 +5967,17 @@ async function fsReadInstalled(){
   try{
     await fsLoadIndex();fsHeadsLoad();
     const files=await fsList();
-    const rest=files.filter(f=>{if(!/\.ZDL$/i.test(f.name))return false;const k=fsHeads.get(f.name.toUpperCase());
+    const unread=files.filter(f=>{if(!/\.ZDL$/i.test(f.name))return false;const k=fsHeads.get(f.name.toUpperCase());
       return !(k&&k.size===f.size&&(typeof fsIsThirdParty!=="function"||!fsIsThirdParty(f.name,k.info)||k.fx!==undefined));});
     LOADER.files=files.filter(f=>/\.ZDL$/i.test(f.name)).length;
+    const loaded=await fsLoadedList(files).catch(()=>null);
+    if(loaded)for(const f of files){
+      const id=loaded.get(f.name.toUpperCase()), k=fsHeads.get(f.name.toUpperCase());
+      if(!id)continue;                          // a file the pedal doesn't list: its header is read below
+      f.id=id;
+      if(k&&(k.info.gid!==id.gid||k.info.fxid!==id.fxid))fsHeads.delete(f.name.toUpperCase());   // another file by now
+    }
+    const rest=unread.filter(f=>!f.id);
     if(rest.length>10)banner(`Reading which effects are on the pedal (${rest.length} files, about ${Math.ceil(rest.length*0.11)} s). This browser keeps Zoom's, so next time is quick.`);
     for(const [i,f] of rest.entries()){
       if(actionCancelled)return;
@@ -5986,6 +6088,7 @@ async function fsShowFiles(files){
   fsFiles={files,free};
   if(DEVID===0x61){fsHeadsLoad();fsSetInstalled(files);}
   fsRender();fsRenderNam();fxCheckRender();
+  if(files.some(f=>f.id&&f.info===undefined))fsReadDetails(files);     // not waited for
   if(fsStock){await fsStockHeads();fsRenderStock();}
   if(fsZoomShown)await fsZoomRead();
   {const r=fsRoom();

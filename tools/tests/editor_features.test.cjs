@@ -595,7 +595,7 @@ test("a damaged file list is not kept for the quick reconnect, nor believed from
   assert.equal(sound(null), false);
   const src = PE_HTML;
   assert.match(src, /if\(!fsFilesSound\(snap\.files\)\)throw/);
-  assert.match(src, /fsFilesSound\(fsFiles\.files\)\?fsFiles\.files\.map/);
+  assert.match(src, /fsFilesSound\(fsFiles\.files\)&&!fsFiles\.files\.some\(f=>f\.id&&f\.info===undefined\)\?fsFiles\.files\.map/);
 });
 
 test("a guess never decides where Store writes: it only fills in the question", () => {
