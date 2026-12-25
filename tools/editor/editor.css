@@ -1202,14 +1202,13 @@ a {
 }
 
 /* Helix Path Split (Parallel / Split):
-   minmax(max-content, ...) guarantees zones/buses NEVER shrink smaller than their nodes!
+   zones and buses share the free width but never get narrower than their nodes (their min-width).
+   A flex row, not a grid with fr columns: a grid sizes its own max-content by the fr of its fullest column,
+   so six effects in PRE made the buses, empty, more than twice as wide as the screen.
    padding-inline === gap (12px) with space-evenly guarantees leftMargin === middleGap === rightMargin at ALL widths! */
 .helix-wrap {
   position: relative;
-  display: grid;
-  grid-template-columns:
-    44px minmax(max-content, 0.85fr) 52px minmax(max-content, 2.25fr) 52px minmax(max-content, 0.85fr)
-    44px;
+  display: flex;
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-2) 2px var(--sp-2);
@@ -1217,6 +1216,7 @@ a {
 }
 .helix-zone {
   position: relative;
+  flex: 0.85 1 0;
   display: flex;
   align-items: center;
   justify-content: space-evenly;
@@ -1248,6 +1248,7 @@ a {
   white-space: nowrap;
 }
 .helix-buses {
+  flex: 2.25 1 0;
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
@@ -1270,6 +1271,13 @@ a {
   transition:
     background 0.12s,
     border-color 0.12s;
+}
+/* A bus with one node or none is still wide enough for its name and buttons */
+.helix-bus:not(:has(.chain-node ~ .chain-node)) {
+  min-width: 124px;
+}
+.helix-bus-head > span:first-child {
+  white-space: nowrap;
 }
 .helix-bus.muted {
   border-style: dashed;
@@ -1324,6 +1332,7 @@ a {
 .helix-diamond-wrap {
   position: relative;
   z-index: 2;
+  flex: none;
   width: 52px;
   height: 64px;
   display: grid;
@@ -2486,9 +2495,6 @@ dialog.drawer {
     font-size: var(--fs-label);
   }
   .helix-wrap {
-    grid-template-columns:
-      36px minmax(max-content, 0.8fr) 42px minmax(max-content, 2.1fr) 42px minmax(max-content, 0.8fr)
-      36px;
     gap: var(--sp-2);
   }
   .helix-zone {

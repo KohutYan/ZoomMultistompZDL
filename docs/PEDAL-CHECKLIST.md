@@ -65,6 +65,7 @@ once.
 - [ ] Hold knob 2: the second effect is on only while held
 - [ ] Press knob 3: the effect comes on at the next bar and goes off two bars later
 - [ ] Set the routing to Parallel with a clearly different effect on each bus, press Save to pedal, put **Bus crossfade** on a cursor key and write again. Press: the sound moves to bus B over a bar. Hold: back to A
+- [ ] Save keeps the routing: set a patch to Parallel (the editor says **Unsaved changes**), press Save to pedal, pick another patch on the pedal and come back. The pedal's MIXER screen still says Parallel
 - [ ] To finish: **Clear**, then Write to pedal
 
 ## 5. A picture of your own (WRITES, do this last)

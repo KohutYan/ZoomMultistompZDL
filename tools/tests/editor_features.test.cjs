@@ -324,6 +324,90 @@ test("slotsChanged names the slots whose effect, on/off or values differ", () =>
   assert.deepEqual(diff("b.name='x';b.tempo=99"), []);
 });
 
+// A MIDISTOMP pedal on patch 5, its buffer as stored, two effects in Pre
+function midistompOn5(ctx) {
+  run(ctx, "loadDemoPatch();mstBuild=mstDraw=mstInspector=mstInspectorValues=()=>{};"); // the drawing needs a real page
+  const sent = fakePedal(ctx);
+  run(ctx, `PEDAL_ID={id:0x61,model:"MS-70CDR",midistomp:"2.0.5",fw:"M205"};curProg=4;
+    rawFromPedal=Array.from(snapBytes());libraryRaw[4]=rawFromPedal.slice();library[4]=decodePatch(libraryRaw[4]);updateActionState();`);
+  return sent;
+}
+
+test("Unsaved changes covers the MIDISTOMP routing", () => {
+  const { ctx, els } = bootEditorVm();
+  midistompOn5(ctx);
+  const label = () => els.get("editStatus").textContent;
+  assert.equal(label(), "");
+  run(ctx, 'mstSet("mode",1)'); // no other call: setting it updates the label
+  assert.equal(label(), "Unsaved changes");
+  assert.equal(run(ctx, "bufferDiffersFromStored()"), true);
+
+  // Known before: setting it back is no change
+  run(ctx, 'mstEdits.clear();mstSet("mode",0)');
+  assert.equal(label(), "Unsaved changes");
+  run(ctx, 'mstSet("mode",1)');
+  assert.equal(label(), "");
+
+  // Carried by the dump: compared with the stored patch
+  run(ctx, 'mstSet("muteA",1)');
+  assert.equal(label(), "Unsaved changes");
+  run(ctx, 'mstSet("muteA",0)');
+  assert.equal(label(), "");
+  const lane = s => run(ctx, `rawFromPedal=mstToDump(libraryRaw[4],mstMoveZones([0,0,0,0,0,0],${s},3),mstVal);updateActionState();updateEditorHeading();`);
+  const used = JSON.parse(run(ctx, "JSON.stringify(patch.fx.map(f=>!!f[1]))"));
+  lane(used.lastIndexOf(true));
+  assert.equal(label(), "Unsaved changes", "an effect in another lane");
+  if (!used[5]) {
+    lane(5);
+    assert.equal(label(), "", "an empty slot's lane means nothing");
+  }
+});
+
+test("loading a stored patch drops routing that was not stored", () => {
+  for (const change of ["send([0xc0,4])", "onMidi({data:new Uint8Array([0xc0,4])})"]) {
+    const { ctx, els } = bootEditorVm();
+    midistompOn5(ctx);
+    run(ctx, 'mstSet("xf",20);mstEdits.clear();mstSet("xf",80);mstSet("mode",1)');
+    run(ctx, change);
+    assert.equal(run(ctx, "mstVal.xf"), 20, change);
+    assert.equal(run(ctx, "mstVal.mode+','+!!mstKnown.mode"), "0,false", change);
+    run(ctx, "updateEditorHeading()");
+    assert.equal(els.get("editStatus").textContent, "", change);
+  }
+});
+
+test("Save to pedal stores the routing that plays", async () => {
+  const { ctx, els } = bootEditorVm();
+  const sent = midistompOn5(ctx);
+  run(ctx, 'mstSet("mode",1);mstSet("muteB",1);confirm=()=>true;');
+  ctx.setTimeout = fn => setTimeout(fn, 0); // no real waits; the pedal never answers the read afterwards
+  // As the firmware does it: a patch write loads the stored Mode, a store keeps the one that plays
+  let playing = 1, stored = 0, muteB = 0;
+  const from = sent.length;
+  await run(ctx, '$("storebtn").onclick()');
+  for (const m of sent.slice(from)) {
+    if (m[4] === 0x28) { playing = stored; ctx.__d = m; muteB = run(ctx, "mstFromDump(__d).muteB"); }
+    else if (m[0] === 0xb0 && m[1] === 93) playing = m[2] > 63 ? 1 : 0;
+    else if (m[4] === 0x32) stored = playing;
+  }
+  assert.equal(stored, 1);
+  assert.equal(muteB, 1);
+  assert.equal(run(ctx, "mstVal.mode"), 1);
+  run(ctx, "libraryRaw[4]=__d;updateEditorHeading()");
+  assert.equal(els.get("editStatus").textContent, "");
+});
+
+test("the notice naming the active slot follows its effect", () => {
+  const { ctx, els } = bootEditorVm();
+  run(ctx, "loadDemoPatch();setActiveSlot(0,false)");
+  const notice = () => els.get("noticeText").textContent;
+  assert.equal(notice(), "slot 1 — " + run(ctx, "slotName(patch.fx[0])"));
+  run(ctx, "patch.fx[0][1]=patch.fx[1][1];render()");
+  assert.equal(notice(), "slot 1 — " + run(ctx, "slotName(patch.fx[1])"));
+  run(ctx, 'banner("Something else");patch.fx[0][1]=0;render()');
+  assert.equal(notice(), "Something else"); // any other notice is left alone
+});
+
 test("Unsaved changes compares the buffer with the stored patch when that patch is known", () => {
   const { ctx, els } = bootEditorVm();
   run(ctx, "loadDemoPatch()");

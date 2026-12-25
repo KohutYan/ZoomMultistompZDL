@@ -187,6 +187,27 @@ export default async function smoke() {
     await wait(60);
     check("back to a slot hides the routing inspector", q("#routeInspector").hidden && !q("#slots").hidden);
 
+    // Parallel: six effects before the split fit the screen, since the empty buses give way
+    {
+      const wasFx = patch.fx.map(f => f.slice());
+      const some = Object.values(BYID).slice(0, 6);
+      patch.fx.forEach((f, i) => ((f[1] = some[i].id), (f[0] = 1)));
+      qa(".mode-seg button")[1].click();
+      render();
+      await wait(120);
+      const w = { body: q(".chain-body").scrollWidth, seen: q(".chain-scroll").clientWidth };
+      const nodes = 6 * q(".chain-node").offsetWidth;
+      check(
+        "the parallel chain is no wider than the screen or what is in it",
+        w.body <= Math.max(w.seen, nodes * 3),
+        w
+      );
+      qa(".mode-seg button")[0].click();
+      patch.fx.forEach((f, i) => f.splice(0, f.length, ...wasFx[i]));
+      render();
+      await wait(80);
+    }
+
     // Fader drives the knob
     const sl = q(".slot.mw-selected .kslider");
     sl.focus();

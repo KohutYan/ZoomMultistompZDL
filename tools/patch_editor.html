@@ -1176,7 +1176,7 @@ function likelyProg(){
   return at;
 }
 // Does the edit buffer differ from the patch it belongs to on the pedal: name, tempo, any slot's effect,
-// on/off or values. null when it cannot be told (no patch, or which stored patch it is cannot be known).
+// on/off or values, or the MIDISTOMP routing. null when it cannot be told (no patch, or which stored patch it is cannot be known).
 function bufferDiffersFromStored(){
   if(!patch||patch.g1)return null;
   const at=likelyProg();
@@ -1186,13 +1186,13 @@ function bufferDiffersFromStored(){
   const stored=library[at]||decodePatch(raw);
   if((stored.name||"").trim()!==(patch.name||"").trim())return true;
   if((stored.tempo||120)!==(patch.tempo||120))return true;
-  return slotsChanged(stored,patch).length>0;
+  return slotsChanged(stored,patch).length>0||mstUnsaved(raw);
 }
 // Edits that only the pedal's edit buffer (or this page) holds: what the "Unsaved changes" label shows.
 function unsavedEdits(){
   if(!patch)return false;
   const differs=midiOut&&midiOut.state!=="disconnected"?bufferDiffersFromStored():null;
-  return differs==null?hasLocalEdits&&editPatchGeneration===patchGeneration:differs;
+  return differs==null?(hasLocalEdits&&editPatchGeneration===patchGeneration)||mstUnsaved():differs;
 }
 // Any program change makes the pedal reload a stored patch, so the edits are gone and Undo's history with them.
 // Everything that sends one asks here first, or adds unsavedNote to the question it asks anyway.
@@ -1301,7 +1301,7 @@ function send(bytes){
   // First of all: what was cut off by the cable must stop here, not run on against nothing
   if(actionCancelled&&midiActionActive) throw new Error(midiOut?"Patch changed on the pedal during this operation. Re-read before retrying.":"the pedal was disconnected.");
   if(!midiOut) return;
-  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; clearUndoHistory(); cancelDump(); bytes=pcMessage(bytes[1]);}
+  if(bytes[0]===0xc0){expectedProgram=bytes[1]; patchGeneration++; mstDropEdits(); clearUndoHistory(); cancelDump(); bytes=pcMessage(bytes[1]);}
   if(READ_ONLY && bytes.length>4 && bytes[0]===0xf0 && bytes[1]===0x52 && WRITE_CMDS.has(bytes[4])){
     log(`blocked a write (cmd 0x${bytes[4].toString(16)}) — this pedal reports device `
        +`0x${DEVID.toString(16)}, and the patch layout here is mapped only for the `
@@ -1926,7 +1926,7 @@ function onMidi(ev){
     if(expectedProgram===d[1]){ expectedProgram=null; }
     else if(connecting){ log("the pedal is on patch "+(d[1]+1)); }   // Connect's first read: not a change (#13)
     else {
-      patchGeneration++; cancelDump(); actionCancelled=true;
+      patchGeneration++; mstDropEdits(); cancelDump(); actionCancelled=true;
       if(midiOut&&midiOut.clear) midiOut.clear();
       nextSend=performance.now();
     }
@@ -2100,7 +2100,15 @@ function setActiveSlot(s,force){
   const f = patch && patch.fx[s];
   const nm = slotName(f,"empty");
   log(`pad -> slot ${s+1} (${nm})`);
-  banner(`slot ${s+1} — ${nm}`);
+  slotNotice=`slot ${s+1} — ${nm}`;
+  banner(slotNotice);
+}
+// The notice that names the active slot follows that slot: another effect in it, or another patch.
+let slotNotice="";
+function syncSlotNotice(){
+  if(!slotNotice||$("noticeText").textContent!==slotNotice)return;
+  slotNotice=`slot ${activeSlot+1} — ${slotName(patch&&patch.fx[activeSlot],"empty")}`;
+  $("noticeText").textContent=slotNotice;
 }
 
 function markActiveSlot(){
@@ -3663,6 +3671,7 @@ function variantBar(s,vs){
 }
 function render(){
   updateActionState();
+  syncSlotNotice();
   if(!patch)return;
   $("dsp").textContent=Array.from({length:6},(_,i)=>(patch.dsp>>i)&1?"●":"○").join("");
   dspMeter();fsNamDsp();
@@ -3950,9 +3959,13 @@ $("storebtn").onclick=midiAction(async()=>{
   busy=true; busySince=performance.now();
   try{
   editEnable();
-  const d=encodePatch(patch, rawFromPedal); d[3]=DEVID;
+  const d=mstKeep(encodePatch(patch, rawFromPedal)); d[3]=DEVID;
   send(d); await sleep(60);
+  // That write made a MIDISTOMP pedal load the mixer it has stored; the store keeps what plays, so what was
+  // set here goes back in between.
+  if(mstOn()&&mstKnown){ mstReplay(); await sleep(60); }
   storeTo(curProg);
+  mstEdits.clear();
   log("stored patch "+n+" to flash");
   // A store is a flash write: the pedal goes quiet for a couple of seconds.
   await sleep(2200);
@@ -4281,6 +4294,8 @@ const MST={
 const MST_DEFAULT={mode:0,send:50,in:100,ra:100,rb:100,xf:50,master:100,curve:1,ma:100,mb:100,phase:0,inR:100,mR:100,out:0,muteA:0,muteB:0,solo:0};
 // Kept in the pedal's record 50: not in the dump, so forgotten on another patch.
 const MST_R50=["mode","send","in","ra","rb","xf","master","curve","ma","mb","phase"];
+// Carried by the patch dump.
+const MST_DUMP=["inR","mR","out","muteA","muteB","solo"];
 // What each node's panel holds.
 const MST_NODES={in:["in","inR"],route:["mode","send"],a:["ra","ma","muteA","solo"],b:["rb","mb","muteB","phase","solo"],mix:["xf","curve","out"],out:["master","mR"]};
 const MST_NODE_NAMES={in:"Input",route:"[ROUTE]",a:"Bus A",b:"Bus B",mix:"[MIX]",out:"Output"};
@@ -4351,8 +4366,27 @@ const mstSave=(k,v)=>{try{localStorage.setItem("pe_mst_"+k,v);}catch(e){}};
 // var and function declarations: updateActionState can run before this part of the script has.
 var mstBuilt=false, mstPatchKey=null, mstTimers=new Map(), mstRaw=null, mstSel="route";
 var mstVal=null, mstKnown=null, mstZones=null;
+// Record 50 settings set here and not stored: setting -> its value before (undefined: it had not been read).
+var mstEdits=new Map();
 function mstOn(){return !!(PEDAL_ID&&PEDAL_ID.midistomp)&&!!midiOut&&midiOut.state!=="disconnected"&&!READ_ONLY;}
-function mstReset(){mstVal={...MST_DEFAULT};mstKnown={};mstZones=null;mstRaw=null;}
+function mstReset(){mstVal={...MST_DEFAULT};mstKnown={};mstZones=null;mstRaw=null;mstEdits.clear();}
+// The pedal loads a stored patch: what was set here and not stored is gone from it, so forget it here too.
+function mstDropEdits(){
+  for(const [k,v] of mstEdits){if(v===undefined){mstVal[k]=MST_DEFAULT[k];delete mstKnown[k];}else mstVal[k]=v;}
+  mstEdits.clear();
+}
+// Is there routing that only the edit buffer holds? `stored` is the dump of the stored patch, when it is known:
+// it carries the lanes, mutes, solo, Output and the R levels. An empty slot's lane means nothing.
+function mstUnsaved(stored){
+  if(!mstOn()||!mstVal)return false;
+  if(mstEdits.size)return true;
+  const was=mstFromDump(stored), now=rawFromPedal===mstRaw&&mstZones?{...mstVal,zones:mstZones}:mstFromDump(rawFromPedal);
+  if(!was||!now)return false;
+  return MST_DUMP.some(k=>was[k]!==now[k])||was.zones.some((z,s)=>patch.fx[s][1]&&z!==now.zones[s]);
+}
+// A patch about to be written, with the lanes, mutes, solo and Output as they are here: rawFromPedal is older
+// than what was set by CC since.
+function mstKeep(d){return mstOn()&&mstZones&&rawFromPedal===mstRaw&&d.length===146?mstToDump(d,mstZones,mstVal):d;}
 const mstStereo=()=>mstPref("input","mono")==="stereo";
 const mstMax=k=>k==="mode"?(mstStereo()?3:1):MST[k].max;
 // The pedal's MIDI CHANNEL: OMNI takes any, so channel 1 is sent then.
@@ -4373,10 +4407,15 @@ function mstSendSoon(cc,v){
 function mstTap(){if(!mstOn())return;send([0xb0|mstChannel(),82,127]);send([0xb0|mstChannel(),82,0]);}
 // Set one mixer setting here and on the pedal.
 function mstSet(k,t,{soon=false}={}){
-  const max=mstMax(k), cc=mstValue(t,max);
+  const max=mstMax(k), cc=mstValue(t,max), before=mstKnown[k]?mstVal[k]:undefined;
   mstVal[k]=mstSetting(cc,max);mstKnown[k]=true;
+  if(MST_R50.includes(k)){
+    if(!mstEdits.has(k)){if(mstVal[k]!==before)mstEdits.set(k,before);}
+    else if(mstEdits.get(k)===mstVal[k])mstEdits.delete(k);
+  }
   (soon?mstSendSoon:mstSend)(MST[k].cc,cc);
   mstDraw();if(k==="mode"||k==="out")mstInspector();else mstInspectorValues();
+  updateEditorHeading();
 }
 // A patch write makes the pedal load record 50 again: settings set here since the last Store go back,
 // so they are sent once more.
@@ -4656,7 +4695,7 @@ async function mstMove(s,z,{focus=false,pos=null}={}){
     send(zx([0x50]));await sleep(20);
     send(d);await sleep(160);
     busy=false;
-    dirty.clear();hasLocalEdits=false;
+    dirty.clear();hasLocalEdits=true;editPatchGeneration=patchGeneration;   // the move itself is not stored yet
     await reread();
     await replayParams([0,1,2,3,4,5],"after moving an effect in the routing");
     mstReplay();
@@ -4764,7 +4803,7 @@ function mstSync(active){
   if(rawFromPedal!==mstRaw){
     mstRaw=rawFromPedal;
     const got=mstFromDump(rawFromPedal);
-    if(got){mstZones=got.zones;for(const k of ["inR","mR","out","muteA","muteB","solo"]){mstVal[k]=got[k];mstKnown[k]=true;}}
+    if(got){mstZones=got.zones;for(const k of MST_DUMP){mstVal[k]=got[k];mstKnown[k]=true;}}
     mstDraw();mstInspectorValues();
   }
   if(box){box.classList.toggle("busy",!!active);for(const el of box.querySelectorAll("select,input"))el.disabled=!!active;}
