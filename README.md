@@ -19,7 +19,7 @@ You can look around without a pedal: it opens on a demo patch.
 1. Close Zoom Effect Manager if it is running; it holds the pedal's MIDI port.
 2. Plug the pedal in over USB and open
    **[MultiStomp Studio](https://kohutyan.github.io/multistomp-studio/tools/editor.html)** in **Opera or
-   Edge**. Safari and Firefox have no Web MIDI, and Chrome 152 can send to the pedal but not hear it back.
+   Edge**. Safari and Firefox have no Web MIDI, and Chrome 152 can send to the pedal but not hear it back (update to 153 or later).
 3. Click **Connect** in the window that opens and allow MIDI. **Try the demo** shows the editor without a pedal.
 4. **Before you change anything, make two backups:** the patches (**Patches > Back up**) and the
    pedal's files (**Effects > On the pedal > Back up all files**).

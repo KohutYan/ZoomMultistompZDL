@@ -901,7 +901,9 @@
   /* Traces stereo width through active slots (Serial, Parallel, or Split) and returns a Map of
      slotIndex -> { kind: "mono" | "left", from, text } for every active slot that collapses an
      upstream stereo signal to mono (or drops the right channel via left-only input).
-     Bypassed/empty slots pass signal width through; unmeasured effects clear width so we never guess. */
+     Bypassed/empty slots pass signal width through; unmeasured effects clear width so we never guess.
+     The routing itself also narrows: Mono Serial sums after PRE, a Mono Output sums at MIX, and a Split
+     Output sums each bus onto its own side (MIDISTOMP engine.c). */
   function stereoCollapse(
     fx,
     {
@@ -945,13 +947,19 @@
     const runLane = (slots, initial) => slots.reduce((st, s) => step(s, st), initial);
     const start = stereoIn ? { stereo: true, from: "Stereo input" } : NONE;
 
+    const z = zones || [0, 0, 0, 0, 0, 0];
+    if (mode === 3) {
+      runLane(slotsInZone(fx, z, nSlots, 0), start);
+      const rest = [1, 2, 3].flatMap(zone => slotsInZone(fx, z, nSlots, zone));
+      runLane(rest, NONE);
+      return out;
+    }
     if (mode !== 1 && mode !== 2) {
       const all = Array.from({ length: Math.min(nSlots, fx.length) }, (_, i) => i);
       runLane(all, start);
       return out;
     }
 
-    const z = zones || [0, 0, 0, 0, 0, 0];
     const preEnd = runLane(slotsInZone(fx, z, nSlots, 0), start);
     const busStart = mode === 2 ? NONE : preEnd;
     const busA = runLane(slotsInZone(fx, z, nSlots, 1), busStart);
@@ -959,10 +967,13 @@
     const aOn = !muteA && solo !== 2,
       bOn = !muteB && solo !== 1;
     let mixEnd = NONE;
-    if (aOn && busA.stereo && bOn && busB.stereo) mixEnd = { stereo: true, from: `${busA.from} + ${busB.from}` };
-    else if (aOn && busA.stereo) mixEnd = busA;
-    else if (bOn && busB.stereo) mixEnd = busB;
-    else if (outMode === 2 && aOn && bOn) mixEnd = { stereo: true, from: "Split buses A / B" };
+    if (outMode === 2) {
+      if (aOn && bOn) mixEnd = { stereo: true, from: "Split buses A / B" };
+    } else if (outMode !== 1) {
+      const wide = [aOn && busA, bOn && busB].filter(b => b && b.stereo);
+      // An empty bus passes on what PRE gave it, so both may name the same effect
+      if (wide.length) mixEnd = { stereo: true, from: [...new Set(wide.map(b => b.from))].join(" + ") };
+    }
     runLane(slotsInZone(fx, z, nSlots, 3), mixEnd);
     return out;
   }
@@ -1034,19 +1045,19 @@
     return link || demo ? "" : "ask";
   }
 
-  // Chrome 152+ has a Web MIDI input regression where output works, the Zoom port opens, and zero incoming
-  // bytes ever arrive (rxCount === 0). Edge and Opera on the same Chromium version do not have this bug.
+  // Chrome 152 has a Web MIDI bug: the Zoom port opens and sending works, but nothing ever arrives
+  // (rxCount === 0). Chrome 153 fixed it, so a silent pedal there is the pedal's or the cable's doing.
   function chromeSilentMidi({ why, rxCount, ua = "", brands = null } = {}) {
     if (why !== "silent" || rxCount !== 0) return false;
     if (Array.isArray(brands) && brands.length) {
       if (brands.some(b => b && /^(Microsoft Edge|Opera|Brave|Vivaldi)$/i.test(b.brand))) return false;
       const chrome = brands.find(b => b && b.brand === "Google Chrome");
-      if (chrome) return parseInt(chrome.version, 10) >= 152;
+      if (chrome) return parseInt(chrome.version, 10) === 152;
       return false;
     }
     if (/\b(Edg|OPR|Brave|Vivaldi)\//i.test(ua)) return false;
     const m = String(ua).match(/\bChrome\/(\d+)/);
-    return !!m && parseInt(m[1], 10) >= 152;
+    return !!m && parseInt(m[1], 10) === 152;
   }
 
   /* ---------- Pictures of one bit per pixel (painter.js). A picture is w * h values, 1 = lit ---------- */

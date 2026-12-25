@@ -1194,7 +1194,7 @@ test("stereo.json: every entry is an effect the editor knows, and a switch is on
   }
 });
 
-test("chromeSilentMidi flags silent zero-byte Web MIDI input on Google Chrome 152+ only", () => {
+test("chromeSilentMidi flags silent zero-byte Web MIDI input on Google Chrome 152 only", () => {
   const { chromeSilentMidi } = core;
   const chrome152Ua =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36";
@@ -1204,6 +1204,15 @@ test("chromeSilentMidi flags silent zero-byte Web MIDI input on Google Chrome 15
 
   assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: chrome152Ua }), true);
   assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: chrome151Ua }), false, "older Chrome is unaffected");
+  assert.equal(
+    chromeSilentMidi({ why: "silent", rxCount: 0, ua: chrome152Ua.replace("152.0.0.0", "153.0.0.0") }),
+    false,
+    "fixed in 153"
+  );
+  assert.equal(
+    chromeSilentMidi({ why: "silent", rxCount: 0, brands: [{ brand: "Google Chrome", version: "159" }] }),
+    false
+  );
   assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: edge152Ua }), false, "Edge is unaffected");
   assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: opera152Ua }), false, "Opera is unaffected");
   assert.equal(
@@ -1294,4 +1303,14 @@ test("stereoCollapse detects mono and left-only collapse across Serial, Parallel
     outMode: 2
   });
   assert.deepEqual([...split.keys()], [2], "mono effects inside Split buses do not false-warn, POST mono does");
+
+  // What the routing sums by itself is not the effect's doing
+  const keys = (fx, opts) => [...stereoCollapse(fx, { known, ...opts }).keys()];
+  const chain = [[1, 10], [1, 11], empty, empty, empty, empty];
+  assert.deepEqual(keys(chain, { mode: 3, zones: [0, 1, 3, 3, 3, 3] }), [], "Mono Serial sums after PRE");
+  assert.deepEqual(keys(chain, { mode: 3, zones: [0, 0, 3, 3, 3, 3] }), [1], "and not before it");
+  assert.deepEqual(keys(chain, { mode: 1, zones: [1, 3, 3, 3, 3, 3], outMode: 1 }), [], "a Mono Output sums at MIX");
+  assert.deepEqual(keys(chain, { mode: 1, zones: [1, 3, 3, 3, 3, 3], outMode: 2, muteB: 1 }), []);
+  // Empty buses pass PRE on: it is named once
+  assert.equal(stereoCollapse(chain, { known, mode: 1, zones: [0, 3, 3, 3, 3, 3] }).get(1).from, "StereoCho");
 });

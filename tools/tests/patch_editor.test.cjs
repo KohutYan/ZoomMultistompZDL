@@ -6,7 +6,7 @@ function fn(name){const start=src.search(new RegExp('(?:async )?function '+name+
 // The editor's pedal-family helpers (G1on and B1on: 134-byte patches; the B1on's bank of 100), in every context.
 const FAMILY=['const G1_MODELS=','const g1fam=','const bankSize='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n');
 function context(extra={}){const c=context0(extra);vm.runInContext(FAMILY,c);return c;}
-function context0(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
+function context0(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,memWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
 test('capture sync restores original DSP costs when saved overrides disappear or become invalid',()=>{
  for(const baseline of [194,177]){
   let saved=[{slot:1,shortName:'eco',cost:160}];
@@ -95,7 +95,7 @@ test('Read all on Connect: an edit buffer matching none of the fifty goes back, 
    zx:b=>[0xf0,0x52,0,97,...b,0xf7],send:m=>sent.push(Array.from(m))});
   vm.runInContext(codec+'\n'+fn('emptyPatch')+';globalThis.mk=n=>{const p=emptyPatch();p.name=n;return encodePatch(p);};globalThis.bank=Array.from({length:50},(_,k)=>mk("P"+k));'+fn('readAll'),c);
   const buffer=match?c.bank[7]:c.mk('Edited');
-  c.readCurrent=async()=>buffer;c.readOnce=async k=>c.bank[k];
+  c.canReadSilently=async()=>false;c.readCurrent=async()=>buffer;c.readOnce=async k=>c.bank[k];
   await c.readAll();
   const writes=sent.filter(m=>m.length===146);
   if(match){assert.equal(c.curProg,7);assert.equal(writes.length,0);}
@@ -103,6 +103,110 @@ test('Read all on Connect: an edit buffer matching none of the fifty goes back, 
  }
 });
 
+const silentPedal=(over={})=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ const sent=[];const c=context({DEVID:97,midiOut:{},READ_ONLY:false,curProg:null,PEDAL_ID:{fw:'M205'},library:[],libraryRaw:[],badBank:[],badLogged:new Set(),
+  fsInstalled:null,snapRestoredAt:0,g1fam:()=>false,bankSize:()=>50,storedJustNow:()=>false,storeSettled:async()=>{},
+  log:()=>{},banner:()=>{},renderLibrary:()=>{},rereads:0,noteSeenIds:()=>{},loaderProgress:()=>{},unsavedEdits:()=>false,mayLeavePatch:()=>false,
+  zx:b=>[0xf0,0x52,0,97,...b,0xf7],...over});
+ c.reread=async()=>{c.rereads++;};
+ vm.runInContext(codec+'\n'+['emptyPatch','fsPack','fsUnpack','fsCrc','askStored','readStored','readStoredSome','storedRaw','canReadSilently','readAllSilently','readAll','slotLoadsAs','whichProg'].map(fn).join('\n')
+  +'\nconst storedWaiters=new Map(),STORED_AT_ONCE=4;let silentFor="";'+src.match(/const patchLoadsAs=[\s\S]*?;\n/)[0]
+  +';globalThis.mk=(n,fx)=>{const p=emptyPatch();p.name=n;if(fx)p.fx[0]=fx;return encodePatch(p);};globalThis.answer=m=>{const w=storedWaiters.get(m[7]);if(w)w(m);};',c);
+ c.bank=Array.from({length:50},(_,k)=>c.mk('P'+k));
+ c.reply=i=>{const body=c.bank[i].slice(5,145),crc=(c.fsCrc(c.fsUnpack(body).slice(0,122))^0xffffffff)>>>0;
+  return [0xf0,0x52,0,97,8,0,0,i,122,0,...body,crc&127,(crc>>>7)&127,(crc>>>14)&127,(crc>>>21)&127,(crc>>>28)&15,0xf7];};
+ c.send=m=>{sent.push(Array.from(m));if(m[4]===9)setImmediate(()=>c.answer(c.hear?c.hear(m[7]):c.reply(m[7])));};
+ return {c,sent};
+};
+test('the bank is read without a program change or a write, and the patch it is on is found',async()=>{
+ const {c,sent}=silentPedal();c.readCurrent=async()=>c.bank[7];c.askProgram=async()=>7;
+ await c.readAll();
+ assert.equal(c.curProg,7);assert.deepEqual(Array.from(c.libraryRaw,d=>c.decodePatch(d).name),Array.from({length:50},(_,k)=>'P'+k));
+ assert.deepEqual(Array.from(c.libraryRaw[7]),Array.from(c.bank[7]),'the same 146 bytes as a dump');
+ assert(sent.every(m=>m[0]===0xf0&&m[4]===9&&m.length===9),'only the read command went out');
+ assert.equal(c.rereads,1);
+});
+test('a patch read silently is asked for again when damaged, and the bank falls back when the pedal has no such read',async()=>{
+ const {c,sent}=silentPedal();let bad=1;
+ c.hear=i=>{const m=c.reply(i);if(i===3&&bad-->0)m[60]^=1;return m;};
+ assert.deepEqual(Array.from(await c.readStored(3)),Array.from(c.bank[3]));assert.equal(sent.length,2);
+ c.hear=i=>{const m=c.reply(i);m[60]^=1;return m;};assert.equal(await c.readStored(3),null,'never a damaged patch');
+ assert.equal(await c.canReadSilently(),false);
+ c.hear=null;assert.equal(await c.canReadSilently(),true,'asked again later: it may only have been busy');
+});
+test('patches are asked for four at a time, and a lost answer costs one more question',async()=>{
+ const {c,sent}=silentPedal();const waiting=[];let most=0,lost=1;
+ c.send=x=>{sent.push(Array.from(x));waiting.push(x[7]);most=Math.max(most,waiting.length);
+  setTimeout(()=>{const i=waiting.shift();if(i===6&&lost-->0)return;c.answer(c.reply(i));},2);};
+ c.readCurrent=async()=>c.bank[7];c.askProgram=async()=>7;
+ await c.readAll();
+ assert.equal(most,4);assert.equal(sent.filter(x=>x[7]===6).length,2);
+ assert.deepEqual(Array.from(c.libraryRaw,d=>c.decodePatch(d).name),Array.from({length:50},(_,k)=>'P'+k));
+});
+// A pedal that answers 03 (its memory) with the list of loaded effects
+function memoryPedal(list,over={}){
+ const sent=[];const c=context({DEVID:0x61,midiOut:{},PEDAL_ID:{fw:'M205',midistomp:'2.0.5'},FW_SCREENS:'2.10',zx:b=>[0xf0,0x52,0,0x61,...b,0xf7],...over});
+ const line=k=>src.split('\n').find(l=>l.startsWith(k));
+ vm.runInContext(['fsPack','fsUnpack','fsCrc','readMemory','fsLoadedList'].map(fn).join('\n')+'\n'+line('const RAM_FX=')+'\n'+line('const fsRecord=')
+  +'\nlet memWaiter=null;globalThis.answer=m=>memWaiter&&memWaiter(m);',c);
+ const mem=new Map();const put=(at,b)=>b.forEach((v,k)=>mem.set(at+k,v));
+ put(0xC0064F04,[...list.flatMap(([,g,f])=>[f&255,f>>8,0,g]),255,255,255,255]);
+ put(0xC006570D,list.flatMap(([n])=>[...Buffer.from((n+'\0L').padEnd(13,'\0'),'latin1')]));
+ c.send=m=>{sent.push(Array.from(m));if(m[4]!==3)return;
+  const addr=m.slice(5,10).reduce((v,b,k)=>v+b*2**(7*k),0),len=m[10]+m[11]*128;
+  const d=Array.from({length:len},(_,k)=>mem.get(addr+k)??0),crc=(c.fsCrc(d)^0xffffffff)>>>0;
+  const reply=[0xf0,0x52,0,0x61,2,...m.slice(5,12),...c.fsPack(d),crc&127,(crc>>>7)&127,(crc>>>14)&127,(crc>>>21)&127,(crc>>>28)&15,0xf7];
+  if(c.damage)reply[20]^=1;setImmediate(()=>c.answer(reply));};
+ return {c,sent};
+}
+test('the list of loaded effects comes from the pedal’s memory, and is believed only when it fits its files',async()=>{
+ const list=Array.from({length:90},(_,k)=>['FX'+k+'.ZDL',1+k%9,k*16+5]), files=list.map(([name])=>({name}));
+ const {c,sent}=memoryPedal(list);
+ const got=await c.fsLoadedList(files);
+ assert.equal(got.size,90);for(const [n,gid,fxid] of list)assert.deepEqual({...got.get(n)},{gid,fxid});
+ assert(sent.every(m=>m[4]===3),'nothing but memory reads');
+ assert.equal(await c.fsLoadedList(files.slice(0,40)),null,'names that are not the pedal’s files');
+ c.damage=true;assert.equal(await c.fsLoadedList(files),null,'a damaged answer');
+ for(const id of [{fw:'2.00',midistomp:null},{fw:'1.10',midistomp:null},null]){
+  const o=memoryPedal(list,{PEDAL_ID:id});assert.equal(await o.c.fsLoadedList(files),null);assert.equal(o.sent.length,0,'another firmware is not asked');}
+ const s=memoryPedal(list,{PEDAL_ID:{fw:'2.10',midistomp:null}});assert.equal((await s.c.fsLoadedList(files)).size,90);
+});
+test('details are read one file at a time after Connect: what plays first, waiting while the user works',async()=>{
+ const order=[];let shown=0,saved=0;
+ const files=[{name:'Z.ZDL',id:{gid:1,fxid:1}},{name:'OTHER.ZDL',id:{gid:8,fxid:2}},{name:'OURS.ZDL',id:{gid:8,fxid:3}},{name:'PLAYS.ZDL',id:{gid:8,fxid:4}},{name:'FLST_SEQ.ZDT'}];
+ const c=context({midiOut:{},fsFiles:{files},patch:null,fsPointer:true,setTimeout,window:{},
+  sleep:ms=>new Promise(r=>setTimeout(r,1)),fsMaybeOurs:n=>n==='OURS.ZDL',fsIsThirdParty:n=>n==='OTHER.ZDL',
+  fsHead:async f=>{assert.equal(c.quietApply,true);order.push(f.name);return {gid:f.id.gid,fxid:f.id.fxid,version:'1.00'};},
+  fsSetInstalled:()=>shown++,fsRender(){},fsRenderNam(){},fxCheckRender(){},snapSave:()=>saved++,midiAction:f=>f});
+ vm.runInContext(fn('fsReadDetails')+'\n'+src.split('\n').find(l=>l.startsWith('const fsPatchId=')),c);
+ c.patch={fx:[[1,vm.runInContext('fsPatchId({gid:8,fxid:4})',c)]]};
+ const done=c.fsReadDetails(files);await new Promise(r=>setTimeout(r,20));assert.equal(order.length,0,'not while a knob is held');
+ c.fsPointer=false;await done;
+ assert.deepEqual(order,['PLAYS.ZDL','OURS.ZDL','OTHER.ZDL','Z.ZDL']);assert.equal(shown,2);assert.equal(saved,1);
+ delete files[0].info;c.fsFiles={files:[]};order.length=0;await c.fsReadDetails(files);assert.equal(order.length,0,'a newer list: stop');
+});
+test('unsaved edits stay when the bank is read silently',async()=>{
+ const {c}=silentPedal({unsavedEdits:()=>true});c.curProg=7;
+ c.readCurrent=async()=>c.mk('P7',[1,42,5,0,0,0,0,0,0,0,0]);c.askProgram=async()=>7;
+ await c.readAll();assert.equal(c.curProg,7);assert.equal(c.rereads,0);
+});
+test('a patch whose effect the pedal lacks is still recognised once loaded without it',async()=>{
+ const {c}=silentPedal();const fx=[1,42,5,6,7,0,0,0,0,0,0];
+ c.bank[1]=c.mk('Dragon',fx);const loaded=c.mk('Dragon');
+ c.libraryRaw=c.bank;c.library=c.bank.map(d=>c.decodePatch(d));
+ c.fsInstalled=new Set([9]);assert.equal(c.whichProg(loaded,null,null),1);
+ const stored=c.decodePatch(c.bank[1]).fx[0],empty=c.decodePatch(loaded).fx[0];
+ assert.equal(c.slotLoadsAs(stored,empty),true);
+ c.fsInstalled=new Set([stored[1]>>>0]);assert.equal(c.slotLoadsAs(stored,empty),false,'an installed effect taken out is an edit');
+ c.fsInstalled=null;assert.equal(c.slotLoadsAs(stored,empty),false,'and so it is while the effects are not known');
+ assert.equal(c.slotLoadsAs([1,0,23,25,20,0,0,0,0,0,0],[1,0,0,0,0,0,0,0,0,0,0]),true,'leftovers in an empty slot');
+});
+test('only a write is followed by the slow finishing command',async()=>{
+ const sent=[];const c=context({fsAsk:async b=>{sent.push(b[1]);return [0];}});vm.runInContext(fn('fsClose'),c);
+ await c.fsClose();assert.deepEqual(sent,[0x21]);await c.fsClose(true);assert.deepEqual(sent,[0x21,0x21,0x09]);
+ for(const f of ['fsWrite','fsDelete'])assert(!/fsClose\(\)/.test(fn(f)),f);
+});
 test('late-slot knob edits never emit unsupported live messages',()=>{
  const sent=[];let enables=0;const c=context({liveEditable:s=>s<3,editEnable:()=>enables++,zx:x=>x,send:x=>sent.push(x)});
  vm.runInContext(fn('sendParam'),c);
@@ -745,7 +849,7 @@ test('Connect’s effects read fills the Effects drawer, so opening it reads not
  let lists=0,heads=0;
  const files=()=>[{name:'FLST_SEQ.ZDT',size:9},{name:'Aurora.ZDL',size:23462},{name:'ZNR.ZDL',size:5000}];
  const c=context({midiOut:{},DEVID:0x61,busy:false,actionCancelled:false,fsInstalled:null,fsFiles:null,fsIndex:[],fsStock:null,fsZoomShown:false,
-  fsHeads:new Map(),LOADER:{},patch:null,
+  fsHeads:new Map(),LOADER:{},patch:null,fsLoadedList:async()=>null,
   fsLoadIndex:async()=>{},fsHeadsLoad(){},fsList:async()=>{lists++;return files();},
   fsHead:async f=>{heads++;return f.name==='Aurora.ZDL'?{gid:8,fxid:424,version:'0.01'}:{gid:1,fxid:80,version:'1.00'};},
   fsAsk:async()=>[0xf0,0x52,0,0x61,0x60,0x04,0,0,0,0,0,0,0,0,0,0,0x10,0x20,0,0,0xf7],
@@ -819,7 +923,7 @@ test('a modulation cable knows the span it moves its knob across, and a tick han
  assert.equal(r.moves,false);assert.equal(sent.length,0,'a slot that is off is not moved');
 });
 test('a file read whose block fails its checksum is read again, and progress is not counted twice',async()=>{
- const c=context({fsAsk:null});
+ const c=context({fsAsk:null,fsAskRead:b=>c.fsAsk(b)});
  const a=src.indexOf('const fsName='),z=src.indexOf('\n}',src.indexOf('async function fsReadOnce('))+2;
  vm.runInContext(src.slice(a,z).replace(/const (\w+)=/g,'var $1='),c);
  const file=Array.from({length:700},(_,i)=>(i*37)&0xff), blocks=[file.slice(0,512),file.slice(512)];

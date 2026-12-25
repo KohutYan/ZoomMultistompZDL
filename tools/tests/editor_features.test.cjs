@@ -244,6 +244,23 @@ test("connecting empties the history: what was edited offline is not the pedal's
   assert.equal(run(ctx, "undoStack.length"), 0);
 });
 
+test("a second Connect lets go of the first one's port, so no reply is heard twice", async () => {
+  const { ctx } = bootEditorVm();
+  run(ctx, "loadDemoPatch()");
+  const dump = JSON.parse(run(ctx, "JSON.stringify(Array.from(encodePatch(patch,rawPatch)))"));
+  dump[3] = 0x61;
+  run(ctx, "fsReadInstalled=async()=>{};readAll=async()=>{};");
+  const answer = d => (d[1] === 0x7e ? IDENTITY : d[4] === 0x29 ? dump : null);
+  fakePorts(ctx, "ZOOM MS Series", answer);
+  await run(ctx, "connect()");
+  run(ctx, "globalThis._first=midiIn");
+  assert.equal(run(ctx, "typeof _first.onmidimessage"), "function");
+  fakePorts(ctx, "ZOOM MS Series", answer); // the browser hands out new port objects each time
+  await run(ctx, "connect()");
+  assert.equal(run(ctx, "_first.onmidimessage"), null);
+  assert.equal(run(ctx, "typeof midiIn.onmidimessage"), "function");
+});
+
 test("loading a patch over the buffer is an edit: Undo brings the old one back", async () => {
   const { ctx } = bootEditorVm();
   run(ctx, "loadDemoPatch()");
@@ -537,9 +554,12 @@ test("a quick reconnect believes the pedal's patch number only when the stored p
   const src = PE_HTML;
   assert.match(src, /const probed=got\?await askProgram\(\):null;/);
   assert.match(src, /snapRestore\(snap,probed\)/);
-  const rule = src.slice(src.indexOf("const agrees=i=>"), src.indexOf("renderLibrary();", src.indexOf("const agrees=i=>")));
+  assert.match(src, /curProg=whichProg\(rawFromPedal,probed,snap\.cur\);/);
+  const from = src.indexOf("const agrees=i=>", src.indexOf("function whichProg("));
+  const rule = src.slice(from, src.indexOf("\n}", from));
   // The same rule, run on plain data
-  const pick = new Function("hits", "nm", "library", "probed", "snap", "N", rule.replace("curProg=", "return "));
+  const run = new Function("hits", "exact", "nm", "library", "probed", "before", rule);
+  const pick = (hits, nm, library, probed, snap) => run(hits, hits, nm, library, probed, snap.cur);
   const lib = n => Array.from({ length: 50 }, (_, i) => ({ name: n[i] || "Empty" }));
   const names = { 4: "Roland SPC" };
   assert.equal(pick([], "Roland SPC", lib(names), 4, { cur: null }, 50), 4, "edited buffer, same name: believed");
@@ -575,7 +595,7 @@ test("a damaged file list is not kept for the quick reconnect, nor believed from
   assert.equal(sound(null), false);
   const src = PE_HTML;
   assert.match(src, /if\(!fsFilesSound\(snap\.files\)\)throw/);
-  assert.match(src, /fsFilesSound\(fsFiles\.files\)\?fsFiles\.files\.map/);
+  assert.match(src, /fsFilesSound\(fsFiles\.files\)&&!fsFiles\.files\.some\(f=>f\.id&&f\.info===undefined\)\?fsFiles\.files\.map/);
 });
 
 test("a guess never decides where Store writes: it only fills in the question", () => {

@@ -147,7 +147,20 @@ read-only on the owner's pedal, 23 October 2026, with `tools/file_probe.html`:
 | `60 25 00 00 "*" 00`, then `60 26 …` | One file per reply (`60 04 25 …`): name at byte 14, size after it; all 162 files, in directory order; `60 03 7A 7F …` at the end |
 | `60 20 02` + 9 × `00` + name + `00` | Opens a file for reading |
 | `60 05 00`, `60 22 14 2F 60 00 0C 00 04 00 00 00`, `60 05 00` | One 512-byte block, in the reply to the second `60 05 00` (`60 04 22 01 …`: length, packed data, CRC32); length 0 at the end |
-| `60 21 40 00 00 00 00`, `60 09` | Close |
+| `60 21 40 00 00 00 00` | Close. `60 09` after it is only needed when something was written: it takes the pedal about 390 ms, and 12 of 12 files read the same without it (26 December 2026) |
+
+The effects the pedal has loaded can be had without opening their files.
+`03` + address (5 × 7 bits, low bits first) + length (2 × 7 bits) reads the
+pedal's memory; the reply is `02`, the same address and length, packed data
+and CRC32. On 2.10, with MIDISTOMP 2.0.5 on it, `0xC0064F04` holds 4 bytes per
+effect (effect number, 0, group; `FF FF FF FF` ends the list) and
+`0xC006570D` the file names in the same order, 13 bytes each, where a short
+name is followed by `00` and leftovers. 114 effects took 0.14 s, and all had
+the IDs in their files' headers (26 December 2026). The addresses belong to
+that firmware, so the editor asks no other, and reads the headers when the
+names don't fit the file list. Versions and knob names are only in the files:
+the editor reads those after Connect, in the background. After a power cycle
+the list was at the same addresses, again with every ID right.
 
 `FLST_SEQ.ZDT` read this way (9 blocks, every CRC correct) is byte for byte
 the file Effect Manager wrote in the second capture. So a complete backup of

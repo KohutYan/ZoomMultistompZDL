@@ -358,7 +358,7 @@
         engineButton(
           "readall",
           "Read all",
-          "Read every patch from the pedal. It plays each one for a moment: turn the amp down"
+          "Read every patch from the pedal again. The MS-70CDR does it without a sound"
         ),
         engineButton("backup", "Back up", "Save all the pedal's patches to a file")
       );
