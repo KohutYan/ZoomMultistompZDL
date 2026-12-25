@@ -7,6 +7,28 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Droplets 0.07 and Carillon 0.08: their live screens move again.** When the two got
+  new effect IDs (422 and 421), the ID inside their code stayed the old one (492 and
+  497). It is what an effect compares with the slot on the pedal's screen, so they took
+  themselves for off screen and never drew; the sound was not affected. Found by reading
+  a pedal's memory while Droplets was on its screen. In the files only that number and
+  the version changed. Droplets seen moving on an MS-70CDR with MIDISTOMP 2.0.5
+  (2026-12-26); Carillon not tried on a pedal yet. `build/tests/test_screen_ids.py` compares the two IDs for every
+  effect with a live screen.
+- **Fix: animated screens could lock the buttons on stock firmware too.** A user
+  reported a freeze when scrolling onto HorizonL. In a full-pedal emulator on
+  stock 2.10, HorizonL and Cloud do that: redrawing the screen ~30 times a
+  second leaves the pedal no time to read its buttons, so the picture keeps
+  moving but nothing responds. The slower screen below was only used with
+  MIDISTOMP; now every firmware gets about 5 frames a second. All 16 effects
+  checked in the emulator on stock 2.10 (type and cursor buttons, with each on
+  screen); not yet tried on a pedal running stock firmware.
+  Skull's animations
+  run about six times slower than before. Rebuilt, with new versions: ADSR 0.02,
+  Aurora 0.03, Carillon 0.07, Chimera 0.05, Chopdly 1.06, Cloud 0.03, Deform
+  0.06, Droplets 0.06, Horizon 0.05, HorizonL 0.04, LFO 0.04, Loop 0.07, Ring
+  0.05, Scope 0.06, Skull 0.08, Spectrum 0.05. Same sound (emulator output
+  identical to the previous builds).
 - **Spool 1.03, Spiral 1.01 and Hydra 1.01 — working Tempo above 100, MIDISTOMP SYNC, and free milliseconds:**
   their edit handlers store `raw * 0.01f`, so knob values `101..240` (`1.01..2.40`)
   tripped `zoom_param_norm01`'s `> 1.0f` fallback and were divided by 100 a second
@@ -66,6 +88,23 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   move energy to the octave up, down and the octave and a fifth, Detune a band
   sideways. Its pedal screen and editor animation draw the bands as curtains of
   light. Not yet tried on the pedal.
+
+### Build
+- **`build_all.py` no longer deletes effects.** A full build used to empty
+  `dist/` and then rebuild only its release list, which would have lost 22
+  shipped effects (the Matujuice set, ADSR, Aurora, LFO, Loop, Osc, Ring,
+  Scope, Skull, Spectrum, Tonic). Builds now only overwrite their own ZDLs;
+  remove a renamed effect's old file by hand.
+- **Release list complete:** ADSR, Aurora, LFO, Loop, Osc, Ring, Scope, Skull
+  and Spectrum added, so a full build rebuilds every shipped effect that has
+  source. Tonic stays experimental.
+- **`dist/index.json` rebuilt by every build** that succeeds; a failed index
+  update fails the build.
+- **Stack and size guards in every effect build.** All builds now stop on an
+  audio-function stack frame over 300 bytes (`build/stack_guard.py`) and on a
+  ZDL over the proven 32,126 bytes (`build/zdl_size_guard.py`); 29 builds
+  lacked the stack check and 20 the size check. Largest frame today: 272 bytes
+  (Carillon). Every ZDL in `dist/` comes out byte-identical.
 
 ### Editor
 - **Sharing patches across MS-50G, MS-60B and MS-70CDR:** Paste patch and Import

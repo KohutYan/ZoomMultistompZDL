@@ -71,7 +71,7 @@ extern unsigned int _Fx_DLY_Carillon_Info[];   /* imageInfo: the linker's symbol
 
 #define CR_MAGIC   0x4341524Cu        /* 'CARL' */
 #define CR_VERSION 1u
-#define CR_FXID    497u
+#define CR_FXID    421u
 
 #define CR_NB      32u                /* bands */
 #define CR_UPD     8u                 /* bands updated per callback */
