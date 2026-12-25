@@ -147,7 +147,7 @@ read-only on the owner's pedal, 23 October 2026, with `tools/file_probe.html`:
 | `60 25 00 00 "*" 00`, then `60 26 …` | One file per reply (`60 04 25 …`): name at byte 14, size after it; all 162 files, in directory order; `60 03 7A 7F …` at the end |
 | `60 20 02` + 9 × `00` + name + `00` | Opens a file for reading |
 | `60 05 00`, `60 22 14 2F 60 00 0C 00 04 00 00 00`, `60 05 00` | One 512-byte block, in the reply to the second `60 05 00` (`60 04 22 01 …`: length, packed data, CRC32); length 0 at the end |
-| `60 21 40 00 00 00 00`, `60 09` | Close |
+| `60 21 40 00 00 00 00` | Close. `60 09` after it is only needed when something was written: it takes the pedal about 390 ms, and 12 of 12 files read the same without it (26 December 2026) |
 
 `FLST_SEQ.ZDT` read this way (9 blocks, every CRC correct) is byte for byte
 the file Effect Manager wrote in the second capture. So a complete backup of

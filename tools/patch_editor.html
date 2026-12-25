@@ -586,7 +586,7 @@
   <span class="dspmeter" id="dspmeter" role="meter" aria-label="Estimated DSP use" aria-valuemin="0" aria-valuemax="228" hidden><span class="bar"><i></i></span><span class="txt"></span></span>
   <span id="editStatus" class="hint" role="status"></span>
   <span id="devname" class="hint">not connected</span>
-  <button id="readall" title="Read all the patches. The pedal cycles through every patch OUT LOUD (~8s) — mute your amp.">Reload bank 🔊</button>
+  <button id="readall" title="Read all the patches again. The MS-70CDR is read without a sound; another pedal may play each patch for a moment.">Reload bank</button>
   <button id="reread">Re-read patch</button>
   <span class="bar" role="group" aria-label="Pedal performance controls">
     <button id="tunerOn" title="Open the pedal tuner. Set BYPASS/MUTE TUNER on the pedal to choose dry bypass or silence. Does not change slot settings.">Bypass / Tuner</button>
@@ -689,7 +689,7 @@
         <input type="file" id="restore" accept=".syx" style="display:none">
       </div>
       <input id="bankFilter" type="search" placeholder="Filter patches…" aria-label="Filter patches" autocomplete="off">
-      <div id="librows" class="hint">Connect loads the current patch. Click <b>Reload bank</b> to list them all (pedal cycles out loud — mute your amp).</div>
+      <div id="librows" class="hint">Connect loads the current patch. Click <b>Reload bank</b> to list them all.</div>
     </div>
   </section>
   <div class="slots" id="slots"></div>
@@ -848,7 +848,7 @@
   <canvas id="connectCanvas" width="128" height="64" aria-hidden="true"></canvas>
   <h2 id="connectTitle" aria-live="polite">Connecting</h2>
   <ol id="connectSteps"></ol>
-  <p id="connectHint" class="hint">Turn your amp down: reading the patches plays each one for a moment.</p>
+  <p id="connectHint" class="hint">The MS-70CDR is read without a sound. Another pedal may play each patch for a moment: turn your amp down first.</p>
 </dialog>
 <dialog id="supportDialog" aria-labelledby="supportTitle">
   <form method="dialog">
@@ -1177,6 +1177,30 @@ function likelyProg(){
 }
 // Does the edit buffer differ from the patch it belongs to on the pedal: name, tempo, any slot's effect,
 // on/off or values, or the MIDISTOMP routing. null when it cannot be told (no patch, or which stored patch it is cannot be known).
+// Whether a slot the pedal plays is what loading the stored slot gives. Loading drops an effect the pedal does
+// not have, and leftover values in an empty slot; reading the patch as stored (readStored) still shows both.
+function slotLoadsAs(stored,played){
+  const id=f=>f?f[1]>>>0:0, want=id(stored), got=id(played);
+  if(!got&&(!want||(!!fsInstalled&&!fsInstalled.has(want))))return true;
+  return want===got&&stored.every((v,k)=>(v|0)===(played[k]|0));
+}
+const patchLoadsAs=(stored,played)=>!!stored&&!!played&&!stored.g1&&!played.g1
+  &&(stored.name||"").trim()===(played.name||"").trim()&&(stored.tempo||120)===(played.tempo||120)
+  &&[0,1,2,3,4,5].every(s=>slotLoadsAs(stored.fx[s],played.fx[s]));
+// The number of the patch in the pedal's buffer (raw), from the stored patches: the pedal's own answer (probed)
+// is believed when the patch of that number agrees with the buffer, or, when none does (unsaved edits), has its
+// name; then the number it had before, then the only one that agrees. Identical patches cannot be told apart by
+// content: null then, and Store asks where, rather than naming a patch the pedal may not be on.
+function whichProg(raw,probed,before){
+  if(!raw)return null;
+  const buf=raw.length===146?decodePatch(raw):null, all=[...Array(bankSize()).keys()].filter(i=>libraryRaw[i]);
+  const exact=all.filter(i=>raw.every((b,k)=>b===libraryRaw[i][k]));
+  const hits=all.filter(i=>exact.includes(i)||patchLoadsAs(library[i],buf));
+  const nm=((buf||{}).name||"").trim();
+  const agrees=i=>hits.length?hits.includes(i):!!nm&&!!library[i]&&(library[i].name||"").trim()===nm;
+  return probed!=null&&agrees(probed)?probed:before!=null&&hits.includes(before)?before
+    :exact.length===1?exact[0]:hits.length===1?hits[0]:null;
+}
 function bufferDiffersFromStored(){
   if(!patch||patch.g1)return null;
   const at=likelyProg();
@@ -1186,7 +1210,7 @@ function bufferDiffersFromStored(){
   const stored=library[at]||decodePatch(raw);
   if((stored.name||"").trim()!==(patch.name||"").trim())return true;
   if((stored.tempo||120)!==(patch.tempo||120))return true;
-  return slotsChanged(stored,patch).length>0||mstUnsaved(raw);
+  return slotsChanged(stored,patch).some(s=>!slotLoadsAs(stored.fx[s],patch.fx[s]))||mstUnsaved(raw);
 }
 // Edits that only the pedal's edit buffer (or this page) holds: what the "Unsaved changes" label shows.
 function unsavedEdits(){
@@ -1495,18 +1519,7 @@ async function snapRestore(snap,probed){
     const raws=snap.raws.map(b=>Array.from(atob(b),c=>c.charCodeAt(0)));
     if(raws.some(d=>d.length<L))return false;
     for(let i=0;i<N;i++){libraryRaw[i]=raws[i];library[i]=decodePatch(raws[i]);noteSeenIds(raws[i]);}
-    // Which patch the pedal is on: the one it was on if that still matches its buffer, else whichever does.
-    // Identical patches (several "Empty" ones, say) cannot be told apart by content: then the number stays
-    // unknown and Store asks where, rather than naming a patch the pedal may not be on.
-    const same=d=>!!d&&rawFromPedal.every((b,k)=>b===d[k]);
-    const hits=[];for(let i=0;i<N;i++)if(same(libraryRaw[i]))hits.push(i);
-    // The pedal's own answer is believed when the stored patch of that number agrees with the buffer: equal
-    // to it, or, when the buffer equals none (unsaved edits), of the same name. Among identical patches it
-    // is what tells them apart.
-    const nm=(patch&&patch.name||"").trim();
-    const agrees=i=>hits.length?hits.includes(i):!!nm&&!!library[i]&&(library[i].name||"").trim()===nm;
-    curProg=probed!=null&&probed<N&&agrees(probed)?probed
-      :snap.cur!=null&&hits.includes(snap.cur)?snap.cur:hits.length===1?hits[0]:null;
+    curProg=whichProg(rawFromPedal,probed,snap.cur);
     renderLibrary();
     loaderStep("bank","done",N+" of "+N+" · from the last read");
     if(DEVID===0x61){
@@ -1728,6 +1741,9 @@ async function connect(opts){
       out=out||acc.outputs.values().next().value;
     }
     if(!inp||!out){ failed="none"; return; }
+    // Each request for MIDI gives its own port objects: the ones of an earlier Connect would go on hearing
+    // the pedal, and every reply would count twice (232 files instead of 116).
+    if(midiIn&&midiIn!==inp)midiIn.onmidimessage=null;
     midiIn=inp; midiOut=out; rxCount=0;
     refreshCtrlInputs();
     if($("ctrlin") && $("ctrlin").value) bindCtrlInput($("ctrlin").value);
@@ -1789,8 +1805,7 @@ async function connect(opts){
       if(PEDAL_ID){log("identity: answered on the second request");loaderStep("pedal","done",PEDAL_ID.model+(PEDAL_ID.fw?" · "+fwLabel(PEDAL_ID):""));}
     }
     // Then everything else, so one Connect fills the editor: the effects on the pedal (quiet), then all 50
-    // patches. Reading a stored patch means a program change to it, so the pedal plays each one for a moment:
-    // the dialog says to turn the amp down first.
+    // patches: without a sound where the pedal allows it (readStored), else by a program change to each.
     // Connect already holds the MIDI lock (midiAction(connect)): call these directly, or midiAction refuses them.
     const snap=quick&&got&&PEDAL_ID?snapLoad():null;
     if(snap&&await snapRestore(snap,probed)){
@@ -1949,6 +1964,7 @@ var g1AckWaiter=null;
 function handleSysex(m){
   if(g1AckWaiter && m.length===7 && m[1]===0x52 && m[3]===DEVID && m[4]===0x00 && m[5]===0x00){ g1AckWaiter(); return; }
   if(fsWaiter && m[1]===0x52 && m[3]===DEVID && m[4]===0x60){ fsWaiter(m); return; }
+  if(m[1]===0x52 && m[3]===DEVID && m[4]===0x08){ if(storedWaiter)storedWaiter(m); return; }
   if(m[1]===0x52 && m[3]===DEVID && m[4]===0x28 && m.length===patchLen()){
     const received=m.slice(0,patchLen()); noteSeenIds(received);
     if(pendingDump){
@@ -2539,8 +2555,66 @@ async function readOnce(i,settle,timeout){   // PC to slot i, request, await one
   if(!d && badDumpSeq!==seq) badBank[i]=lastBadBytes;   // answered, in a format we can't read
   return (d&&d.length>=patchLen()) ? d.slice(0,patchLen()) : null;
 }
+// A stored patch as the pedal keeps it, by its number: 09 00 00 <slot>, answered 08 00 00 <slot> <length>
+// <the packed patch> <CRC32>. It changes neither the patch the pedal plays nor its edit buffer (MS-70CDR 2.10 with
+// MIDISTOMP, 2026-12-26: all 50 in 1.2 s). Only ever ask with 09: 08 towards the pedal is a write.
+// Gives the 146 bytes a dump of that patch would have, or null.
+let storedWaiter=null;
+async function readStored(i,timeout=300,tries=2){
+  if(storedJustNow())await storeSettled();
+  for(let k=0;k<tries;k++){
+    const m=await new Promise((res,rej)=>{
+      const end=v=>{clearTimeout(t);storedWaiter=null;res(v);};
+      const t=setTimeout(()=>end(null),timeout);
+      storedWaiter=m=>{if(m[7]===i)end(m);};
+      try{send(zx([0x09,0,0,i]));}catch(e){end(null);rej(e);}
+    });
+    const raw=storedRaw(m);
+    if(raw)return raw;
+  }
+  return null;
+}
+function storedRaw(m){
+  if(!m||m.length!==156||m[8]+m[9]*128!==122)return null;
+  const body=m.slice(10,150), t=m.slice(150,155);
+  const crc=(t[0]+(t[1]<<7)+(t[2]<<14)+(t[3]<<21)+((t[4]&0x0f)<<28))>>>0;
+  return ((crc^0xffffffff)>>>0)===fsCrc(fsUnpack(body).slice(0,122))?[0xf0,0x52,0,DEVID,0x28,...body,0xf7]:null;
+}
+// Whether this pedal answers that read. A no is asked again next time: it may only have been busy.
+let silentFor="";
+async function canReadSilently(){
+  if(!midiOut||g1fam()||bankSize()!==50)return false;
+  const who=DEVID+":"+(PEDAL_ID&&PEDAL_ID.fw||"");
+  if(silentFor!==who&&await readStored(0))silentFor=who;
+  return silentFor===who;
+}
+// Reading the bank only leaves the current patch, and loses its unsaved changes, on a pedal without that read.
+const mayReadBank=async what=>await canReadSilently()||mayLeavePatch(what);
+async function readAllSilently(){
+  const N=bankSize(), t0=performance.now(), miss=[];
+  snapRestoredAt=0;badBank=[];badLogged.clear();
+  busy=true;busySince=t0;
+  for(let i=0;i<N;i++){
+    loaderProgress("bank",i,N);
+    const d=await readStored(i);
+    libraryRaw[i]=d;library[i]=d?decodePatch(d):null;
+    if(d)noteSeenIds(d);else miss.push(i);
+    if(i%10===9)renderLibrary();
+    loaderProgress("bank",i+1,N,d?library[i].name:"no reply");
+  }
+  // Which patch it is on: one chosen on the pedal itself is not announced, so it is asked
+  const buffer=await readCurrent(80,1600), probed=buffer?await askProgram():null, before=curProg;
+  const at=whichProg(buffer,probed,before);
+  curProg=at!=null?at:probed==null?before:null;
+  busy=false;
+  if(curProg!==before||!unsavedEdits())await reread();
+  renderLibrary();
+  log(`bank read in ${((performance.now()-t0)/1000).toFixed(1)}s, without changing the patch`
+    +(miss.length?` — no reply from slot(s) ${miss.map(i=>i+1).join(",")} (Reload bank to retry)`:""),miss.length?"warn":undefined);
+}
 async function readAll(){
   if(!midiOut){banner("Connect MIDI first.");return;}
+  if(await canReadSilently())return readAllSilently();
   const N=bankSize();
   snapRestoredAt=0;                             // the bank is being read from the pedal itself now
   log(`reading bank — the pedal will cycle through all ${N} patches OUT LOUD (mute your amp). ~${N===50?8:15}s…`,"warn");
@@ -2625,7 +2699,7 @@ async function writeRaw(i,raw){              // write raw 146-byte dump, store t
 }
 async function backupBank(){
   if(!midiOut){banner("Connect MIDI first.");return;}
-  if(!mayLeavePatch("The backup plays through every patch, which"))return;
+  if(!await mayReadBank("The backup plays through every patch, which"))return;
   await readAll();                           // populates libraryRaw + library
   const bytes=[];
   let n=0;
@@ -3091,11 +3165,12 @@ function llAdd(raw,fi){
 }
 async function llSaveFromPedal(i,fi){          // pedal slot -> library (fresh read)
   if(!midiOut){banner("Connect MIDI first.");return;}
-  if(!mayLeavePatch("Copying a patch from the pedal takes its stored version, which"))return;
-  const d=await readOnce(i,60,1200);
-  if(!d){log(`library: couldn't read slot #${i+1} from the pedal — not saved`,"warn");await refreshCurrent();return;}
+  const silent=await canReadSilently();
+  if(!silent&&!mayLeavePatch("Copying a patch from the pedal takes its stored version, which"))return;
+  const d=silent?await readStored(i):await readOnce(i,60,1200);
+  if(!d){log(`library: couldn't read slot #${i+1} from the pedal — not saved`,"warn");if(!silent)await refreshCurrent();return;}
   libraryRaw[i]=d; library[i]=decodePatch(d); renderLibrary();
-  llAdd(d,fi); await refreshCurrent();
+  llAdd(d,fi); if(!silent)await refreshCurrent();
 }
 async function llWriteToSlot(fi,k,slot){       // library -> pedal slot (verified)
   const ent=(LLIB.folders[fi]||{}).patches?.[k]; if(!ent)return;
@@ -3127,7 +3202,7 @@ async function llLoadToEditor(fi,k){                 // library -> edit buffer (
 }
 async function llSaveBank(){                   // whole pedal bank -> current folder
   if(!midiOut){banner("Connect MIDI first.");return;}
-  if(!confirm(`Read the whole pedal bank and save every patch into "${LLIB.folders[curFolder].name}"?`+unsavedNote()))return;
+  if(!confirm(`Read the whole pedal bank and save every patch into "${LLIB.folders[curFolder].name}"?`+(await canReadSilently()?"":unsavedNote())))return;
   await readAll();
   let n=0;
   for(let i=0;i<bankSize();i++) if(libraryRaw[i]){
@@ -5384,7 +5459,7 @@ function syncMotionControl(){
   syncMotionControl();
 })();
 
-$("readall").onclick=midiAction(()=>{if(!midiOut||mayLeavePatch("Reading all patches plays through every one, which"))return readAll();});
+$("readall").onclick=midiAction(async()=>{if(!midiOut||await mayReadBank("Reading all patches plays through every one, which"))return readAll();});
 $("backup").onclick=midiAction(backupBank);
 $("restoreBtn").onclick=()=>$("restore").click();
 $("clearBank").onclick=midiAction(clearBank);
@@ -5461,7 +5536,9 @@ const fsName=n=>[...Array.from(n,c=>c.charCodeAt(0)),0];
 function fsPack(bytes){const out=[];for(let i=0;i<bytes.length;i+=7){const g=bytes.slice(i,i+7);let hi=0;g.forEach((b,j)=>{if(b&0x80)hi|=1<<(6-j);});out.push(hi,...g.map(b=>b&0x7f));}return out;}
 function fsUnpack(bytes){const out=[];for(let i=0;i<bytes.length;i+=8)for(let j=1;j<8&&i+j<bytes.length;j++)out.push(bytes[i+j]|(bytes[i]&(1<<(7-j))?0x80:0));return out;}
 function fsCrc(bytes){let c=0xffffffff;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xedb88320:c>>>1;}return (c^0xffffffff)>>>0;}
-async function fsClose(){await fsAsk([0x60,0x21,0x40,0,0,0,0]);await fsAsk([0x60,0x09]);}
+// 60 09 finishes a write and takes the pedal about 0.4 s: after a read there is nothing to finish, and leaving it
+// out makes a file header 34 ms instead of 426 (MS-70CDR 2.10, 2026-12-26).
+async function fsClose(wrote){await fsAsk([0x60,0x21,0x40,0,0,0,0]);if(wrote)await fsAsk([0x60,0x09]);}
 async function fsList(){
   const files=[];let r=await fsAsk([0x60,0x25,0,0,...fsName("*")]);
   for(let g=0;r&&g<600;g++){
@@ -5520,16 +5597,16 @@ async function fsWrite(name,data){
   fsHeads.delete(name.toUpperCase());fsHeadsSave();
   for(const body of [[0x60,0x25,0,0,...fsName(name)],[0x60,0x05,0],[0x60,0x27],[0x60,0x24,...fsName(name)],
                      [0x60,0x20,0x01,0,0,0,0,0,0,0,0,0,...fsName(name)],[0x60,0x05,0]])
-    if(!await fsAsk(body)){await fsClose();throw new Error("No reply from the pedal before writing "+name+"; nothing was written.");}
+    if(!await fsAsk(body)){await fsClose(true);throw new Error("No reply from the pedal before writing "+name+"; nothing was written.");}
   fsProg("Writing "+name,data.length);
   for(let at=0;at<data.length;at+=512){
     const part=data.slice(at,at+512), crc=(fsCrc(part)^0xffffffff)>>>0;
     const block=[0x60,0x23,0x40,0,0,0,0,part.length&0x7f,(part.length>>7)&0x7f,0,0,0,...fsPack(part),
                  crc&0x7f,(crc>>>7)&0x7f,(crc>>>14)&0x7f,(crc>>>21)&0x7f,(crc>>>28)&0x0f];
-    if(!await fsAsk(block,3000)||!await fsAsk([0x60,0x05,0])){await fsClose();throw new Error("The pedal stopped answering while writing "+name+".");}
+    if(!await fsAsk(block,3000)||!await fsAsk([0x60,0x05,0])){await fsClose(true);throw new Error("The pedal stopped answering while writing "+name+".");}
     fsProgAdd(part.length);
   }
-  await fsClose();
+  await fsClose(true);
   fsProg("Checking "+name+" (reading it back)",data.length);
   const back=await fsRead(name,256,fsProgAdd);
   if(back.length!==data.length||back.some((b,i)=>b!==data[i]))throw new Error(name+" read back different from what was written.");
@@ -5537,7 +5614,7 @@ async function fsWrite(name,data){
 async function fsDelete(name){
   fsHeads.delete(name.toUpperCase());fsHeadsSave();
   await fsAsk([0x60,0x25,0,0,...fsName(name)]);await fsAsk([0x60,0x05,0]);await fsAsk([0x60,0x27]);
-  await fsAsk([0x60,0x24,...fsName(name)]);await fsClose();
+  await fsAsk([0x60,0x24,...fsName(name)]);await fsClose(true);
 }
 function fsInfo(b){
   if(!b||b.length<0x50||String.fromCharCode(...b.slice(4,8))!=="SIZE")return null;
@@ -5799,7 +5876,7 @@ async function fsReadInstalled(){
     const rest=files.filter(f=>{if(!/\.ZDL$/i.test(f.name))return false;const k=fsHeads.get(f.name.toUpperCase());
       return !(k&&k.size===f.size&&(typeof fsIsThirdParty!=="function"||!fsIsThirdParty(f.name,k.info)||k.fx!==undefined));});
     LOADER.files=files.filter(f=>/\.ZDL$/i.test(f.name)).length;
-    if(rest.length>10)banner(`Reading which effects are on the pedal (${rest.length} files, about ${Math.ceil(rest.length*0.7)} s). This browser keeps Zoom's, so next time is quick.`);
+    if(rest.length>10)banner(`Reading which effects are on the pedal (${rest.length} files, about ${Math.ceil(rest.length*0.11)} s). This browser keeps Zoom's, so next time is quick.`);
     for(const [i,f] of rest.entries()){
       if(actionCancelled)return;
       if(i%10===0)log(`effects on the pedal: reading ${i+1} of ${rest.length}…`);

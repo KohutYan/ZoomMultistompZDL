@@ -95,7 +95,7 @@ test('Read all on Connect: an edit buffer matching none of the fifty goes back, 
    zx:b=>[0xf0,0x52,0,97,...b,0xf7],send:m=>sent.push(Array.from(m))});
   vm.runInContext(codec+'\n'+fn('emptyPatch')+';globalThis.mk=n=>{const p=emptyPatch();p.name=n;return encodePatch(p);};globalThis.bank=Array.from({length:50},(_,k)=>mk("P"+k));'+fn('readAll'),c);
   const buffer=match?c.bank[7]:c.mk('Edited');
-  c.readCurrent=async()=>buffer;c.readOnce=async k=>c.bank[k];
+  c.canReadSilently=async()=>false;c.readCurrent=async()=>buffer;c.readOnce=async k=>c.bank[k];
   await c.readAll();
   const writes=sent.filter(m=>m.length===146);
   if(match){assert.equal(c.curProg,7);assert.equal(writes.length,0);}
@@ -103,6 +103,59 @@ test('Read all on Connect: an edit buffer matching none of the fifty goes back, 
  }
 });
 
+const silentPedal=(over={})=>{
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch'));
+ const sent=[];const c=context({DEVID:97,midiOut:{},READ_ONLY:false,curProg:null,PEDAL_ID:{fw:'M205'},library:[],libraryRaw:[],badBank:[],badLogged:new Set(),
+  fsInstalled:null,snapRestoredAt:0,g1fam:()=>false,bankSize:()=>50,storedJustNow:()=>false,storeSettled:async()=>{},
+  log:()=>{},banner:()=>{},renderLibrary:()=>{},rereads:0,noteSeenIds:()=>{},loaderProgress:()=>{},unsavedEdits:()=>false,mayLeavePatch:()=>false,
+  zx:b=>[0xf0,0x52,0,97,...b,0xf7],...over});
+ c.reread=async()=>{c.rereads++;};
+ vm.runInContext(codec+'\n'+['emptyPatch','fsPack','fsUnpack','fsCrc','readStored','storedRaw','canReadSilently','readAllSilently','readAll','slotLoadsAs','whichProg'].map(fn).join('\n')
+  +'\nlet storedWaiter=null,silentFor="";'+src.match(/const patchLoadsAs=[\s\S]*?;\n/)[0]
+  +';globalThis.mk=(n,fx)=>{const p=emptyPatch();p.name=n;if(fx)p.fx[0]=fx;return encodePatch(p);};globalThis.answer=m=>storedWaiter&&storedWaiter(m);',c);
+ c.bank=Array.from({length:50},(_,k)=>c.mk('P'+k));
+ c.reply=i=>{const body=c.bank[i].slice(5,145),crc=(c.fsCrc(c.fsUnpack(body).slice(0,122))^0xffffffff)>>>0;
+  return [0xf0,0x52,0,97,8,0,0,i,122,0,...body,crc&127,(crc>>>7)&127,(crc>>>14)&127,(crc>>>21)&127,(crc>>>28)&15,0xf7];};
+ c.send=m=>{sent.push(Array.from(m));if(m[4]===9)setImmediate(()=>c.answer(c.hear?c.hear(m[7]):c.reply(m[7])));};
+ return {c,sent};
+};
+test('the bank is read without a program change or a write, and the patch it is on is found',async()=>{
+ const {c,sent}=silentPedal();c.readCurrent=async()=>c.bank[7];c.askProgram=async()=>7;
+ await c.readAll();
+ assert.equal(c.curProg,7);assert.deepEqual(Array.from(c.libraryRaw,d=>c.decodePatch(d).name),Array.from({length:50},(_,k)=>'P'+k));
+ assert.deepEqual(Array.from(c.libraryRaw[7]),Array.from(c.bank[7]),'the same 146 bytes as a dump');
+ assert(sent.every(m=>m[0]===0xf0&&m[4]===9&&m.length===9),'only the read command went out');
+ assert.equal(c.rereads,1);
+});
+test('a patch read silently is asked for again when damaged, and the bank falls back when the pedal has no such read',async()=>{
+ const {c,sent}=silentPedal();let bad=1;
+ c.hear=i=>{const m=c.reply(i);if(i===3&&bad-->0)m[60]^=1;return m;};
+ assert.deepEqual(Array.from(await c.readStored(3)),Array.from(c.bank[3]));assert.equal(sent.length,2);
+ c.hear=i=>{const m=c.reply(i);m[60]^=1;return m;};assert.equal(await c.readStored(3),null,'never a damaged patch');
+ assert.equal(await c.canReadSilently(),false);
+ c.hear=null;assert.equal(await c.canReadSilently(),true,'asked again later: it may only have been busy');
+});
+test('unsaved edits stay when the bank is read silently',async()=>{
+ const {c}=silentPedal({unsavedEdits:()=>true});c.curProg=7;
+ c.readCurrent=async()=>c.mk('P7',[1,42,5,0,0,0,0,0,0,0,0]);c.askProgram=async()=>7;
+ await c.readAll();assert.equal(c.curProg,7);assert.equal(c.rereads,0);
+});
+test('a patch whose effect the pedal lacks is still recognised once loaded without it',async()=>{
+ const {c}=silentPedal();const fx=[1,42,5,6,7,0,0,0,0,0,0];
+ c.bank[1]=c.mk('Dragon',fx);const loaded=c.mk('Dragon');
+ c.libraryRaw=c.bank;c.library=c.bank.map(d=>c.decodePatch(d));
+ c.fsInstalled=new Set([9]);assert.equal(c.whichProg(loaded,null,null),1);
+ const stored=c.decodePatch(c.bank[1]).fx[0],empty=c.decodePatch(loaded).fx[0];
+ assert.equal(c.slotLoadsAs(stored,empty),true);
+ c.fsInstalled=new Set([stored[1]>>>0]);assert.equal(c.slotLoadsAs(stored,empty),false,'an installed effect taken out is an edit');
+ c.fsInstalled=null;assert.equal(c.slotLoadsAs(stored,empty),false,'and so it is while the effects are not known');
+ assert.equal(c.slotLoadsAs([1,0,23,25,20,0,0,0,0,0,0],[1,0,0,0,0,0,0,0,0,0,0]),true,'leftovers in an empty slot');
+});
+test('only a write is followed by the slow finishing command',async()=>{
+ const sent=[];const c=context({fsAsk:async b=>{sent.push(b[1]);return [0];}});vm.runInContext(fn('fsClose'),c);
+ await c.fsClose();assert.deepEqual(sent,[0x21]);await c.fsClose(true);assert.deepEqual(sent,[0x21,0x21,0x09]);
+ for(const f of ['fsWrite','fsDelete'])assert(!/fsClose\(\)/.test(fn(f)),f);
+});
 test('late-slot knob edits never emit unsupported live messages',()=>{
  const sent=[];let enables=0;const c=context({liveEditable:s=>s<3,editEnable:()=>enables++,zx:x=>x,send:x=>sent.push(x)});
  vm.runInContext(fn('sendParam'),c);
