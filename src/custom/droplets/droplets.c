@@ -69,7 +69,7 @@ extern unsigned int _Fx_DLY_Droplets_Info[];   /* imageInfo: the linker's symbol
 
 #define DR_MAGIC   0x44524F50u        /* 'DROP' */
 #define DR_VERSION 1u
-#define DR_FXID    492u
+#define DR_FXID    422u
 
 #define DR_RING       262144u         /* int16 ring, 512 KB, ~5.9 s */
 #define DR_MASK       (DR_RING - 1u)

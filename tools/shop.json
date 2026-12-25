@@ -89,7 +89,7 @@
    "group": "Delays and loopers",
    "text": "A granular delay: short grains sprayed from the last 2.5 s, with pitch steps and patterns, scan, randomness and feedback. Feedback at 100 freezes the buffer.",
    "file": "Droplets.ZDL",
-   "version": "0.06",
+   "version": "0.07",
    "id": 4981520,
    "cost": 50.0,
    "knobs": [
@@ -737,7 +737,7 @@
    "group": "Filters, resonators and voices",
    "text": "A resonant filter bank: 32 narrow filters from C2 to C8, snapped to a key and scale. A filter at low Decay, ringing bells turned up.",
    "file": "Carillon.ZDL",
-   "version": "0.07",
+   "version": "0.08",
    "id": 4850448,
    "cost": 40.0,
    "knobs": [

@@ -7,6 +7,14 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Droplets 0.07 and Carillon 0.08: their live screens move again.** When the two got
+  new effect IDs (422 and 421), the ID inside their code stayed the old one (492 and
+  497). It is what an effect compares with the slot on the pedal's screen, so they took
+  themselves for off screen and never drew; the sound was not affected. Found by reading
+  a pedal's memory while Droplets was on its screen. In the files only that number and
+  the version changed. Droplets seen moving on an MS-70CDR with MIDISTOMP 2.0.5
+  (2026-12-26); Carillon not tried on a pedal yet. `build/tests/test_screen_ids.py` compares the two IDs for every
+  effect with a live screen.
 - **Fix: animated screens could lock the buttons on stock firmware too.** A user
   reported a freeze when scrolling onto HorizonL. In a full-pedal emulator on
   stock 2.10, HorizonL and Cloud do that: redrawing the screen ~30 times a

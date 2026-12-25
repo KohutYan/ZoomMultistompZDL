@@ -41,9 +41,9 @@
    "name": "Carillon",
    "gid": 8,
    "fxid": 421,
-   "version": "0.07",
+   "version": "0.08",
    "bytes": 25846,
-   "sha256": "e13899c629ea4337e28805c67cd9ff8a57c9d458cb25a3148d26ba19648cedf0"
+   "sha256": "21f1c605cd0bbc489c54e9110dcebae6a4bd37fbd588e8131e7909bf4cc6edd7"
   },
   {
    "file": "Chimera.ZDL",
@@ -122,9 +122,9 @@
    "name": "Droplets",
    "gid": 8,
    "fxid": 422,
-   "version": "0.06",
+   "version": "0.07",
    "bytes": 25962,
-   "sha256": "668ecce3a061d444ec0765963d7441074b89d1cfa16f5596b65e34b55c7d6514"
+   "sha256": "0f9d84c49cdfc47e77dde1fb6629d29fe061b57a6754a547d85e913eebc4c867"
   },
   {
    "file": "DualShft.ZDL",

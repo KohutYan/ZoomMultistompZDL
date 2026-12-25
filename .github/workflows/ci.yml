@@ -44,4 +44,4 @@ jobs:
         run: npm run test:smoke
 
       - name: Run hermetic Python ZDL linker tests
-        run: python3 -m unittest build/tests/test_init_materialize.py build/tests/test_parameter_safety.py build/tests/test_selector_metadata.py
+        run: python3 -m unittest build/tests/test_init_materialize.py build/tests/test_parameter_safety.py build/tests/test_selector_metadata.py build/tests/test_screen_ids.py
