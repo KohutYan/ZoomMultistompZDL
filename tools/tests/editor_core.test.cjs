@@ -728,7 +728,11 @@ test("targets read as the pedal's CC chart names them", () => {
 });
 
 test("templates: what each fills in, and why one does not fit", () => {
-  const fx = (name, on, ...params) => ({ name, on, params: params.map(([n, value, max = 100]) => ({ name: n, value, max })) });
+  const fx = (name, on, ...params) => ({
+    name,
+    on,
+    params: params.map(([n, value, max = 100]) => ({ name: n, value, max }))
+  });
   const get = (ctx, control = "down") => Object.fromEntries(core.performTemplates(ctx, control).map(t => [t.key, t]));
   const uro = fx("Uroboros", true, ["Mode", 44], ["Repeat", 36], ["Intens", 21], ["Echo", 35], ["Reverb", 6]);
   let t = get({ slots: [uro, null, null, null, null, null] });
@@ -738,21 +742,37 @@ test("templates: what each fills in, and why one does not fit", () => {
   assert.equal(t.momentary.target, 14);
   assert.deepEqual([t.momentary.moves.holdAction.value, t.momentary.moves.holdRelease.value], [1, 0]);
   assert.match(t.momentary.note, /Uroboros is on/);
-  assert.deepEqual([t.bar.moves.pressAction.next, t.bar.moves.pressFollow.next, t.bar.moves.pressFollow.value], [5, 6, 0]);
+  assert.deepEqual(
+    [t.bar.moves.pressAction.next, t.bar.moves.pressFollow.next, t.bar.moves.pressFollow.value],
+    [5, 6, 0]
+  );
   assert.match(t.crossfade.why, /Parallel or Split/);
   // The footswitch does Momentary by itself
   assert.deepEqual(get({ slots: [uro] }, "footswitch").momentary.moves, {});
 
   // A mix comes before a level, one already at the top is passed over, and never above 100 of 150
-  t = get({ slots: [fx("Drive", true, ["Level", 80, 150]), fx("Verb", true, ["Mix", 100]), fx("Dly", false, ["Time", 1], ["Mix", 30])], mode: 1 });
+  t = get({
+    slots: [
+      fx("Drive", true, ["Level", 80, 150]),
+      fx("Verb", true, ["Mix", 100]),
+      fx("Dly", false, ["Time", 1], ["Mix", 30])
+    ],
+    mode: 1
+  });
   assert.equal(t.swell.target, 36);
   assert.equal(t.bar.target, 34, "the effect that is off is the one to play in");
   assert.equal(t.bar.note, "");
-  assert.deepEqual([t.crossfade.target, t.crossfade.moves.pressAction.value, t.crossfade.moves.holdAction.value], [86, 100, 0]);
+  assert.deepEqual(
+    [t.crossfade.target, t.crossfade.moves.pressAction.value, t.crossfade.moves.holdAction.value],
+    [86, 100, 0]
+  );
   t = get({ slots: [fx("Drive", true, ["Level", 80, 150])], mode: 2, out: 2 });
   assert.equal(t.swell.moves.pressAction.value, 100);
   assert.match(t.crossfade.why, /Split output/);
-  assert.ok(get({ slots: [fx("Fuzz", true, ["Gain", 20], ["F.B", 10])] }).swell.why, "gain and feedback are not raised");
+  assert.ok(
+    get({ slots: [fx("Fuzz", true, ["Gain", 20], ["F.B", 10])] }).swell.why,
+    "gain and feedback are not raised"
+  );
   t = get({ slots: [null, null] });
   assert.ok(t.swell.why && t.momentary.why && t.bar.why && t.crossfade.why);
 
@@ -1069,7 +1089,13 @@ test("the way in: reconnect after a reload, ask once a tab, never over a link or
 test("one-bit shapes: a line keeps both ends, an oval and a rectangle keep to their box, a fill stops at a wall", () => {
   assert.deepEqual(core.bitLine(3, 3, 3, 3), [[3, 3]]);
   const line = core.bitLine(9, 1, 0, 5);
-  assert.deepEqual([line[0], line.at(-1)], [[9, 1], [0, 5]]);
+  assert.deepEqual(
+    [line[0], line.at(-1)],
+    [
+      [9, 1],
+      [0, 5]
+    ]
+  );
   for (let i = 1; i < line.length; i++)
     assert.ok(Math.abs(line[i][0] - line[i - 1][0]) <= 1 && Math.abs(line[i][1] - line[i - 1][1]) <= 1, "no gap");
   for (const shape of [core.bitRect, core.bitOval]) {
@@ -1100,8 +1126,31 @@ test("an image turns to dots: a plain cut without them, the same share of light 
   assert.ok(Math.abs(share(dots, 8, 24) - 0.25) < 0.05, String(share(dots, 8, 24)));
   assert.ok(Math.abs(share(dots, 40, 56) - 0.75) < 0.05, String(share(dots, 40, 56)));
   assert.ok(share(core.bitsFromGray(ramp, w, h, { brightness: 80 }), 0, w) > share(dots, 0, w));
-  assert.equal(share(core.bitsFromGray(ramp.map(() => 0), w, h), 0, w), 0, "a black image stays black");
-  assert.equal(share(core.bitsFromGray(ramp.map(() => 255), w, h), 0, w), 1);
+  assert.equal(
+    share(
+      core.bitsFromGray(
+        ramp.map(() => 0),
+        w,
+        h
+      ),
+      0,
+      w
+    ),
+    0,
+    "a black image stays black"
+  );
+  assert.equal(
+    share(
+      core.bitsFromGray(
+        ramp.map(() => 255),
+        w,
+        h
+      ),
+      0,
+      w
+    ),
+    1
+  );
 });
 
 test("a drawing goes over its base and both flip the same way", () => {
@@ -1124,8 +1173,7 @@ test("stereo badge: says what is known, follows a Mode knob, and never guesses",
 });
 
 test("stereo.json: every entry is an effect the editor knows, and a switch is one of its knobs", () => {
-  const read = f =>
-    JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8"));
+  const read = f => JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8"));
   const { effects } = read("stereo.json"),
     db = read("effects_db.json");
   const byId = Object.fromEntries([...db.custom, ...db.stock].map(e => [e.id, e]));

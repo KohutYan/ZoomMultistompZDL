@@ -4,14 +4,16 @@
   "description": "Development tooling for the MultiStomp Studio editor shell (tools/editor). The editor itself needs no build.",
   "scripts": {
     "test": "node --test tools/tests/*.test.cjs",
-    "lint": "eslint tools/editor tools/tests/editor_core.test.cjs tools/tests/editor_shell.smoke.mjs",
-    "format": "prettier --write \"tools/editor/**/*.{js,css}\" tools/tests/editor_core.test.cjs tools/tests/editor_shell.smoke.mjs",
-    "format:check": "prettier --check \"tools/editor/**/*.{js,css}\" tools/tests/editor_core.test.cjs tools/tests/editor_shell.smoke.mjs"
+    "test:smoke": "node tools/tests/run_smoke.mjs",
+    "lint": "eslint tools/editor tools/tests/editor_core.test.cjs tools/tests/editor_shell.smoke.mjs tools/tests/run_smoke.mjs",
+    "format": "prettier --write \"tools/editor/**/*.{js,css}\" tools/tests/editor_core.test.cjs tools/tests/editor_shell.smoke.mjs tools/tests/run_smoke.mjs",
+    "format:check": "prettier --check \"tools/editor/**/*.{js,css}\" tools/tests/editor_core.test.cjs tools/tests/editor_shell.smoke.mjs tools/tests/run_smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "eslint": "^9.39.0",
     "globals": "^16.0.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.6.0"
   }
 }
