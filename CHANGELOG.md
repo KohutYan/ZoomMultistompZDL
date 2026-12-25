@@ -7,6 +7,20 @@ dated. Effects in [dist/](dist/) carry their own version in the file
 ## Unreleased
 
 ### Effects
+- **Fix: animated screens could lock the buttons on stock firmware too.** A user
+  reported a freeze when scrolling onto HorizonL. In a full-pedal emulator on
+  stock 2.10, HorizonL and Cloud do that: redrawing the screen ~30 times a
+  second leaves the pedal no time to read its buttons, so the picture keeps
+  moving but nothing responds. The slower screen below was only used with
+  MIDISTOMP; now every firmware gets about 5 frames a second. All 16 effects
+  checked in the emulator on stock 2.10 (type and cursor buttons, with each on
+  screen); not yet tried on a pedal running stock firmware.
+  Skull's animations
+  run about six times slower than before. Rebuilt, with new versions: ADSR 0.02,
+  Aurora 0.03, Carillon 0.07, Chimera 0.05, Chopdly 1.06, Cloud 0.03, Deform
+  0.06, Droplets 0.06, Horizon 0.05, HorizonL 0.04, LFO 0.04, Loop 0.07, Ring
+  0.05, Scope 0.06, Skull 0.08, Spectrum 0.05. Same sound (emulator output
+  identical to the previous builds).
 - **Spool 1.03, Spiral 1.01 and Hydra 1.01 — working Tempo above 100, MIDISTOMP SYNC, and free milliseconds:**
   their edit handlers store `raw * 0.01f`, so knob values `101..240` (`1.01..2.40`)
   tripped `zoom_param_norm01`'s `> 1.0f` fallback and were divided by 100 a second
