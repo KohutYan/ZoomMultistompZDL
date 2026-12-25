@@ -965,6 +965,21 @@
     return link || demo ? "" : "ask";
   }
 
+  // Chrome 152+ has a Web MIDI input regression where output works, the Zoom port opens, and zero incoming
+  // bytes ever arrive (rxCount === 0). Edge and Opera on the same Chromium version do not have this bug.
+  function chromeSilentMidi({ why, rxCount, ua = "", brands = null } = {}) {
+    if (why !== "silent" || rxCount !== 0) return false;
+    if (Array.isArray(brands) && brands.length) {
+      if (brands.some(b => b && /^(Microsoft Edge|Opera|Brave|Vivaldi)$/i.test(b.brand))) return false;
+      const chrome = brands.find(b => b && b.brand === "Google Chrome");
+      if (chrome) return parseInt(chrome.version, 10) >= 152;
+      return false;
+    }
+    if (/\b(Edg|OPR|Brave|Vivaldi)\//i.test(ua)) return false;
+    const m = String(ua).match(/\bChrome\/(\d+)/);
+    return !!m && parseInt(m[1], 10) >= 152;
+  }
+
   /* ---------- Pictures of one bit per pixel (painter.js). A picture is w * h values, 1 = lit ---------- */
 
   // How much of a file's room a picture of so many bytes takes; 100% is only said when it still fits
@@ -1141,6 +1156,7 @@
     stageStep,
     tapTempo,
     startPlan,
+    chromeSilentMidi,
     bitLine,
     bitRect,
     bitOval,
