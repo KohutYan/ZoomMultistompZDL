@@ -173,7 +173,7 @@
       ],
       "silent-chrome": [
         "Chrome heard nothing back from the pedal",
-        "Chrome 152+ has a known Web MIDI input bug: it sends to the pedal, but receives zero bytes back. Open MultiStomp Studio in Edge or Opera (and make sure Zoom's Effect Manager is closed)."
+        "Chrome 152 has a known MIDI bug: it sends to the pedal but hears nothing back. Update Chrome (menu > Help > About Google Chrome) and restart it. If that changes nothing, close Zoom's Effect Manager and turn the pedal off and on."
       ],
       denied: [
         "The browser blocked MIDI",

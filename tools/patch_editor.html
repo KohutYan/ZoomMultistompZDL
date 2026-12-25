@@ -1707,7 +1707,7 @@ async function connectPedal(){
   while(LINK.returning)await sleep(50);            // it is being asked this very moment
   if(!LINK.state)return;
   const silent=!!linkPorts();
-  if(!await linkTry()&&LINK.state)connectFailed(silent?"silent":"none",false,0);
+  if(!await linkTry()&&LINK.state)connectFailed(silent?"silent":"none");
 }
 async function connect(opts){
   const quick=!!(opts&&opts.quick===true);      // after a reload: restore from the snapshot when there is one
