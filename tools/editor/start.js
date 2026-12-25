@@ -171,6 +171,10 @@
         "The pedal does not answer",
         "It is plugged in but silent. Turn it off and on again, and close Zoom's Effect Manager and other tabs with this editor."
       ],
+      "silent-chrome": [
+        "Chrome heard nothing back from the pedal",
+        "Chrome 152+ has a known Web MIDI input bug: it sends to the pedal, but receives zero bytes back. Open MultiStomp Studio in Edge or Opera (and make sure Zoom's Effect Manager is closed)."
+      ],
       denied: [
         "The browser blocked MIDI",
         "Allow MIDI devices for this page in the browser's site settings, then try again."
@@ -179,7 +183,15 @@
     window.addEventListener("pe:connectfailed", e => {
       if (e.quick && link) return; // the patch from the link is what this visit is about: the status bar is enough
       e.preventDefault();
-      const [heading, line] = FAILED[e.why] || FAILED.none;
+      const key = root.EditorCore.chromeSilentMidi({
+        why: e.why,
+        rxCount: e.rxCount,
+        ua: navigator.userAgent,
+        brands: navigator.userAgentData && navigator.userAgentData.brands
+      })
+        ? "silent-chrome"
+        : e.why;
+      const [heading, line] = FAILED[key] || FAILED.none;
       show(heading, line, { connect: "Try again", joined: e.why === "silent" });
       if (e.why === "none" && !E.linkState) lookForPedal(); // one that is only away comes back by itself
     });

@@ -1193,3 +1193,47 @@ test("stereo.json: every entry is an effect the editor knows, and a switch is on
     else if (s.by !== "zoom") assert.ok(["apart", "summed"].includes(s.in), s.name);
   }
 });
+
+test("chromeSilentMidi flags silent zero-byte Web MIDI input on Google Chrome 152+ only", () => {
+  const { chromeSilentMidi } = core;
+  const chrome152Ua =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36";
+  const chrome151Ua = chrome152Ua.replace("152.0.0.0", "151.0.0.0");
+  const edge152Ua = chrome152Ua + " Edg/152.0.0.0";
+  const opera152Ua = chrome152Ua + " OPR/118.0.0.0";
+
+  assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: chrome152Ua }), true);
+  assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: chrome151Ua }), false, "older Chrome is unaffected");
+  assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: edge152Ua }), false, "Edge is unaffected");
+  assert.equal(chromeSilentMidi({ why: "silent", rxCount: 0, ua: opera152Ua }), false, "Opera is unaffected");
+  assert.equal(
+    chromeSilentMidi({ why: "silent", rxCount: 1, ua: chrome152Ua }),
+    false,
+    "at least one reply byte means MIDI input works"
+  );
+  assert.equal(chromeSilentMidi({ why: "none", rxCount: 0, ua: chrome152Ua }), false, "no Zoom port at all");
+
+  assert.equal(
+    chromeSilentMidi({
+      why: "silent",
+      rxCount: 0,
+      brands: [
+        { brand: "Chromium", version: "152" },
+        { brand: "Google Chrome", version: "152" }
+      ]
+    }),
+    true
+  );
+  assert.equal(
+    chromeSilentMidi({
+      why: "silent",
+      rxCount: 0,
+      ua: chrome152Ua,
+      brands: [
+        { brand: "Chromium", version: "152" },
+        { brand: "Microsoft Edge", version: "152" }
+      ]
+    }),
+    false
+  );
+});

@@ -1707,7 +1707,7 @@ async function connectPedal(){
   while(LINK.returning)await sleep(50);            // it is being asked this very moment
   if(!LINK.state)return;
   const silent=!!linkPorts();
-  if(!await linkTry()&&LINK.state)connectFailed(silent?"silent":"none");
+  if(!await linkTry()&&LINK.state)connectFailed(silent?"silent":"none",false,0);
 }
 async function connect(opts){
   const quick=!!(opts&&opts.quick===true);      // after a reload: restore from the snapshot when there is one
@@ -1820,12 +1820,12 @@ async function connect(opts){
     await loaderClose("Connect stopped");
     banner("MIDI access failed: "+e.message+" — check: Chrome/Edge? localhost? Did you allow the MIDI permission prompt? Is Zoom Effect Manager closed (it locks the port)?");
   }finally{
-    if(failed)connectFailed(failed,quick);
+    if(failed)connectFailed(failed,quick,rxCount);
   }
 }
 // No pedal after all: let go of the port, so that nothing takes the patch on screen for the pedal's, and say
 // so. The shell shows it in the connection window (start.js), which it asks for by cancelling the event.
-function connectFailed(why,quick){
+function connectFailed(why,quick,heard=rxCount){
   if(midiIn)midiIn.onmidimessage=null;
   midiIn=midiOut=null;
   if(!LINK.state){                               // while a pedal is only away, it is still waited for
@@ -1835,7 +1835,7 @@ function connectFailed(why,quick){
   $("devname").textContent="";
   LOADER.open=false;cancelAnimationFrame(LOADER.raf);
   updateActionState();
-  const said=new Event("pe:connectfailed",{cancelable:true});said.why=why;said.quick=quick;
+  const said=new Event("pe:connectfailed",{cancelable:true});said.why=why;said.quick=quick;said.rxCount=heard;
   if(!window.dispatchEvent||window.dispatchEvent(said)!==false){
     const d=$("connectDialog");if(d&&d.open)d.close();
     banner(why==="denied"?"The browser blocked MIDI: allow MIDI devices for this page in its site settings."
