@@ -882,6 +882,16 @@
     return out;
   }
 
+  /* The patch being played. The pedal loads a patch with an empty slot where it lacks the effect, so what is missing
+     shows only in the stored patch: `stored` is that one's slots, or null when the two can't be compared (unsaved
+     changes, or it is not known which patch plays). `dropped` marks the slots the pedal emptied. */
+  function missingPlaying(fx, stored, installed) {
+    const here = missingInPatch(fx, installed);
+    for (const m of missingInPatch(stored, installed))
+      if (fx && fx[m.slot] && !fx[m.slot][1]) here.push({ ...m, dropped: true });
+    return here.sort((a, b) => a.slot - b.slot);
+  }
+
   // The same over the whole bank: for each missing effect, the patches (0-based) that use it
   function missingInBank(library, installed) {
     const out = new Map();
@@ -896,19 +906,32 @@
   }
 
   /* Where each missing effect can come from. `index` is dist/index.json's list (this project's builds),
-     `stock` Zoom's effects by ID, `updater` the IDs found in a Zoom updater the user has chosen.
-       project  in dist/: installed from here, checksum-checked
-       zoom     one of Zoom's, and the chosen updater holds it
-       updater  one of Zoom's, but no updater is chosen yet
-       unknown  neither: a NAM or cab slot, another maker's effect, or an ID nothing here knows */
-  function installPlan(ids, { index = [], stock = {}, updater = null, nameOf = () => null } = {}) {
+     `stock` Zoom's effects by ID, `updater` the effects by ID of the MS-70CDR updater kept in this browser,
+     `given` by ID the .ZDL files the user has added, `others` other makers' effects as effects_db.json has them.
+       project    in dist/: installed from here, checksum-checked
+       file       a file the user gave
+       zoom       one of Zoom's, and the kept updater holds it
+       updater    one of Zoom's, but no updater is kept yet
+       elsewhere  one of Zoom's for another pedal: not in the MS-70CDR's updater
+       unknown    none of these: a NAM or cab slot, another maker's effect (`makers`), or an ID nothing here knows
+     The first three have an `entry` for the engine's fsInstallMany. */
+  const NOT_70CDR_GROUPS = [3, 4, 5, 11, 12, 13, 20, 22]; // drives, amps and pedal effects of the other pedals
+  function installPlan(
+    ids,
+    { index = [], stock = {}, updater = null, given = new Map(), others = [], nameOf = () => null } = {}
+  ) {
     const byId = new Map(index.map(e => [zdlPatchId(e.gid, e.fxid), e]));
     return [...new Set(ids.map(id => id >>> 0))].map(id => {
       const entry = byId.get(id);
       if (entry) return { id, name: entry.name || entry.file, how: "project", entry };
       const name = nameOf(id) || "0x" + id.toString(16);
-      if (stock[id]) return { id, name, how: updater && updater.has(id) ? "zoom" : "updater" };
-      return { id, name, how: "unknown" };
+      if (given.has(id)) return { id, name: given.get(id).name, how: "file", entry: given.get(id) };
+      if (stock[id]) {
+        if (updater && updater.has(id)) return { id, name, how: "zoom", entry: updater.get(id) };
+        return { id, name, how: updater || NOT_70CDR_GROUPS.includes((id >> 1) & 31) ? "elsewhere" : "updater" };
+      }
+      const makers = others.filter(o => zdlPatchId(o.gid, o.fxid) === id);
+      return { id, name: makers.length === 1 && !nameOf(id) ? makers[0].name : name, how: "unknown", makers };
     });
   }
 
@@ -1294,6 +1317,7 @@
     performJoin,
     zdlPatchId,
     missingInPatch,
+    missingPlaying,
     missingInBank,
     installPlan,
     shopStatus,

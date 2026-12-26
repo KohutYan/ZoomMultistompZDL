@@ -63,6 +63,15 @@ export default [
         DEVID: "writable",
         fsFiles: "writable",
         fsInfo: "readonly",
+        // and the ones for the kept updater
+        ZdlStrip: "readonly",
+        DB: "readonly",
+        fsIndex: "readonly",
+        fsLoadIndex: "readonly",
+        fsPatchId: "readonly",
+        fsStockLoad: "readonly",
+        fsStockOwn: "writable",
+        fsStockStore: "readonly",
         render: "readonly"
       }
     },

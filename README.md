@@ -71,8 +71,9 @@ removes that part, but the QR code still works. A plain link and a file are ther
   through the effect and turn its knobs, with no pedal. Install over USB in one click; every write is read back.
 - **On the pedal**: what takes up the memory, which patches use each effect, and which effects none does.
   Back up and restore the pedal's files.
-- **Missing effects**: if a patch uses an effect the pedal lacks, the editor says which and offers to
-  install it.
+- **Missing effects**: if a patch uses effects the pedal lacks, the editor says which, and one button installs
+  them: this project's, Zoom's own (choose Zoom's updater once; your browser keeps its effects) and other makers'
+  from a file you add.
 
 ### NAM / Cab: your own amps and cabinets (beta)
 
@@ -157,7 +158,7 @@ On any pedal but the MS-70CDR the editor connects read-only; on an MS-50G, G1on 
 ## What has been tested
 
 On an MS-70CDR: reading and saving patches, live edits, routing, removing and reinstalling an effect,
-reading and writing a Perform entry, the four Perform templates, and delay times as notes (StereoDly). The
+reading and writing a Perform entry, the four Perform templates, delay times as notes (StereoDly), and putting back a missing Zoom effect (TapeEcho). The
 [roadmap](ROADMAP.md) says for each feature how it was checked.
 
 Not yet checked on a real pedal:
