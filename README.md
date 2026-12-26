@@ -36,6 +36,8 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
 - **Sliders** for every knob, with the pedal's own names and values, beside a moving picture of what the
   effect does. Slots 1–3 follow your moves live. Zoom's firmware does not take live edits in slots 4–6, so
   the editor applies those for you ([why](docs/MIDI-PARAM-EDIT.md)).
+- **Delay times as notes**: "♪" beside a time or rate knob sets it to 1/4, dotted 1/8, a triplet and so on.
+  Most of Zoom's delays then follow the tempo by themselves; for the rest the editor works out the milliseconds.
 - **DSP meter** that adds up the chain as the pedal does and warns before it would answer `DSP full`.
 - **Undo and redo**, up to 40 steps, and a warning before unsaved changes are lost.
 - **Compare** the patch with the stored one, another patch or a file, knob by knob.
@@ -153,8 +155,8 @@ On any pedal but the MS-70CDR the editor connects read-only until you run its wr
 
 ## What has been tested
 
-On an MS-70CDR: reading and saving patches, live edits, routing, removing and reinstalling an effect, and
-reading and writing a Perform entry. The [roadmap](ROADMAP.md) says for each feature how it was checked.
+On an MS-70CDR: reading and saving patches, live edits, routing, removing and reinstalling an effect,
+reading and writing a Perform entry, and delay times as notes (StereoDly). The [roadmap](ROADMAP.md) says for each feature how it was checked.
 
 Not yet checked on a real pedal:
 

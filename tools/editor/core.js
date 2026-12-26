@@ -107,6 +107,30 @@
       : String(value);
   }
 
+  /* ---------- A knob's time as a note ---------- */
+
+  // The notes a time or rate knob can be set to: [{label, raw}]. Most of Zoom's effects have positions for
+  // them and follow the tempo by themselves (fmt.from); for the rest (fmt.set) the milliseconds are worked
+  // out from the tempo. notes: the engine's KNOB_NOTES.
+  function noteChoices({ fmt, disp = 0, max } = {}, bpm, notes) {
+    if (!fmt || !notes) return [];
+    if (fmt.from != null)
+      return notes
+        .map(([label], i) => ({ label, raw: fmt.from + i - fmt.note }))
+        .filter(n => n.raw >= fmt.from && n.raw <= max);
+    if (!fmt.set) return [];
+    return notes
+      .map(([label, beats]) => ({ label, raw: Math.round((beats * 60000) / bpm) - disp }))
+      .filter(n => n.raw >= 0 && n.raw <= max);
+  }
+  // Where the knob goes when it stops being a note: the same length in milliseconds, else its default
+  function noteToFree({ fmt, disp = 0, default: dflt = 0 }, raw, bpm, notes) {
+    if (fmt.from == null || raw < fmt.from) return raw;
+    const note = notes[raw - fmt.from + fmt.note];
+    if (fmt.ms && note) return Math.max(0, Math.min(fmt.from - 1, Math.round((note[1] * 60000) / bpm) - disp));
+    return dflt < fmt.from ? dflt : 0;
+  }
+
   const RAW_PARAMS = Array.from({ length: 9 }, (_, i) => ({ name: "p" + (i + 1), max: 2047 }));
   const clamp01 = v => Math.max(0, Math.min(1, v));
 
@@ -1195,6 +1219,8 @@
     randomChain,
     CLOCK_PPQN,
     clockBpm,
+    noteChoices,
+    noteToFree,
     clockInterval,
     clockTicks,
     MST,

@@ -5379,7 +5379,13 @@
     {
      "name": "Time",
      "max": 2014,
-     "default": 222
+     "default": 222,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -5873,7 +5879,13 @@
     {
      "name": "Time",
      "max": 4022,
-     "default": 359
+     "default": 359,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 4000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -5962,7 +5974,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 5
+     "default": 5,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Width",
@@ -6806,7 +6822,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 40
+     "default": 40,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Reso",
@@ -7791,7 +7811,10 @@
      "name": "DELAY",
      "max": 562,
      "default": 387,
-     "disp": 19
+     "disp": 19,
+     "fmt": {
+      "ms": true
+     }
     },
     {
      "name": "REGEN",
@@ -7826,7 +7849,14 @@
     {
      "name": "Sync",
      "max": 15,
-     "default": 0
+     "default": 0,
+     "fmt": {
+      "from": 1,
+      "note": 1,
+      "names": {
+       "0": "OFF"
+      }
+     }
     }
    ],
    "cost": 54.57,
@@ -8406,7 +8436,13 @@
     {
      "name": "Time",
      "max": 4022,
-     "default": 559
+     "default": 559,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 4000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -8691,7 +8727,13 @@
     {
      "name": "TIME",
      "max": 1985,
-     "default": 355
+     "default": 355,
+     "disp": 20,
+     "fmt": {
+      "ms": true,
+      "from": 1971,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -8768,12 +8810,22 @@
     {
      "name": "TimeA",
      "max": 2005,
-     "default": 500
+     "default": 500,
+     "fmt": {
+      "ms": true,
+      "from": 1991,
+      "note": 1
+     }
     },
     {
      "name": "TimeB",
      "max": 2005,
-     "default": 375
+     "default": 375,
+     "fmt": {
+      "ms": true,
+      "from": 1991,
+      "note": 1
+     }
     },
     {
      "name": "FdbkA",
@@ -8881,13 +8933,23 @@
      "name": "RateA",
      "max": 77,
      "default": 46,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "from": 50,
+      "note": 0
+     }
     },
     {
      "name": "RateB",
      "max": 51,
      "default": 5,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "names": {
+       "50": "SyncA",
+       "51": "RvrsA"
+      }
+     }
     },
     {
      "name": "Level",
@@ -8933,12 +8995,20 @@
     {
      "name": "RateA",
      "max": 78,
-     "default": 46
+     "default": 46,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "RateB",
      "max": 78,
-     "default": 5
+     "default": 5,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Level",
@@ -8984,7 +9054,13 @@
     {
      "name": "Time",
      "max": 2014,
-     "default": 359
+     "default": 359,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "Sense",
@@ -9030,7 +9106,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 38
+     "default": 38,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Sense",
@@ -9333,7 +9413,11 @@
      "name": "Rate",
      "max": 77,
      "default": 5,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "from": 50,
+      "note": 0
+     }
     },
     {
      "name": "Wave",
@@ -9481,7 +9565,13 @@
     {
      "name": "Time",
      "max": 2014,
-     "default": 499
+     "default": 499,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -9537,7 +9627,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 7
+     "default": 7,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Reso",
@@ -9633,12 +9727,22 @@
     {
      "name": "TimeA",
      "max": 1915,
-     "default": 500
+     "default": 500,
+     "fmt": {
+      "ms": true,
+      "from": 1901,
+      "note": 1
+     }
     },
     {
      "name": "TimeB",
      "max": 1915,
-     "default": 250
+     "default": 250,
+     "fmt": {
+      "ms": true,
+      "from": 1901,
+      "note": 1
+     }
     },
     {
      "name": "Mix",
@@ -10324,7 +10428,13 @@
     {
      "name": "TIME",
      "max": 1255,
-     "default": 440
+     "default": 440,
+     "disp": 60,
+     "fmt": {
+      "ms": true,
+      "from": 1241,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -10459,7 +10569,13 @@
     {
      "name": "TIME",
      "max": 1913,
-     "default": 248
+     "default": 248,
+     "disp": 2,
+     "fmt": {
+      "ms": true,
+      "from": 1899,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -10881,7 +10997,13 @@
     {
      "name": "Time",
      "max": 2014,
-     "default": 499
+     "default": 499,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -10922,7 +11044,13 @@
     {
      "name": "Time",
      "max": 2014,
-     "default": 529
+     "default": 529,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -11027,7 +11155,11 @@
     {
      "name": "Speed",
      "max": 128,
-     "default": 57
+     "default": 57,
+     "fmt": {
+      "from": 101,
+      "note": 0
+     }
     },
     {
      "name": "Rise",
@@ -11364,7 +11496,13 @@
     {
      "name": "Time",
      "max": 3018,
-     "default": 2999
+     "default": 2999,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 3000,
+      "note": 1
+     }
     },
     {
      "name": "PTTRN",
@@ -11798,7 +11936,13 @@
     {
      "name": "Time",
      "max": 2014,
-     "default": 499
+     "default": 499,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -11845,7 +11989,11 @@
      "name": "Rate",
      "max": 77,
      "default": 11,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "from": 50,
+      "note": 0
+     }
     },
     {
      "name": "Color",
@@ -11872,7 +12020,11 @@
      "name": "Time",
      "max": 1999,
      "default": 89,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "set": true
+     }
     },
     {
      "name": "Pitch",
@@ -12065,7 +12217,13 @@
     {
      "name": "Time",
      "max": 2005,
-     "default": 990
+     "default": 990,
+     "disp": 10,
+     "fmt": {
+      "ms": true,
+      "from": 1991,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -12231,7 +12389,11 @@
      "name": "Speed",
      "max": 77,
      "default": 34,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "from": 50,
+      "note": 0
+     }
     },
     {
      "name": "Range",
@@ -12398,7 +12560,11 @@
      "name": "Speed",
      "max": 77,
      "default": 25,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "from": 50,
+      "note": 0
+     }
     },
     {
      "name": "Shape",
@@ -12529,7 +12695,13 @@
     {
      "name": "Time",
      "max": 1010,
-     "default": 379
+     "default": 379,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 1000,
+      "note": 1
+     }
     },
     {
      "name": "Decay",
@@ -12580,7 +12752,14 @@
     {
      "name": "TIME",
      "max": 300,
-     "default": 98
+     "default": 98,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "names": {
+       "300": "Sync"
+      }
+     }
     },
     {
      "name": "SubDv",
@@ -12633,7 +12812,11 @@
      "name": "Speed",
      "max": 77,
      "default": 24,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "from": 50,
+      "note": 0
+     }
     },
     {
      "name": "Bal",
@@ -12733,7 +12916,13 @@
     {
      "name": "TIME",
      "max": 1914,
-     "default": 489
+     "default": 489,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 1900,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -12779,7 +12968,13 @@
     {
      "name": "TIME",
      "max": 3014,
-     "default": 322
+     "default": 322,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 3000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -13220,7 +13415,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 25
+     "default": 25,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Reso",
@@ -13288,12 +13487,24 @@
     {
      "name": "TimeL",
      "max": 2014,
-     "default": 164
+     "default": 164,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "TimeR",
      "max": 2014,
-     "default": 504
+     "default": 504,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "Mix",
@@ -13355,12 +13566,22 @@
      "name": "Time",
      "max": 599,
      "default": 359,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "ms": true
+     }
     },
     {
      "name": "Sync",
      "max": 15,
-     "default": 0
+     "default": 0,
+     "fmt": {
+      "from": 1,
+      "note": 1,
+      "names": {
+       "0": "OFF"
+      }
+     }
     },
     {
      "name": "Mode",
@@ -13689,7 +13910,13 @@
     {
      "name": "Time",
      "max": 2014,
-     "default": 559
+     "default": 559,
+     "disp": 1,
+     "fmt": {
+      "ms": true,
+      "from": 2000,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -13741,7 +13968,10 @@
      "name": "TIME",
      "max": 990,
      "default": 350,
-     "disp": 10
+     "disp": 10,
+     "fmt": {
+      "ms": true
+     }
     },
     {
      "name": "RecLv",
@@ -13751,7 +13981,14 @@
     {
      "name": "SYNC",
      "max": 15,
-     "default": 0
+     "default": 0,
+     "fmt": {
+      "from": 1,
+      "note": 1,
+      "names": {
+       "0": "OFF"
+      }
+     }
     },
     {
      "name": "P-Amp",
@@ -13912,7 +14149,13 @@
     {
      "name": "TIME",
      "max": 1855,
-     "default": 300
+     "default": 300,
+     "disp": 60,
+     "fmt": {
+      "ms": true,
+      "from": 1841,
+      "note": 1
+     }
     },
     {
      "name": "F.B",
@@ -13973,7 +14216,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 33
+     "default": 33,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Level",
@@ -14014,7 +14261,11 @@
     {
      "name": "Speed",
      "max": 218,
-     "default": 28
+     "default": 28,
+     "fmt": {
+      "from": 191,
+      "note": 0
+     }
     },
     {
      "name": "Shape",
@@ -14056,7 +14307,11 @@
      "name": "Time",
      "max": 990,
      "default": 40,
-     "disp": 10
+     "disp": 10,
+     "fmt": {
+      "ms": true,
+      "set": true
+     }
     },
     {
      "name": "Duty",
@@ -14318,7 +14573,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 30
+     "default": 30,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Bal",
@@ -14354,7 +14613,11 @@
     {
      "name": "Rate",
      "max": 78,
-     "default": 7
+     "default": 7,
+     "fmt": {
+      "from": 51,
+      "note": 0
+     }
     },
     {
      "name": "Reso",
@@ -14562,7 +14825,11 @@
      "name": "Speed",
      "max": 77,
      "default": 24,
-     "disp": 1
+     "disp": 1,
+     "fmt": {
+      "from": 50,
+      "note": 0
+     }
     },
     {
      "name": "Reso",

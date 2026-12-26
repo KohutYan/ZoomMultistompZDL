@@ -6,6 +6,7 @@
   Shell.parts.inspector = function (S) {
     const { $ } = S;
     const { CAT_META, catKeyFor } = root.EditorCategories;
+    const { clockBpm, noteChoices, noteToFree } = root.EditorCore;
 
     const slotsEl = $("slots");
     const VIEW_KEY = "pe-layout-view-v1";
@@ -25,6 +26,7 @@
     // knob's own _setNorm/_release (the path a drag takes) and mirrors the value the knob reports.
     function mountSliders(card) {
       card.querySelectorAll(".knob").forEach(w => {
+        if (w._noteSync) w._noteSync(); // the tempo may have changed
         if (w.classList.contains("mode-selector") || w.querySelector(".kslider")) return;
         const cv = w.querySelector("canvas"),
           kv = w.querySelector(".kv");
@@ -113,7 +115,80 @@
           if (typeof w._release === "function") w._release();
         });
         w.insertBefore(sl, kv);
+        mountNotes(w, sl, kv, nowOf, maxOf);
       });
+    }
+
+    // "♪" beside a time or rate knob: its value as a note. A knob with notes of its own keeps the tempo by
+    // itself from then on. For one without, the milliseconds are set once, and a button in the value's place
+    // offers the new ones when the tempo has changed since.
+    const noteSet = new Map(); // "slot:effect:knob" -> {label, raw}, for knobs without notes of their own
+    function mountNotes(w, sl, kv, nowOf, maxOf) {
+      const p = w._param;
+      const bpm = () => clockBpm(E.patch && E.patch.tempo);
+      const list = () => noteChoices(p, bpm(), E.KNOB_NOTES);
+      if (!p || !list().length) return;
+      const slot = [...slotsEl.querySelectorAll(".slot")].indexOf(w.closest(".slot"));
+      const key = [slot, E.patch.fx[slot][1] >>> 0, p.name].join(":");
+      const go = raw => {
+        w._setNorm(raw / maxOf());
+        if (typeof w._release === "function") w._release();
+      };
+      const box = document.createElement("span"),
+        sel = document.createElement("select"),
+        fix = document.createElement("button");
+      box.className = "note-pick";
+      box.append("♪", sel);
+      sel.setAttribute("aria-label", p.name + " as a note");
+      sel.title = p.fmt.set
+        ? `Set ${p.name} to a note's length at the patch tempo`
+        : `Set ${p.name} to a note: it then follows the tempo by itself`;
+      fix.type = "button";
+      fix.className = "note-fix";
+      const sync = () => {
+        const now = nowOf(),
+          notes = list(),
+          set = noteSet.get(key);
+        if (set && set.raw !== now) noteSet.delete(key); // turned by hand since, or another patch
+        const kept = noteSet.get(key),
+          at = kept ? notes.find(n => n.label === kept.label) : notes.find(n => n.raw === now);
+        const text = n => (p.fmt.set ? `${n.label} · ${n.raw + (p.disp | 0)} ms` : n.label);
+        sel.replaceChildren(
+          new Option(p.fmt.names && p.fmt.names[0] ? p.fmt.names[0] : "No note", ""),
+          ...notes.map(n => new Option(text(n), n.label))
+        );
+        sel.value = at ? at.label : "";
+        box.classList.toggle("on", !!at);
+        const stale = !!kept && !!at && at.raw !== now;
+        fix.hidden = !stale;
+        kv.hidden = stale;
+        if (!stale) return;
+        fix.textContent = "→ " + (at.raw + (p.disp | 0));
+        fix.title = `The tempo changed. Set ${p.name} to ${at.raw + (p.disp | 0)} ms, ${at.label} at ${bpm()} BPM. Now it is ${now + (p.disp | 0)} ms`;
+        fix.setAttribute("aria-label", fix.title);
+        fix.onclick = () => {
+          noteSet.set(key, at);
+          go(at.raw);
+          sync();
+        };
+      };
+      sel.onchange = () => {
+        const pick = list().find(n => n.label === sel.value);
+        if (p.fmt.set) {
+          if (pick) noteSet.set(key, pick);
+          else noteSet.delete(key);
+        }
+        if (pick || !p.fmt.set) go(pick ? pick.raw : noteToFree(p, nowOf(), bpm(), E.KNOB_NOTES));
+        sync();
+      };
+      new MutationObserver(sync).observe(w.querySelector("canvas"), {
+        attributes: true,
+        attributeFilter: ["aria-valuenow"]
+      });
+      w._noteSync = sync;
+      w.insertBefore(box, kv);
+      w.insertBefore(fix, kv);
+      sync();
     }
 
     // Status strip above the faders: what kind of effect this is, whether the pedal has it, and its share

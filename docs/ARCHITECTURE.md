@@ -115,7 +115,7 @@ multistomp-studio/
 | **Signal Chain, Inspector & Routing** | |
 | `chain.js` | LCD Signal Chain renderer (`renderLcdChain()`): incremental DOM patching (no hover flicker), `Serial` wire or 2-bus `Parallel`/`Split` layout (`IN → PRE → ◇ROUTE → BUS A / BUS B → ◇MIX → POST → OUT`), live SVG Bezier wire geometry, keyboard navigation, and drag-and-drop. |
 | `routing.js` | Bridges MIDISTOMP live routing parameters (`mode`, `send`, `xf`, bus levels, mutes, solo) with an offline stand-in (`demoMst`) so `Parallel` and `Split` work in demo mode. |
-| `inspector.js` | Bottom Selected-Slot Inspector (fader rows, status strip with category / on-pedal status / DSP share, animated `fxview` / 1-bit `cover` toggle, `6-Grid` view switch) and unified Routing Node Inspector (`IN / ROUTE / MIX / OUT`). |
+| `inspector.js` | Bottom Selected-Slot Inspector (fader rows, status strip with category / on-pedal status / DSP share, animated `fxview` / 1-bit `cover` toggle, `6-Grid` view switch, "♪" note list on time and rate knobs from `build/time_labels.json`) and unified Routing Node Inspector (`IN / ROUTE / MIX / OUT`). |
 | `fxbrowser.js` | Left sidebar Effects Browser: `Favorites` group + unified collapsible category tree with live search, installed-on-pedal indicators, click-to-load, and drag-to-chain. |
 | `stereo.js` | Renders measured stereo (`⚬⚬`) and mono (`⚬`) badges from `tools/stereo.json` across chain blocks, picker rows, and shop cards. |
 | `blocks.js` | Slot `Copy` / `Paste` (`Cmd/Ctrl+C`, `Cmd/Ctrl+V`) and persistent `Favorites` stored in `localStorage`. |

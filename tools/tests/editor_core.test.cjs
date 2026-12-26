@@ -1314,3 +1314,33 @@ test("stereoCollapse detects mono and left-only collapse across Serial, Parallel
   // Empty buses pass PRE on: it is named once
   assert.equal(stereoCollapse(chain, { known, mode: 1, zones: [0, 3, 3, 3, 3, 3] }).get(1).from, "StereoCho");
 });
+
+test("a time knob as a note: its own positions, or milliseconds from the tempo", () => {
+  const notes = [
+    ["1/32", 1 / 8],
+    ["1/16", 1 / 4],
+    ["1/8", 1 / 2],
+    ["1/4", 1],
+    ["1/4x2", 2]
+  ];
+  const own = { fmt: { ms: true, from: 2000, note: 1 }, disp: 1, max: 2002, default: 500 };
+  assert.deepEqual(core.noteChoices(own, 120, notes), [
+    { label: "1/16", raw: 2000 },
+    { label: "1/8", raw: 2001 },
+    { label: "1/4", raw: 2002 }
+  ]);
+  assert.equal(core.noteToFree(own, 2002, 120, notes), 499, "the same 500 ms");
+  assert.equal(core.noteToFree(own, 300, 120, notes), 300, "not a note: left alone");
+  assert.equal(core.noteToFree({ ...own, fmt: { from: 51, note: 0 }, default: 33 }, 53, 120, notes), 33, "a rate");
+  assert.equal(core.noteToFree({ fmt: { from: 1, note: 1 }, default: 0 }, 2, 120, notes), 0, "a Sync knob is off");
+  const ms = { fmt: { ms: true, set: true }, disp: 10, max: 990 };
+  assert.deepEqual(core.noteChoices(ms, 120, notes), [
+    { label: "1/32", raw: 53 },
+    { label: "1/16", raw: 115 },
+    { label: "1/8", raw: 240 },
+    { label: "1/4", raw: 490 },
+    { label: "1/4x2", raw: 990 }
+  ]);
+  assert.equal(core.noteChoices(ms, 60, notes).at(-1).label, "1/4", "2 s does not fit");
+  assert.deepEqual(core.noteChoices({ max: 100 }, 120, notes), []);
+});

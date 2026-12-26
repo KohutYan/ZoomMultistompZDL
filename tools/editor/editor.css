@@ -2989,6 +2989,28 @@ button.primary,
     border-radius: var(--r-1);
     --p: 0;
   }
+  /* The note list of a time knob: a "♪" before the value, with the select lying over it unseen */
+  & .knob:has(> .note-pick) {
+    grid-template-columns: 92px minmax(0, 1fr) 28px 64px;
+  }
+  & .knob:has(> .note-pick):has(> .mod-jack:not([hidden])),
+  & .knob:has(> .note-pick):has(> .lfo-out) {
+    grid-template-columns: 92px minmax(0, 1fr) 28px 64px 16px;
+  }
+  & .note-pick {
+    display: grid;
+    place-items: center;
+  }
+  & .note-fix {
+    display: block;
+    min-height: var(--ctl-s);
+    padding: 0 var(--sp-2);
+    font: inherit;
+  }
+  & .note-fix[hidden],
+  & .kv[hidden] {
+    display: none;
+  }
   /* Modulation jacks get their own narrow column after the value instead of sitting on top of it */
   & .knob:has(> .mod-jack:not([hidden])),
   & .knob:has(> .lfo-out) {
@@ -3001,6 +3023,36 @@ button.primary,
     align-self: center;
     margin: 0;
   }
+}
+.note-pick,
+.note-fix {
+  display: none;
+}
+.note-pick {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-1);
+  color: var(--text-secondary);
+}
+.note-pick:hover,
+.note-pick:focus-within {
+  border-color: var(--accent);
+}
+.note-pick.on {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+.note-pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
 }
 .kslider::before {
   content: "";
@@ -5515,6 +5567,9 @@ input[type="file"]::file-selector-button:hover {
     & .knob {
       grid-template-columns: 72px minmax(0, 1fr) 52px;
       gap: 0 var(--sp-3);
+    }
+    & .knob:has(> .note-pick) {
+      grid-template-columns: 72px minmax(0, 1fr) 28px 64px;
     }
   }
   .tab-page-head .hint {
