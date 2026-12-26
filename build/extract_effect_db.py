@@ -380,6 +380,12 @@ def main() -> None:
             ("SYNX2",           7, 915, "Leemuzhko/Zoom-ZDL-FX"),
         ]
     ]
+    # Where to get it, for the notice about a missing effect. Marc Fuentes' pack has no address known here.
+    for o in db["others"]:
+        if o["credit"] == MATU:
+            o["url"] = "https://github.com/matujuice/zoom-ms-zdl-effects-pack"
+        elif "/" in o["credit"]:
+            o["url"] = "https://github.com/" + o["credit"]
     ours = {(e["gid"], e["fxid"]): e for e in db["custom"]}
     for o in db["others"]:
         e = ours.get((o["gid"], o["fxid"]))

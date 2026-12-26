@@ -4,7 +4,7 @@
    "is this there" in plain terms. Nothing is cached: every read is the engine's value at that moment. */
 (function (root) {
   "use strict";
-  /* global fsArtStart, fsUseArt, fsPics, fsPicStart, fsPicSave, fsPicWrite, LINK, connectPedal, unsavedEdits, materialize, likelyProg, midiIn, send, reread, bufferDiffersFromStored, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStock, fsLoadIndex, fsInstallMany, fsInstall, fsFiles, fsRoom, fsBlocks, fsZoomOf, fsOurs, fsPatchId, fsRemove, fsRemoveMany, fsUpdatable, fsInstallIndexed, loadStoredPatch, libSwap, libRename, libDelete, llFolder, llSave, llWriteToSlot, llSaveFromPedal, llLoadToEditor, renderLocalLib, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, encodePatch, rawPatch, rawFromPedal, patchToUrlHash, dspBudget, editingBlocked, formatKnobVal, KNOB_NOTES, compatChecks, ms60bWide, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
+  /* global fsArtStart, fsUseArt, fsPics, fsPicStart, fsPicSave, fsPicWrite, LINK, connectPedal, unsavedEdits, materialize, likelyProg, midiIn, send, reread, bufferDiffersFromStored, setSlotBlocks, MOD, modSync, patch, BYID, DB, LLIB, MST, PEDAL_ID, READ_ONLY, curProg, library, libraryRaw, midiOut, fsInstalled, fsExternalFx, fsIndex, fsStockOwn, fsStockTake, fsGivenFile, fsLoadIndex, fsInstallMany, fsInstall, fsFiles, fsRoom, fsBlocks, fsZoomOf, fsOurs, fsPatchId, fsRemove, fsRemoveMany, fsUpdatable, fsInstallIndexed, loadStoredPatch, libSwap, libRename, libDelete, llFolder, llSave, llWriteToSlot, llSaveFromPedal, llLoadToEditor, renderLocalLib, mstVal, mstZones, bankSize, banner, bytesFromB64, decodePatch, encodePatch, rawPatch, rawFromPedal, patchToUrlHash, dspBudget, editingBlocked, formatKnobVal, KNOB_NOTES, compatChecks, ms60bWide, fwLabel, midiAction, mstMax, mstMove, mstOn, mstPan, mstSet, mstStereo, openFxPicker, render, setActiveSlot, setSlotBlock, setSlotEffect, slotBlock, slotSwap */
   const read = get => {
     try {
       return get();
@@ -59,8 +59,14 @@
     get fsIndex() {
       return read(() => fsIndex);
     },
-    get fsStock() {
-      return read(() => fsStock);
+    get fsStockOwn() {
+      return read(() => fsStockOwn);
+    },
+    get fsStockTake() {
+      return read(() => fsStockTake);
+    },
+    get fsGivenFile() {
+      return read(() => fsGivenFile);
     },
     get fsLoadIndex() {
       return read(() => fsLoadIndex);

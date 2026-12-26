@@ -78,9 +78,9 @@ Done:
 - [x] **[M]** Delay times from the tempo: "♪" on 48 time and rate knobs. What each knob shows was read in the label functions of Zoom's own files (`build/time_labels.json`). On an MS-70CDR (2026-12-26) StereoDly kept 1/8. and 1/4, its screen showed them and the repeats followed a new tempo. The other effects were not tried one by one
 - [x] **[S]** Compatibility report for other pedals: five read-only checks and a text to copy, with an issue form for it. Run on an MS-70CDR with MIDISTOMP 2.0.5; no report from another pedal yet
 - [x] **MS-60B patches** are read (four slots, 105 bytes) and writing to that pedal is locked. From one user's dump; not tried on an MS-60B
+- [x] **[M]** Install everything a patch is missing with one button: this project's effects, Zoom's from the MS-70CDR updater (kept in the browser once chosen) and other makers' from a file added in the notice. Room, names and effect IDs are checked for all before the first write. On an MS-70CDR (2026-12-26) one click put TapeEcho back: the file read back identical, the effect list gained one entry, no stored patch changed, and the patch that lacked it plays it after a power-cycle. A given `.ZDL` was only checked in the browser. Whether effects of an MS-50G or MS-60B run on an MS-70CDR is still open, so those are not offered
 
 Open, the same cards as on the board:
-- [ ] **[M]** Install everything a patch is missing, Zoom's own effects too
 - [ ] **[S]** What changed in an effect update
 - [ ] **[S]** Pedal session: what is still unchecked ([docs/PEDAL-CHECKLIST.md](docs/PEDAL-CHECKLIST.md))
 - [ ] **[M]** Pictures for the nine third-party effects

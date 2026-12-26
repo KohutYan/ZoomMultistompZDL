@@ -747,6 +747,97 @@ export default async function smoke() {
           strip.textContent
         );
         check("and its node on the chain is marked", marked() >= 1 && !!q(`.chain-node.missing[data-slot="${at}"]`));
+
+        // One of Zoom's, one of ours, one of another pedal's and one of another maker's, then the updater and the file
+        const was = patch.fx.map(f => f.slice()),
+          wasLibrary = library.slice(),
+          wasTake = ZdlStrip.updaterEffects,
+          wasMany = window.fsInstallMany;
+        const say = () => strip.textContent,
+          act = re => [...strip.querySelectorAll("button")].find(b => re.test(b.textContent));
+        const zdl = (gid, fxid) => {
+          const d = new Uint8Array(0x50);
+          d.set([0x53, 0x49, 0x5a, 0x45], 4); // SIZE
+          d[12] = 0x38;
+          d[0x3c] = gid;
+          d[0x40] = fxid & 255;
+          d[0x41] = fxid >> 8;
+          d.set([0x31, 0x2e, 0x30, 0x30], 0x44);
+          d.set([0x7f, 0x45, 0x4c, 0x46], 0x4c);
+          return d;
+        };
+        const give = async (id, name, data) => {
+          const box = new DataTransfer();
+          box.items.add(new File([data], name));
+          q(id).files = box.files;
+          q(id).dispatchEvent(new Event("change"));
+          await wait(300);
+        };
+        try {
+          await fsStockStore(null);
+          fsStockOwn = null;
+          await fsLoadIndex();
+          library.fill(null);
+          const amp = DB.stock.find(e => e.gid === 4),
+            uro = 8 * 2 + ((501 & 63) << 17) + (((501 >> 6) & 1) << 30) + (((501 >> 7) & 7) << 8);
+          const ids = [2097168, fsPatchId(fsIndex[0]), amp.id, uro];
+          patch.fx.forEach((f, i) => {
+            f.fill(0);
+            f[0] = 1;
+            f[1] = ids[i] || 0;
+          });
+          fsInstalled = new Set();
+          render();
+          await wait(60);
+          check(
+            "each missing effect says where it comes from",
+            /TapeEcho: Zoom's own/.test(say()) &&
+              new RegExp(amp.name + ": made by Zoom for another pedal").test(say()) &&
+              /Marc Fuentes/.test(say()) &&
+              !!act(/^Install /) &&
+              !!act(/updater/) &&
+              !!act(/\.ZDL/),
+            say()
+          );
+          ZdlStrip.updaterEffects = async () =>
+            Array.from({ length: 60 }, (_, i) => ({ file: `D${i}.ZDL`, data: zdl(3, i) }));
+          await give("#healthUpdater", "MS-50G.zip", new Uint8Array(4));
+          check("another pedal's updater is refused", /not the MS-70CDR's updater/.test(say()) && !fsStockOwn, say());
+          ZdlStrip.updaterEffects = async () =>
+            Array.from({ length: 60 }, (_, i) => ({ file: `Z${i}.ZDL`, data: zdl(8, i) }));
+          await give("#healthUpdater", "MS-70CDR.zip", new Uint8Array(4));
+          check(
+            "the pedal's own is taken, and asked for no more",
+            !act(/updater/) && !!act(/Install 2 effects/),
+            say()
+          );
+          fsStockOwn = null;
+          await fsStockLoad();
+          check("and the next visit still has it", !!fsStockOwn && fsStockOwn.length === 60);
+          await give("#healthZdl", "WRONG.ZDL", zdl(8, 777));
+          check("a file the patch does not need is refused", /no patch here is missing/.test(say()), say());
+          await give("#healthZdl", "UROBOROS (1).ZDL", zdl(8, 501));
+          check("the one it needs joins the same button", !act(/\.ZDL/) && !!act(/Install 3 effects/), say());
+          let asked = null;
+          window.fsInstallMany = async list => {
+            asked = list.map(e => e.file);
+            return list.length;
+          };
+          act(/Install 3/).click();
+          await wait(150);
+          check(
+            "one click installs them all",
+            !!asked && asked.join() === `Z16.ZDL,${fsIndex[0].file},UROBOROS.ZDL` && /Power-cycle/.test(say()),
+            [asked, say()]
+          );
+        } finally {
+          ZdlStrip.updaterEffects = wasTake;
+          window.fsInstallMany = wasMany;
+          await fsStockStore(null);
+          fsStockOwn = null;
+          wasLibrary.forEach((p, i) => (library[i] = p));
+          patch.fx.forEach((f, i) => f.forEach((_, k) => (f[k] = was[i][k])));
+        }
       } finally {
         midiOut = wasOut;
         fsInstalled = wasInstalled;

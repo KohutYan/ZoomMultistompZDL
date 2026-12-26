@@ -841,6 +841,19 @@ test("missing effects: the slots of a patch whose effect the pedal lacks", () =>
   assert.deepEqual(core.missingInPatch(null, new Set()), []);
 });
 
+test("missing effects: a slot the pedal emptied is found in the stored patch", () => {
+  const on = new Set([100]);
+  const stored = [[1, 100], [1, 200], [1, 300], [0, 0]]; // prettier-ignore
+  const played = [[1, 100], [1, 0], [1, 300], [0, 0]]; // prettier-ignore
+  assert.deepEqual(core.missingPlaying(played, stored, on), [
+    { slot: 1, id: 200, dropped: true },
+    { slot: 2, id: 300 }
+  ]);
+  assert.deepEqual(core.missingPlaying(played, null, on), [{ slot: 2, id: 300 }], "nothing to compare with");
+  assert.deepEqual(core.missingPlaying([[1, 100], [1, 100]], stored, on), [], "another effect is there now"); // prettier-ignore
+  assert.deepEqual(core.missingPlaying(played, stored, null), []);
+});
+
 test("missing effects: across the bank, which patches use each", () => {
   const bank = [
     {
@@ -875,23 +888,31 @@ test("missing effects: the ID a patch stores for a ZDL's group and number", () =
 
 test("missing effects: where each one can be installed from", () => {
   const index = [{ file: "ADSR.ZDL", name: "ADSR", gid: 8, fxid: 426 }];
-  const stock = { 77: true, 78: true };
-  const plan = core.installPlan([5505808, 77, 78, 999, 77], {
-    index,
-    stock,
-    updater: new Set([78]),
-    nameOf: id => ({ 77: "Chorus", 78: "Hall" })[id]
-  });
+  const amp = core.zdlPatchId(4, 3);
+  const stock = { 77: true, 78: true, [amp]: true };
+  const hall = { file: "HALL.ZDL" };
+  const nameOf = id => ({ 77: "Chorus", 78: "Hall", [amp]: "TWEED" })[id];
+  const before = core.installPlan([77, 78, amp], { stock, nameOf });
+  assert.deepEqual(
+    before.map(p => p.how),
+    ["updater", "updater", "elsewhere"],
+    "no updater yet; an amp is not the MS-70CDR's"
+  );
+  const plan = core.installPlan([5505808, 77, 78, 999, 77], { index, stock, updater: new Map([[78, hall]]), nameOf });
   assert.deepEqual(
     plan.map(p => [p.name, p.how]),
     [
       ["ADSR", "project"],
-      ["Chorus", "updater"],
+      ["Chorus", "elsewhere"],
       ["Hall", "zoom"],
       ["0x3e7", "unknown"]
-    ]
+    ],
+    "Chorus is Zoom's, but this pedal's updater lacks it"
   );
   assert.equal(plan[0].entry, index[0]);
+  assert.equal(plan[2].entry, hall);
+  assert.equal(plan[1].entry, undefined);
+  assert.equal(plan[3].entry, undefined);
 });
 
 test("effect library: which cards show", () => {
@@ -1383,4 +1404,24 @@ NO  Stored patches, silently: no answer
     core.browserName("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/142.0.0.0 Mobile Safari/537.36"),
     "Chrome 142, Android"
   );
+});
+
+test("missing effects: another maker's is named, and a file the user gave fills the gap", () => {
+  const others = [
+    { name: "Uroboros", gid: 8, fxid: 501, credit: "Marc Fuentes 8FX" },
+    { name: "Gooey", gid: 8, fxid: 501, credit: "Matujuice" },
+    { name: "SYNX2", gid: 7, fxid: 915, credit: "x/y", url: "https://github.com/x/y" }
+  ];
+  const two = core.zdlPatchId(8, 501),
+    one = core.zdlPatchId(7, 915);
+  const plan = core.installPlan([two, one], { others });
+  assert.equal(plan[1].name, "SYNX2");
+  assert.equal(plan[0].name, "0x" + two.toString(16), "two makers use the number: neither name is claimed");
+  assert.deepEqual(
+    plan[0].makers.map(o => o.name),
+    ["Uroboros", "Gooey"]
+  );
+  const file = { given: true, name: "Uroboros", id: two };
+  const [p] = core.installPlan([two], { others, given: new Map([[two, file]]) });
+  assert.deepEqual([p.name, p.how, p.entry], ["Uroboros", "file", file]);
 });

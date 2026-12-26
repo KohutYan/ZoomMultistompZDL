@@ -1228,3 +1228,41 @@ test('the editor never offers to write to an MS-60B',()=>{
  assert.doesNotMatch(src.match(/^const SIBLING_MODELS=.*$/m)[0],/0x5f/);
  assert.doesNotMatch(src.match(/FS_TRIAL_MODELS=.*$/m)[0],/0x5f/);
 });
+// Installing several at once, from dist/, the kept updater and a file the user gave
+function manyContext(over={}){
+ const asked=[],put=[];
+ const mine={name:'ADSR',file:'ADSR.ZDL',version:'0.02',gid:8,fxid:426,bytes:9000};
+ const zoom={file:'TAPE_ECH.ZDL',data:new Uint8Array(12000),info:{gid:8,fxid:16,version:'1.00'}};
+ const given={given:true,name:'Uroboros',file:'UROBOROS.ZDL',data:Array(5000).fill(1),info:{gid:8,fxid:501,version:'1.10'}};
+ const c=context({fsIndex:[mine],fsStockOwn:[zoom],BYID:{2097168:{name:'TapeEcho'}},DEVID:0x61,fsCanWrite:()=>{},confirm:m=>{asked.push(m);return true;},
+  fsFiles:{files:[{name:'COMP.ZDL',size:4000,id:{gid:1,fxid:3}},{name:'CMN_DRV.ZDL',size:9000}],free:900000},
+  fsScan:async()=>{},fsSay:()=>{},fsFetchIndexed:async()=>['mine'],fsInstall:async(file,data,how)=>{put.push([file,data.length,JSON.parse(JSON.stringify(how))]);return true;},...over});
+ vm.runInContext(['const FS_BLOCK_DATA=','const FS_LIMITS=','const fsBlocks=','const fsPatchId='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n')+'\n'
+  +['fsRoom','fsWanted','fsManyCheck','fsInstallMany_'].map(fn).join('\n'),c);
+ return {c,mine,zoom,given,asked,put};
+}
+test('one button installs from dist/, the kept updater and a given file, after one question',async()=>{
+ const m=manyContext();
+ assert.equal(await m.c.fsInstallMany_([m.mine,m.zoom,m.given,{name:'stranger',file:'X.ZDL'}]),3,'an entry from nowhere is left out');
+ assert.equal(m.asked.length,1);assert.match(m.asked[0],/ADSR 0\.02, TapeEcho 1\.00, Uroboros 1\.10/);assert.match(m.asked[0],/Room: 8 of the 693 blocks/);
+ assert.deepEqual(m.put,[['ADSR.ZDL',1,{confirmed:true,rescan:false}],['TAPE_ECH.ZDL',12000,{stock:true,confirmed:true,rescan:false}],
+  ['UROBOROS.ZDL',5000,{customFile:true,confirmed:true,rescan:false}]]);
+ const no=manyContext({confirm:()=>false});assert.equal(await no.c.fsInstallMany_([no.zoom]),false);assert.equal(no.put.length,0);
+});
+test('nothing is asked or written when the room, a name or an effect ID is in the way',async()=>{
+ const stop=async(files,list,why)=>{const m=manyContext({fsFiles:{files,free:900000}});
+  await assert.rejects(m.c.fsInstallMany_(list(m)),why);assert.equal(m.asked.length,0);assert.equal(m.put.length,0);};
+ await stop([{name:'BIG.ZDL',size:4090*694,id:{gid:1,fxid:1}}],m=>[m.zoom,m.given],/these take 5 blocks and 3 can be used.*Nothing was written/);
+ await stop([{name:'OTHER.ZDL',size:9,id:{gid:8,fxid:501}}],m=>[m.zoom,m.given],/OTHER\.ZDL on the pedal already uses the effect ID of Uroboros/);
+ await stop([{name:'tape_ech.zdl',size:9,info:{gid:9,fxid:16}}],m=>[m.zoom],/is a different effect/);
+ await stop([],m=>[m.given,{...m.given,file:'AGAIN.ZDL'}],/shares its effect ID/);
+ await stop(Array.from({length:199},(_,i)=>({name:`F${i}.ZDL`,size:1,id:{gid:1,fxid:i}})),m=>[m.zoom,m.given],/room for 1 more files, and this is 2/);
+});
+test("only the MS-70CDR's own updater is kept",()=>{
+ const c=context();vm.runInContext(src.match(/^const FS_NOT_70CDR=.*$/m)[0]+'\n'+src.match(/^const fsOwnUpdater=.*$/m)[0]+';globalThis.own=fsOwnUpdater;',c);
+ const list=(n,g)=>Array.from({length:n},(_,i)=>({info:{gid:g(i),fxid:i}}));
+ assert.equal(c.own(list(135,i=>[1,2,6,7,8,9][i%6])),true);
+ assert.equal(c.own(list(135,i=>[1,2,3,8][i%4])),false,'drives: an MS-50G');
+ assert.equal(c.own(list(60,i=>[1,12][i%2])),false,'bass drives: an MS-60B');
+ assert.equal(c.own(list(9,()=>8)),false,'a handful of files is no updater');
+});

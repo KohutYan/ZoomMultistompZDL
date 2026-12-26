@@ -26,7 +26,7 @@ compilers, and the TI C674x `.ZDL` toolchain), see [ARCHITECTURE.md](ARCHITECTUR
 | `tools/editor/randomizer.js` | Chain Randomizer: the dice, the vibes, the slot locks |
 | `tools/editor/clock.js` | MIDI clock from the browser, at the patch tempo |
 | `tools/editor/perform.js` | PERFORM editor for MIDISTOMP: read, edit, write, templates ([PERFORM-EDITOR.md](PERFORM-EDITOR.md)) |
-| `tools/editor/health.js` | Missing-effect notice on the chain and across the bank, with one-click install from `dist/` |
+| `tools/editor/health.js` | Missing-effect notice on the chain and across the bank, with one button to install them from `dist/`, the kept Zoom updater or an added `.ZDL` |
 | `tools/editor/shop.js` | Effects > Library: cards from `tools/shop.json`, dry/wet audio previews, install/update/remove |
 | `tools/editor/storage.js` | Effects > On the pedal: flash usage, patch references per effect, batch remove, file backup/restore |
 | `tools/editor/patches.js` | Patches page: the pedal's 50 slots beside the browser library, with drag-and-drop between them |

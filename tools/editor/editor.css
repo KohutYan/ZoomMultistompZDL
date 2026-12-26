@@ -5366,9 +5366,16 @@ input[type="file"]::file-selector-button:hover {
   color: var(--text-secondary);
   font-size: var(--fs-small);
 }
+.health-text a {
+  color: inherit;
+  text-decoration: underline;
+}
 .health-acts {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 45%;
   gap: var(--sp-2);
 }
 .health-acts button {
@@ -5401,7 +5408,8 @@ input[type="file"]::file-selector-button:hover {
     align-items: stretch;
   }
   .health-acts {
-    flex-wrap: wrap;
+    max-width: none;
+    justify-content: flex-start;
   }
 }
 

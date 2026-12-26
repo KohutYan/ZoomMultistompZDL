@@ -5380,12 +5380,12 @@
      "name": "Time",
      "max": 2014,
      "default": 222,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -5880,12 +5880,12 @@
      "name": "Time",
      "max": 4022,
      "default": 359,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 4000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -7811,10 +7811,10 @@
      "name": "DELAY",
      "max": 562,
      "default": 387,
-     "disp": 19,
      "fmt": {
       "ms": true
-     }
+     },
+     "disp": 19
     },
     {
      "name": "REGEN",
@@ -8437,12 +8437,12 @@
      "name": "Time",
      "max": 4022,
      "default": 559,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 4000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -8728,12 +8728,12 @@
      "name": "TIME",
      "max": 1985,
      "default": 355,
-     "disp": 20,
      "fmt": {
       "ms": true,
       "from": 1971,
       "note": 1
-     }
+     },
+     "disp": 20
     },
     {
      "name": "F.B",
@@ -8933,23 +8933,23 @@
      "name": "RateA",
      "max": 77,
      "default": 46,
-     "disp": 1,
      "fmt": {
       "from": 50,
       "note": 0
-     }
+     },
+     "disp": 1
     },
     {
      "name": "RateB",
      "max": 51,
      "default": 5,
-     "disp": 1,
      "fmt": {
       "names": {
        "50": "SyncA",
        "51": "RvrsA"
       }
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Level",
@@ -9055,12 +9055,12 @@
      "name": "Time",
      "max": 2014,
      "default": 359,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Sense",
@@ -9413,11 +9413,11 @@
      "name": "Rate",
      "max": 77,
      "default": 5,
-     "disp": 1,
      "fmt": {
       "from": 50,
       "note": 0
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Wave",
@@ -9566,12 +9566,12 @@
      "name": "Time",
      "max": 2014,
      "default": 499,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -10429,12 +10429,12 @@
      "name": "TIME",
      "max": 1255,
      "default": 440,
-     "disp": 60,
      "fmt": {
       "ms": true,
       "from": 1241,
       "note": 1
-     }
+     },
+     "disp": 60
     },
     {
      "name": "F.B",
@@ -10570,12 +10570,12 @@
      "name": "TIME",
      "max": 1913,
      "default": 248,
-     "disp": 2,
      "fmt": {
       "ms": true,
       "from": 1899,
       "note": 1
-     }
+     },
+     "disp": 2
     },
     {
      "name": "F.B",
@@ -10998,12 +10998,12 @@
      "name": "Time",
      "max": 2014,
      "default": 499,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -11045,12 +11045,12 @@
      "name": "Time",
      "max": 2014,
      "default": 529,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -11497,12 +11497,12 @@
      "name": "Time",
      "max": 3018,
      "default": 2999,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 3000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "PTTRN",
@@ -11937,12 +11937,12 @@
      "name": "Time",
      "max": 2014,
      "default": 499,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -11989,11 +11989,11 @@
      "name": "Rate",
      "max": 77,
      "default": 11,
-     "disp": 1,
      "fmt": {
       "from": 50,
       "note": 0
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Color",
@@ -12020,11 +12020,11 @@
      "name": "Time",
      "max": 1999,
      "default": 89,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "set": true
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Pitch",
@@ -12218,12 +12218,12 @@
      "name": "Time",
      "max": 2005,
      "default": 990,
-     "disp": 10,
      "fmt": {
       "ms": true,
       "from": 1991,
       "note": 1
-     }
+     },
+     "disp": 10
     },
     {
      "name": "F.B",
@@ -12389,11 +12389,11 @@
      "name": "Speed",
      "max": 77,
      "default": 34,
-     "disp": 1,
      "fmt": {
       "from": 50,
       "note": 0
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Range",
@@ -12560,11 +12560,11 @@
      "name": "Speed",
      "max": 77,
      "default": 25,
-     "disp": 1,
      "fmt": {
       "from": 50,
       "note": 0
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Shape",
@@ -12696,12 +12696,12 @@
      "name": "Time",
      "max": 1010,
      "default": 379,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 1000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Decay",
@@ -12753,13 +12753,13 @@
      "name": "TIME",
      "max": 300,
      "default": 98,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "names": {
        "300": "Sync"
       }
-     }
+     },
+     "disp": 1
     },
     {
      "name": "SubDv",
@@ -12812,11 +12812,11 @@
      "name": "Speed",
      "max": 77,
      "default": 24,
-     "disp": 1,
      "fmt": {
       "from": 50,
       "note": 0
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Bal",
@@ -12917,12 +12917,12 @@
      "name": "TIME",
      "max": 1914,
      "default": 489,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 1900,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -12969,12 +12969,12 @@
      "name": "TIME",
      "max": 3014,
      "default": 322,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 3000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -13488,23 +13488,23 @@
      "name": "TimeL",
      "max": 2014,
      "default": 164,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "TimeR",
      "max": 2014,
      "default": 504,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Mix",
@@ -13566,10 +13566,10 @@
      "name": "Time",
      "max": 599,
      "default": 359,
-     "disp": 1,
      "fmt": {
       "ms": true
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Sync",
@@ -13911,12 +13911,12 @@
      "name": "Time",
      "max": 2014,
      "default": 559,
-     "disp": 1,
      "fmt": {
       "ms": true,
       "from": 2000,
       "note": 1
-     }
+     },
+     "disp": 1
     },
     {
      "name": "F.B",
@@ -13968,10 +13968,10 @@
      "name": "TIME",
      "max": 990,
      "default": 350,
-     "disp": 10,
      "fmt": {
       "ms": true
-     }
+     },
+     "disp": 10
     },
     {
      "name": "RecLv",
@@ -14150,12 +14150,12 @@
      "name": "TIME",
      "max": 1855,
      "default": 300,
-     "disp": 60,
      "fmt": {
       "ms": true,
       "from": 1841,
       "note": 1
-     }
+     },
+     "disp": 60
     },
     {
      "name": "F.B",
@@ -14307,11 +14307,11 @@
      "name": "Time",
      "max": 990,
      "default": 40,
-     "disp": 10,
      "fmt": {
       "ms": true,
       "set": true
-     }
+     },
+     "disp": 10
     },
     {
      "name": "Duty",
@@ -14825,11 +14825,11 @@
      "name": "Speed",
      "max": 77,
      "default": 24,
-     "disp": 1,
      "fmt": {
       "from": 50,
       "note": 0
-     }
+     },
+     "disp": 1
     },
     {
      "name": "Reso",
@@ -16225,43 +16225,50 @@
    "name": "LOUDER",
    "gid": 8,
    "fxid": 481,
-   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/"
+   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/",
+   "url": "https://github.com/matujuice/zoom-ms-zdl-effects-pack"
   },
   {
    "name": "Washout",
    "gid": 8,
    "fxid": 492,
-   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/"
+   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/",
+   "url": "https://github.com/matujuice/zoom-ms-zdl-effects-pack"
   },
   {
    "name": "Takeoff",
    "gid": 8,
    "fxid": 494,
-   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/"
+   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/",
+   "url": "https://github.com/matujuice/zoom-ms-zdl-effects-pack"
   },
   {
    "name": "GRDLOOP (Looper)",
    "gid": 8,
    "fxid": 497,
-   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/"
+   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/",
+   "url": "https://github.com/matujuice/zoom-ms-zdl-effects-pack"
   },
   {
    "name": "Gooey",
    "gid": 8,
    "fxid": 501,
-   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/"
+   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/",
+   "url": "https://github.com/matujuice/zoom-ms-zdl-effects-pack"
   },
   {
    "name": "DJFilter",
    "gid": 8,
    "fxid": 502,
-   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/"
+   "credit": "Matujuice pack by Luca Matturro, not in this project's dist/",
+   "url": "https://github.com/matujuice/zoom-ms-zdl-effects-pack"
   },
   {
    "name": "TEcho4",
    "gid": 8,
    "fxid": 946,
-   "credit": "repeat98/ZoomMultistompZDL"
+   "credit": "repeat98/ZoomMultistompZDL",
+   "url": "https://github.com/repeat98/ZoomMultistompZDL"
   },
   {
    "name": "424mkI",
@@ -16309,13 +16316,15 @@
    "name": "DrumBox",
    "gid": 7,
    "fxid": 520,
-   "credit": "Barsik-Barbosik/Custom-Zoom-ZDL-Effects"
+   "credit": "Barsik-Barbosik/Custom-Zoom-ZDL-Effects",
+   "url": "https://github.com/Barsik-Barbosik/Custom-Zoom-ZDL-Effects"
   },
   {
    "name": "SYNX2",
    "gid": 7,
    "fxid": 915,
-   "credit": "Leemuzhko/Zoom-ZDL-FX"
+   "credit": "Leemuzhko/Zoom-ZDL-FX",
+   "url": "https://github.com/Leemuzhko/Zoom-ZDL-FX"
   }
  ]
 }

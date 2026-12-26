@@ -128,6 +128,14 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   notes. They were bare numbers, off by up to 60 from the pedal's screen (ICE Delay).
 - **Compatibility report** (Settings > Diagnostics): checks which ways of reading a
   pedal work on yours, and gives a short text to copy. It only reads.
+- **One button installs everything a patch is missing.** Zoom's own effects too: choose
+  the MS-70CDR updater once and the browser keeps its effects (*Forget* is in Effects,
+  Zoom's own effects). For another maker's effect the notice says whose it may be and
+  takes its `.ZDL` right there, if it is the one the patch needs. Effects of other Zoom
+  pedals are named but not offered. Room, names and effect IDs are checked for all of
+  them before the first write. The notice also covers the patch being played: the pedal
+  loads it with an empty slot, which hid what was missing. On an MS-70CDR (2026-12-26)
+  TapeEcho went back this way in 4.5 s and plays again after a power-cycle.
 - **MS-60B patches are read.** That pedal sends 105-byte patches with four slots, which
   the editor could not show. Writing to an MS-60B, offered until now as an experiment,
   is locked. Worked out from one user's dump, not tried on the pedal.
