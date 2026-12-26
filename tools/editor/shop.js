@@ -152,6 +152,30 @@
       if (text != null) n.textContent = text;
       return n;
     };
+    // What the update brings to the copy on the pedal, newest first (the lines are build/effect_changes.json's)
+    function newsNode(news) {
+      const box = el("div", "shop-news");
+      box.appendChild(el("b", "", "What changed"));
+      if (!news.list.length)
+        box.appendChild(
+          el(
+            "p",
+            "",
+            news.from === news.to ? "Another build of the same version." : "Nothing is noted for this version."
+          )
+        );
+      for (const c of [...news.list].reverse()) {
+        const p = el("p", "");
+        p.append(el("small", "", "v" + c.version), " " + c.text);
+        box.appendChild(p);
+        if (c.knob) box.appendChild(el("p", "shop-warn", c.knob));
+      }
+      if (news.list.some(c => c.knob) && E.library && E.library.some(Boolean)) {
+        const names = news.patches.map(n => `${String(n + 1).padStart(2, "0")} ${(E.library[n].name || "").trim()}`);
+        box.appendChild(el("p", "", names.length ? `Used in ${names.join(", ")}.` : "No stored patch uses it."));
+      }
+      return box;
+    }
     function cardNode(card, have, newer) {
       const status = shopStatus(card, have);
       const node = el("article", "shop-card");
@@ -181,12 +205,17 @@
 
       const body = el("div", "shop-body");
       const title = el("div", "shop-title");
-      title.append(el("b", "", card.name), el("small", "", "v" + card.version));
+      const news = newer && E.fsNews ? E.fsNews((E.fsIndex || []).find(e => e.file === card.file)) : null;
+      title.append(
+        el("b", "", card.name),
+        el("small", "", (news && news.from !== news.to ? `v${news.from} → ` : "") + "v" + card.version)
+      );
       if (status !== "unknown")
         title.appendChild(el("span", "shop-chip " + status, status === "on" ? "On pedal" : "Not on pedal"));
       body.appendChild(title);
       if (card.text) body.appendChild(el("p", "shop-text", card.text));
       if (card.note) body.appendChild(el("p", "shop-warn", card.note));
+      if (news) body.appendChild(newsNode(news));
 
       const meta = el("div", "shop-meta");
       if (card.inspired) meta.appendChild(el("span", "shop-chip", "Inspired by " + card.inspired));
@@ -298,7 +327,8 @@
         opts.only,
         busy,
         writable(),
-        cards.map(c => c.name + shopStatus(c, have) + newer.has(c.file))
+        cards.map(c => c.name + shopStatus(c, have) + newer.has(c.file)),
+        newer.size && E.library ? E.library.filter(Boolean).length : 0
       ]);
       if (toCycle && !busy)
         say(

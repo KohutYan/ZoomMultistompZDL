@@ -6237,13 +6237,31 @@ function fsUpdatable(){
     return !!p&&!!p.info&&p.info.gid===e.gid&&p.info.fxid===e.fxid&&(p.size!==e.bytes||p.info.version!==e.version);
   });
 }
+/* What an update of e brings to this pedal's copy: {from, to, list, patches}, or null when there is no update.
+   list: the lines of build/effect_changes.json newer than the copy; patches: the stored ones (0-based) that use it. */
+function fsNews(e){
+  if(!fsUpdatable().includes(e))return null;
+  const from=fsFiles.files.find(f=>f.name.toUpperCase()===e.file.toUpperCase()).info.version, id=fsPatchId(e);
+  return {from,to:e.version,list:(e.changes||[]).filter(c=>fsVersion(c.version)>fsVersion(from)),
+    patches:library.map((p,i)=>p&&p.fx.some(f=>f[1]>>>0===id)?i:-1).filter(i=>i>=0)};
+}
+const fsPatchNames=list=>list.map(i=>String(i+1).padStart(2,"0")+" "+(library[i].name||"").trim()).join(", ");
+// For the question before an update: only what makes a stored patch play differently.
+function fsKnobNote(list){
+  const lines=[];
+  for(const e of list){
+    const n=fsNews(e), knobs=n?n.list.filter(c=>c.knob):[];
+    if(knobs.length)lines.push(e.name+": "+knobs.map(c=>c.knob).join(" ")+(library.some(Boolean)?n.patches.length?" Used in "+fsPatchNames(n.patches)+".":" No stored patch uses it.":""));
+  }
+  return lines.length?"\n\nA knob means something else now.\n"+lines.join("\n"):"";
+}
 // All of them, one after another (each written and read back as a single Update), asked once, then one read
 // of the pedal. A failure stops the rest and says how far it got.
 async function fsUpdateAll_(){
   const list=fsUpdatable();
   if(!list.length){fsSay("Every effect on the pedal is up to date.");return;}
   if(!confirm("Update "+list.length+" effect"+(list.length>1?"s":"")+": "+list.map(e=>e.name+" "+e.version).join(", ")+"?\n\n"
-     +"Each is written, then read back to check. Don't touch the pedal or the cable until it's done, then power-cycle the pedal."))return;
+     +"Each is written, then read back to check. Don't touch the pedal or the cable until it's done, then power-cycle the pedal."+fsKnobNote(list)))return;
   let done=0;
   try{
     for(const [i,e] of list.entries()){
@@ -6368,7 +6386,7 @@ function fsRoomCheck(name,bytes,oldBytes){
   if(oldBytes==null&&r.files+1>r.maxFiles)throw new Error("The pedal has no free file slot ("+r.files+" of "+r.maxFiles+" used). Remove an effect first.");
   if(r.used+need>r.blocks-spare)throw new Error("Not enough room on the pedal for "+name+": it needs "+fsBlocks(bytes)+" block(s), and "+r.used+" of "+r.blocks+" are used ("+Math.max(0,r.free)+" free, "+spare+" kept spare). Remove an effect first.");
 }
-async function fsInstall_(name,data,{stock=false,customFile=false,confirmed=false,rescan=true}={}){
+async function fsInstall_(name,data,{stock=false,customFile=false,confirmed=false,rescan=true,note=""}={}){
   fsCanWrite();
   const info=fsInfo(data);
   if(!info)throw new Error(name+" is not an effect file.");
@@ -6386,7 +6404,7 @@ async function fsInstall_(name,data,{stock=false,customFile=false,confirmed=fals
     const current=await fsRead(existing.name,256,fsProgAdd);
     if(current.length===data.length&&current.every((b,i)=>b===data[i])){fsSay(existing.name+" is already this exact build.");return true;}
     fsRoomCheck(existing.name,data.length,existing.size);
-    if(!confirmed&&!confirm("Replace "+existing.name+" "+existing.info.version+" with "+info.version+" ("+data.length+" bytes)? Don't touch the pedal or the cable."))return false;
+    if(!confirmed&&!confirm("Replace "+existing.name+" "+existing.info.version+" with "+info.version+" ("+data.length+" bytes)? Don't touch the pedal or the cable."+note))return false;
     fsOffer(current,"pedal-"+existing.name);
     fsSay("Writing "+existing.name+"…");
     await fsWrite(existing.name,data);
@@ -6556,7 +6574,7 @@ async function fsFetchDist(e){
   if(data.length!==e.bytes||hash!==e.sha256)throw new Error(e.file+" did not download intact (size or checksum differs).");
   return data;
 }
-async function fsInstallIndexed(e){await fsInstall(e.file,await fsFetchIndexed(e));}
+async function fsInstallIndexed(e){await fsInstall(e.file,await fsFetchIndexed(e),{note:fsKnobNote([e])});}
 const fsRemoveIndexed=e=>fsRemove(e.file);
 // NAM captures: the NAM loader's conversion (nam_loader.js), installed straight to the pedal.
 const NAM_TEMPLATES={full:"nam_template/",eco:"nam_template_eco/"};

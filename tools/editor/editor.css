@@ -5227,6 +5227,29 @@ input[type="file"]::file-selector-button:hover {
   color: var(--warn);
   font-style: italic;
 }
+/* What an update brings (shop.js) */
+.shop-news {
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 3px solid var(--line);
+  font-size: var(--fs-small);
+  line-height: 1.45;
+}
+.shop-news b {
+  font-size: var(--fs-label);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.shop-news p {
+  margin: 3px 0 0;
+}
+.shop-news p.shop-warn {
+  font-size: var(--fs-small);
+}
+.shop-news small {
+  font-family: var(--mono);
+  color: var(--faint);
+}
 .shop-knobs {
   font-family: var(--mono);
   font-size: var(--fs-label);
@@ -5265,10 +5288,14 @@ input[type="file"]::file-selector-button:hover {
 }
 .shop-acts {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
   margin-top: auto;
   padding-top: var(--sp-1);
+}
+.shop-acts button {
+  white-space: nowrap;
 }
 .shop-acts > button.primary {
   margin-left: auto;

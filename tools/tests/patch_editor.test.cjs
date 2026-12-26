@@ -1266,3 +1266,19 @@ test("only the MS-70CDR's own updater is kept",()=>{
  assert.equal(c.own(list(60,i=>[1,12][i%2])),false,'bass drives: an MS-60B');
  assert.equal(c.own(list(9,()=>8)),false,'a handful of files is no updater');
 });
+test('an update says what is new since the copy on the pedal, and which stored patches a changed knob touches',()=>{
+ const spool={name:'Spool',file:'Spool.ZDL',version:'1.03',gid:8,fxid:914,bytes:9,changes:[{version:'1.01',text:'old'},{version:'1.03',text:'new',knob:'Tempo is now Time.'}]};
+ const ring={name:'Ring',file:'Ring.ZDL',version:'0.05',gid:8,fxid:7,bytes:9,changes:[{version:'0.04',text:'a'},{version:'0.05',text:'b'}]};
+ const id=((914&63)<<17|((914>>6)&1)<<30|((914>>7)&7)<<8|16)>>>0, p=(name,fx)=>({name,fx:[[1,fx],[0,0]]});
+ const c=context({fsIndex:[spool,ring],library:[p('A',5),p('Dub ',id),null,p('Echo',id)],
+  fsFiles:{files:[{name:'SPOOL.ZDL',size:8,info:{gid:8,fxid:914,version:'1.02'}},{name:'RING.ZDL',size:8,info:{gid:8,fxid:7,version:'0.03'}}]}});
+ vm.runInContext(['const fsPatchId=','const fsVersion=','const fsPatchNames='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n')+'\n'+['fsUpdatable','fsNews','fsKnobNote'].map(fn).join('\n'),c);
+ const n=JSON.parse(JSON.stringify(c.fsNews(spool)));
+ assert.deepEqual([n.from,n.to,n.list.map(x=>x.version),n.patches],['1.02','1.03',['1.03'],[1,3]]);
+ assert.deepEqual(Array.from(c.fsNews(ring).list,x=>x.version),['0.04','0.05'],'everything since the copy, not only the last');
+ assert.equal(c.fsKnobNote([ring]),'','no knob changed: nothing to warn of');
+ assert.equal(c.fsKnobNote([ring,spool]),'\n\nA knob means something else now.\nSpool: Tempo is now Time. Used in 02 Dub, 04 Echo.');
+ c.library=[p('A',5)];assert.match(c.fsKnobNote([spool]),/No stored patch uses it\.$/);
+ c.library=[];assert.match(c.fsKnobNote([spool]),/Time\.$/,'patches not read: nothing is claimed about them');
+ c.fsFiles.files[0].info.version='1.03';c.fsFiles.files[0].size=9;assert.equal(c.fsNews(spool),null,'up to date');
+});
