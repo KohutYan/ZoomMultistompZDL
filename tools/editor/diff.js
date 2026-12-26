@@ -203,7 +203,7 @@
       for (const f of files) {
         let list = [];
         try {
-          list = patchesFromBytes(new Uint8Array(await f.arrayBuffer()));
+          list = patchesFromBytes(new Uint8Array(await f.arrayBuffer()), E.ms60bWide);
         } catch (_) {}
         list.forEach((raw, i) => {
           const p = decodeRaw(raw);

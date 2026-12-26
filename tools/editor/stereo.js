@@ -21,7 +21,7 @@
       const zones = S.curMstZones ? S.curMstZones() : null;
       const live = S.isLiveMst ? S.isLiveMst() : false;
       return stereoCollapse(E.patch.fx, {
-        nSlots: E.patch.g1 ? 5 : 6,
+        nSlots: E.patch.slots || (E.patch.g1 ? 5 : 6),
         known,
         mode: mv.mode | 0,
         zones,

@@ -144,7 +144,7 @@ restore them from your backup. The installed effects stay: remove the bad one ne
 |---|---|
 | **MS-70CDR**, firmware 2.10 | The pedal all of this is built and tested on, with Zoom's firmware and with MIDISTOMP 2.0.5. |
 | **MS-50G**, firmware 3.10 | Experimental. NAM and cabinets confirmed by a user ([upstream #5](https://github.com/themanro/ZoomMultistompZDL/issues/5)); installing effects from the editor is not tried yet. |
-| **MS-60B** | Same effect format, no reports yet. |
+| **MS-60B**, firmware 2.10 | Read-only: the editor reads its four-slot patches, worked out from [one user's report](https://github.com/themanro/ZoomMultistompZDL/issues/24) and not tried on the pedal since. Saving to it and installing effects are not supported yet. |
 | **G1on, G1Xon, B1on, B1Xon** | The live screens work on a B1Xon ([upstream #12](https://github.com/themanro/ZoomMultistompZDL/issues/12)). The editor reads G1on patches, with experimental editing ([#13](https://github.com/themanro/ZoomMultistompZDL/issues/13)), and B1on patches ([#15](https://github.com/themanro/ZoomMultistompZDL/issues/15)). |
 | **MS-100BT** | Effects work, installed over Bluetooth with [other tools](docs/RELATED-PROJECTS.md). It has no USB MIDI, so no editor. |
 | **Plus models** (MS-50G+, MS-60B+, MS-70CDR+), **Four series** | Not supported: they use Zoom's newer ZD2 format. |

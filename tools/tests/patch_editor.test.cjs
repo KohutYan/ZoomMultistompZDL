@@ -5,7 +5,8 @@ const src=fs.readFileSync(require('node:path').join(__dirname,'../patch_editor.h
 function fn(name){const start=src.search(new RegExp('(?:async )?function '+name+'\\('));assert(start>=0);return src.slice(start,src.indexOf('\n}',start)+2);}
 // The editor's pedal-family helpers (G1on and B1on: 134-byte patches; the B1on's bank of 100), in every context.
 const FAMILY=['const G1_MODELS=','const g1fam=','const bankSize='].map(k=>src.split('\n').find(l=>l.startsWith(k))).join('\n');
-function context(extra={}){const c=context0(extra);vm.runInContext(FAMILY,c);return c;}
+const MS60B_LINES=src.match(/^const MS60B=.*$/m)[0]+'\n'+src.match(/^const isMs60bDump=.*$/m)[0];
+function context(extra={}){const c=context0(extra);vm.runInContext(FAMILY+'\n'+MS60B_LINES,c);return c;}
 function context0(extra={}){return vm.createContext({setTimeout,clearTimeout,performance,Promise,Map,Set,Math,Array,Number,Error,busy:false,syncing:false,midiActionActive:false,actionCancelled:false,transientBypassSlot:-1,patchGeneration:0,nextSend:0,dumpCooldownUntil:0,pendingDump:null,sxAccum:null,fsWaiter:null,memWaiter:null,g1AckWaiter:null,autoApplyPending:false,quietApply:false,bounceMs:()=>20,sleep:async()=>{},banner:()=>{},log:()=>{},updateActionState:()=>{},...extra});}
 test('capture sync restores original DSP costs when saved overrides disappear or become invalid',()=>{
  for(const baseline of [194,177]){
@@ -1182,4 +1183,48 @@ test('the compatibility checks only read, and say what did not work',async()=>{
  assert.deepEqual(plain(await pedal({fsList:async()=>{throw new Error('The pedal listed no files.');}}).c.compatChecks()).slice(2),
   ['no The pedal listed no files.','skip needs the file list','skip needs the file list']);
  await assert.rejects(pedal({midiOut:null,readCurrent:async()=>{throw new Error('gone');}}).c.compatChecks(),/gone/);
+});
+// A real MS-60B's patch (firmware 2.10), from upstream issue #24
+const MS60B_DUMP='f0 52 00 5f 28 08 73 04 00 04 0c 04 00 2c 32 40 63 70 41 53 00 00 00 00 32 00 20 01 00 00 78 08 54 01 1e 40 06 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 18 00 00 40 68 0c 45 6d 00 70 74 79 20 20 20 20 00 20 00 f7'.split(' ').map(x=>parseInt(x,16));
+function ms60b(over={}){
+ const codec=src.slice(src.indexOf('const BITS='),src.indexOf('function emptyPatch')),line=re=>src.match(re)[0];
+ const c=context({DEVID:0x5f,g1fam:()=>false,...over});
+ vm.runInContext(line(/^const DB=.*$/m)+'\n'+codec+'\n'
+  +['fsPack','fsUnpack','fsCrc','ms60bWide','wireDump','storedRaw','patchFromHex','emptyPatch'].map(fn).join('\n')+';globalThis.DB=DB;globalThis.isMs60bDump=isMs60bDump;',c);
+ return c;
+}
+test("an MS-60B's four-slot patch reads: its effect, knobs, name and the slot on its screen",()=>{
+ const c=ms60b();
+ assert.equal(MS60B_DUMP.length,105);assert.ok(c.isMs60bDump(MS60B_DUMP));
+ const wide=c.ms60bWide(MS60B_DUMP),p=c.decodePatch(wide);
+ assert.equal(wide.length,146);assert.equal(wide[3],0x5f);assert.ok(wide.slice(1,-1).every(b=>b<128),'only 7-bit bytes inside');
+ assert.equal(p.name,'Empty');assert.equal(p.slots,4);assert.equal(p.maxfx,2);assert.equal(p.curfx,0);
+ const metal=c.DB.stock.find(e=>e.id===p.fx[1][1]);
+ assert.equal(metal.name,'Ba Metal');
+ assert.deepEqual(Array.from(p.fx[1].slice(2,6)),Array.from(metal.params,q=>q.default),'every knob at the factory value');
+ assert.ok(p.fx.slice(2).every(f=>!f[1]));
+});
+test('an MS-60B patch goes back to a file byte for byte, and only that model is changed',()=>{
+ const c=ms60b(),wide=c.ms60bWide(MS60B_DUMP);
+ assert.deepEqual(Array.from(c.wireDump(wide)),MS60B_DUMP);
+ for(let slot=0;slot<4;slot++){                     // every slot on the screen, there and back
+  const p=c.decodePatch(wide);p.curfx=slot;const d=c.encodePatch(p,Array.from(wide)),wire=Array.from(c.wireDump(d));
+  assert.equal(wire.length,105);assert.equal(c.decodePatch(c.ms60bWide(wire)).curfx,slot);}
+ const other=Array.from(wide);other[3]=0x61;assert.equal(c.wireDump(other),other);assert.equal(c.decodePatch(other).slots,undefined);
+ const full=c.decodePatch(wide);full.fx[4]=[1,c.DB.stock[0].id,...Array(9).fill(0)];
+ const six=c.encodePatch(full,Array.from(wide));assert.equal(c.wireDump(six),six,'five effects do not fit: left as it is');
+ const hex=MS60B_DUMP.map(x=>x.toString(16).padStart(2,'0')).join(' ');
+ assert.deepEqual(Array.from(c.patchFromHex(hex).bytes),Array.from(wide),'a .60b file or pasted text');
+});
+test("a stored MS-60B patch, read silently, is checked and widened as a dump is",()=>{
+ const body=MS60B_DUMP.slice(5,-1),answer=c=>{const crc=(c.fsCrc(c.fsUnpack(body).slice(0,86))^0xffffffff)>>>0;
+  return [0xf0,0x52,0,0x5f,8,0,0,3,86,0,...body,...[0,7,14,21,28].map(s=>Math.floor(crc/2**s)&0x7f),0xf7];};
+ const c=ms60b(),m=answer(c);
+ assert.deepEqual(Array.from(c.storedRaw(m)),Array.from(c.ms60bWide(MS60B_DUMP)));
+ m[20]^=1;assert.equal(c.storedRaw(m),null,'damaged on the way');
+ const other=ms60b({DEVID:0x61});assert.equal(other.storedRaw(answer(other)),null,'not an MS-70CDR answer');
+});
+test('the editor never offers to write to an MS-60B',()=>{
+ assert.doesNotMatch(src.match(/^const SIBLING_MODELS=.*$/m)[0],/0x5f/);
+ assert.doesNotMatch(src.match(/FS_TRIAL_MODELS=.*$/m)[0],/0x5f/);
 });

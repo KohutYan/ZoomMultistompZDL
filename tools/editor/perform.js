@@ -199,7 +199,7 @@
         parent.appendChild(o);
       };
       add(s, NONE, "No target");
-      const nSlots = E.patch && E.patch.g1 ? 5 : 6;
+      const nSlots = (E.patch && E.patch.slots) || (E.patch && E.patch.g1 ? 5 : 6);
       for (let slot = 0; slot < nSlots; slot++) {
         const e = effectAt(slot);
         if (!e) continue;
