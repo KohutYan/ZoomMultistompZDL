@@ -31,6 +31,7 @@
       "perform",
       "health",
       "listen",
+      "report",
       "shop",
       "storage",
       "patches",

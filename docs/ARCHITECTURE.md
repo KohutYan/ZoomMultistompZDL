@@ -92,7 +92,7 @@ multistomp-studio/
 ### Boot Lifecycle (`tools/editor.html`)
 
 1. Fetches `patch_editor.html` as text and parses it via `DOMParser`.
-2. Sequentially loads all 30 scripts listed in `SHELL_MODULES` (`tools/editor/*.js`). Each module registers a setup function on `EditorShell.parts.<name>` (or exports pure utilities on `EditorCore` / `EditorCategories` / `EditorEngine`).
+2. Sequentially loads all 31 scripts listed in `SHELL_MODULES` (`tools/editor/*.js`). Each module registers a setup function on `EditorShell.parts.<name>` (or exports pure utilities on `EditorCore` / `EditorCategories` / `EditorEngine`).
 3. Mounts `patch_editor.html`'s body DOM inside `<div id="pe" hidden>`, loads its external helper scripts (`cover_art.js`, `zdl_strip.js`, `slot_identity.js`, `nam_response.js`, `nam_loader.js`, `cab_loader.js`, `fx_visuals.js`), sets `window.MW_SHELL = true`, and executes `patch_editor.html`'s inline engine script.
 4. Calls `EditorShell.arrange()` (`tools/editor/main.js`), which creates the shared shell state object `S`, invokes every part in deterministic order, and binds engine `CustomEvent`s (`pe:render`, `pe:mst`, `pe:FSLIST`, `pe:connect`, `pe:disconnect`).
 
@@ -131,6 +131,7 @@ multistomp-studio/
 | `drop.js` | Window-wide **Drop Anything** handler: immediately loads dropped patch files (`.syx`, `.70cdr`, `.50g`, `.60b`, embedded PNG patch cards) or stages `.zdl`, `.nam`, and `.wav` files on their install views. |
 | `health.js` | **Missing ZDL Detector**: flags slots referencing `fxid`s absent from the connected pedal (and scans the 50-patch bank), offering 1-click installation from `dist/` for project effects. |
 | `listen.js` | **Try it** on a library card: plays this project's own effects in the browser with a sample or the user's recording, knobs live. `tools/listen/worklet.js` runs the effect (`tools/listen/*.wasm`) on the audio thread. |
+| `report.js` | **Compatibility report** (Settings > Diagnostics): runs the engine's read-only `compatChecks()` on the connected pedal and shows a short text to copy. |
 | `shop.js` | **Effects Library** (`tools/shop.json`): 52 cards with live canvas animations, *"Inspired by"* notes, DSP cost, stereo/mono badges, search/filters, Dry/Wet audio preview player (`previews/audio/`), and 1-click USB install/update/remove. |
 | `storage.js` | **On the Pedal** flash manager: 700-block flash usage bar, full effect list with byte sizes and cross-bank patch usage counts, `Unused / Custom / Zoom` filters, batch removal, and full `.zip` file backup/restore. |
 | `cardart.js` | Pure canvas/SVG renderer & self-contained ISO/IEC 18004 QR encoder (`v1–v20`, ECC M) for shareable patch cards, plus PNG chunk embedding/extraction so the PNG itself carries the 146-byte patch. |

@@ -529,6 +529,12 @@ export default async function smoke() {
       check("closing it stops the sound", !player.open && /Play/.test(q("#listenPlay").textContent));
       q("#navGrid").click();
 
+      // The compatibility report (report.js) without a pedal
+      q("#compatOpen").click();
+      q("#compatRun").click();
+      check("the report asks for a pedal", /Connect/.test(q("#compatNote").textContent) && q("#compatText").hidden);
+      q("#compatClose").click();
+
       // A time knob as a note (inspector.js)
       const was = { fx: patch.fx.map(f => [...f]), tempo: patch.tempo };
       const put = (slot, name) => {

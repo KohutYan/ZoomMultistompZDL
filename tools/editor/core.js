@@ -107,6 +107,42 @@
       : String(value);
   }
 
+  /* ---------- The compatibility report ---------- */
+
+  // "Chrome 143, macOS": enough to tell browsers apart, and no more of the user agent than that
+  function browserName(ua) {
+    const app = [
+      ["Edge", /Edg\/(\d+)/],
+      ["Opera", /OPR\/(\d+)/],
+      ["Firefox", /Firefox\/(\d+)/],
+      ["Chrome", /Chrome\/(\d+)/],
+      ["Safari", /Version\/(\d+).*Safari/]
+    ].find(([, re]) => re.test(ua));
+    const os = [
+      ["Android", /Android/],
+      ["iOS", /iPhone|iPad/],
+      ["Windows", /Windows/],
+      ["macOS", /Mac OS X/],
+      ["ChromeOS", /CrOS/],
+      ["Linux", /Linux/]
+    ].find(([, re]) => re.test(ua));
+    return `${app ? app[0] + " " + ua.match(app[1])[1] : "unknown browser"}, ${os ? os[0] : "unknown system"}`;
+  }
+  // What the user copies. pedal: the engine's PEDAL_ID; checks: from its compatChecks.
+  function compatText(pedal, checks, ua) {
+    const id = pedal
+      ? `${pedal.model}, firmware ${pedal.midistomp ? "MIDISTOMP " + pedal.midistomp : pedal.fw || "unknown"} (device 0x${pedal.id.toString(16)})`
+      : "did not say what it is";
+    const mark = { ok: "OK  ", no: "NO  ", skip: "-   " };
+    return [
+      "MultiStomp Studio compatibility report",
+      `Pedal: ${id}`,
+      `Browser: ${browserName(ua)}`,
+      "",
+      ...checks.map(c => `${mark[c.state]}${c.name}: ${c.text}`)
+    ].join("\n");
+  }
+
   /* ---------- A knob's time as a note ---------- */
 
   // The notes a time or rate knob can be set to: [{label, raw}]. Most of Zoom's effects have positions for
@@ -1221,6 +1257,8 @@
     clockBpm,
     noteChoices,
     noteToFree,
+    browserName,
+    compatText,
     clockInterval,
     clockTicks,
     MST,

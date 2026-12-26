@@ -149,7 +149,7 @@ function memoryPedal(list,over={}){
  const sent=[];const c=context({DEVID:0x61,midiOut:{},PEDAL_ID:{fw:'M205',midistomp:'2.0.5'},FW_SCREENS:'2.10',zx:b=>[0xf0,0x52,0,0x61,...b,0xf7],...over});
  const line=k=>src.split('\n').find(l=>l.startsWith(k));
  vm.runInContext(['fsPack','fsUnpack','fsCrc','readMemory','fsLoadedList'].map(fn).join('\n')+'\n'+line('const RAM_FX=')+'\n'+line('const fsRecord=')
-  +'\nlet memWaiter=null;globalThis.answer=m=>memWaiter&&memWaiter(m);',c);
+  +'\n'+line('const fsLoadedListHere=')+'\nlet memWaiter=null;globalThis.answer=m=>memWaiter&&memWaiter(m);',c);
  const mem=new Map();const put=(at,b)=>b.forEach((v,k)=>mem.set(at+k,v));
  put(0xC0064F04,[...list.flatMap(([,g,f])=>[f&255,f>>8,0,g]),255,255,255,255]);
  put(0xC006570D,list.flatMap(([n])=>[...Buffer.from((n+'\0L').padEnd(13,'\0'),'latin1')]));
@@ -1161,4 +1161,25 @@ test("time and rate knobs of Zoom's effects read as on the pedal: milliseconds, 
  assert.equal(show('StompDly','Sync',5),'1/4T');
  assert.equal(show('SlapBackD','TIME',300),'Sync');
  for(let i=1;i<c.N.length;i++)assert.ok(c.N[i][1]>c.N[i-1][1],'the notes grow in length');
+});
+test('the compatibility checks only read, and say what did not work',async()=>{
+ const start=src.indexOf('async function compatChecks('),code=src.slice(start,src.indexOf('async function copyDiag('));
+ const pedal=over=>{const calls=[],files=[...Array(9)].map((_,i)=>({name:`FX${i}.ZDL`,size:1})).concat({name:'FLST_SEQ.ZDT',size:1},{name:'CMN_DRV.ZDL',size:1});
+  const c=context({performance:{now:()=>0},DEVID:0x61,midiOut:{},actionCancelled:false,lastBadDump:0,STORED_AT_ONCE:4,FW_SCREENS:'2.10',
+   bankSize:()=>50,patchLen:()=>146,readCurrent:async()=>Array(146).fill(1),readStored:async()=>[1],readStoredSome:async l=>l.map(()=>[1]),
+   fsList:async()=>files,fsLoadedListHere:()=>true,fsLoadedList:async()=>new Map(files.slice(0,9).map((f,i)=>[f.name,{gid:8,fxid:i}])),
+   fsRead:async n=>{calls.push(n);return n;},fsInfo:n=>({gid:8,fxid:+n[2]}),send:()=>{throw new Error('nothing is sent past the reads');},...over});
+  vm.runInContext(code,c);return {c,calls};};
+ const plain=r=>JSON.parse(JSON.stringify(r)).map(x=>x.state+' '+x.text);
+ const all=pedal();
+ assert.deepEqual(plain(await all.c.compatChecks()),['ok 3 of 3 reads, 146 bytes, 0-0 ms','ok 50 of 50 in 0 ms, the patch playing stayed as it was',
+  'ok 11 files, 10 of them .ZDL, in 0 ms','ok 9 effects in 0 ms','ok 5 of 5 headers read, 0 ms each; 5 agree with the quick list']);
+ assert.equal(all.calls.length,5);
+ assert.deepEqual(plain(await pedal({DEVID:0x58,readStored:async()=>null,fsLoadedListHere:()=>false}).c.compatChecks()).map(x=>x.split(' ')[0]),['ok','no','ok','skip','ok']);
+ assert.deepEqual(plain(await pedal({DEVID:0x63}).c.compatChecks()).map(x=>x.split(' ')[0]),['ok','skip','skip','skip','skip']);
+ let reads=0;
+ assert.match(plain(await pedal({readCurrent:async()=>Array(146).fill(++reads>3?2:1)}).c.compatChecks())[1],/^no .*CHANGED/);
+ assert.deepEqual(plain(await pedal({fsList:async()=>{throw new Error('The pedal listed no files.');}}).c.compatChecks()).slice(2),
+  ['no The pedal listed no files.','skip needs the file list','skip needs the file list']);
+ await assert.rejects(pedal({midiOut:null,readCurrent:async()=>{throw new Error('gone');}}).c.compatChecks(),/gone/);
 });
