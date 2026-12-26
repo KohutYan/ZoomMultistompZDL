@@ -205,6 +205,16 @@
       body.appendChild(el("p", "shop-knobs", card.knobs.join(" · ")));
 
       const acts = el("div", "shop-acts");
+      if (S.canListen && S.canListen(card.name) && E.BYID && E.BYID[card.id]) {
+        const b = el("button", "", "Try it");
+        b.type = "button";
+        b.title = "Play this effect here and turn its knobs. No pedal needed";
+        b.onclick = () => {
+          stop();
+          S.listenTo(card);
+        };
+        acts.appendChild(b);
+      }
       if (card.sample) {
         const toggle = el("span", "shop-ab");
         toggle.hidden = true;

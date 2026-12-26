@@ -18,6 +18,8 @@ const CORE = [
   "./editor/clock.js",
   "./editor/perform.js",
   "./editor/health.js",
+  "./editor/listen.js",
+  "./listen/worklet.js",
   "./editor/shop.js",
   "./editor/storage.js",
   "./editor/patches.js",
@@ -42,6 +44,7 @@ const CORE = [
   "./cab_loader.js",
   "./effects_db.json",
   "./shop.json",
+  "./listen/index.json",
   "./stereo.json"
 ];
 

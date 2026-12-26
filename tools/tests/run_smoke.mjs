@@ -22,6 +22,7 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".wav": "audio/wav",
   ".bin": "application/octet-stream",
+  ".wasm": "application/wasm",
   ".zdl": "application/octet-stream"
 };
 

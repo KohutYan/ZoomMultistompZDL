@@ -502,6 +502,31 @@ export default async function smoke() {
       check("a search goes through every card", cards().includes("Spool"), cards().join());
       type("");
       check("cleared, it is all of them again", cards().length > 50);
+
+      // Playing an effect here (listen.js)
+      const tryIt = name =>
+        [...q(`.shop-card[data-name="${name}"]`).querySelectorAll("button")].find(b => b.textContent === "Try it");
+      for (let i = 0; i < 40 && !tryIt("Spool"); i++) await wait(50); // listen/index.json is fetched
+      check("an effect made here can be tried", !!tryIt("Spool"));
+      check("one that makes no sound cannot", !tryIt("Scope") && !tryIt("LFO"));
+      tryIt("Spool").click();
+      const player = q("#listenDialog");
+      check(
+        "it opens with every knob at its default",
+        player.open &&
+          qa(".listen-row").length === Object.values(BYID).find(e => e.name === "Spool").params.length &&
+          q(".listen-row output").textContent === "SYNC",
+        q(".listen-row output")?.textContent
+      );
+      q("#listenPlay").click();
+      check("Play turns into Stop", /Stop/.test(q("#listenPlay").textContent));
+      await wait(600);
+      check("nothing went wrong while loading", q("#listenNote").textContent === "", q("#listenNote").textContent);
+      q("#listenOn").click();
+      check("it switches off as with the foot", q("#listenOn").getAttribute("aria-pressed") === "false");
+      q("#listenClose").click();
+      await wait(50);
+      check("closing it stops the sound", !player.open && /Play/.test(q("#listenPlay").textContent));
       q("#navGrid").click();
     }
 

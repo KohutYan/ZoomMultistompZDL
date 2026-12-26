@@ -7238,6 +7238,72 @@ html:not(.phone) .mw-nav svg {
   padding: 0 var(--sp-4);
 }
 
+/* The effect library's player (listen.js) */
+#listenDialog {
+  width: min(560px, 94vw);
+  box-sizing: border-box;
+}
+#listenDialog .bank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#listenDialog .bank-head h2 {
+  margin: 0;
+  font-size: var(--fs-name);
+}
+.listen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.listen-bar button,
+.listen-bar select {
+  min-height: var(--ctl);
+  padding: 0 var(--sp-4);
+}
+#listenOn[aria-pressed="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+.listen-bar select {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+#listenPlay,
+#listenOn {
+  min-width: 100px;
+}
+.listen-knobs {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0;
+}
+.listen-row {
+  display: grid;
+  grid-template-columns: 84px 1fr 72px;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.listen-row select {
+  grid-column: 2 / -1;
+  min-height: var(--ctl);
+}
+.listen-row input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.listen-row output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.listen-note:empty {
+  display: none;
+}
+
 /* The picture window (painter.js): tools, the screen enlarged, and what can be added */
 #painterDialog {
   width: min(1040px, 96vw);

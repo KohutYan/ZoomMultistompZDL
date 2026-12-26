@@ -1,0 +1,51 @@
+/* The effects compiled for the browser (tools/listen/, build/make_listen.py), run here as the player runs them. */
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const TOOLS = path.join(__dirname, '..');
+const read = f => JSON.parse(fs.readFileSync(path.join(TOOLS, f), 'utf8'));
+const { effects } = read('listen/index.json');
+const db = read('effects_db.json').custom, cards = read('shop.json').effects;
+const N = 128, SECONDS = 2;
+
+// A plucked note every half second
+const tone = i => Math.sin((2 * Math.PI * 220 * i) / 44100) * 0.4 * Math.exp(-(i % 22050) / 6000);
+
+function play(name, knobs, on = () => 1) {
+  const x = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(path.join(TOOLS, 'listen', effects[name].file)))).exports;
+  x.listen_start();
+  const params = new Float32Array(x.memory.buffer, x.listen_params(), 64), at = x.listen_memory();
+  const sides = [0, 4096].map(o => new Float32Array(x.memory.buffer, at + o, N));
+  params.set(knobs.map(v => v * 0.01), 5);
+  let changed = 0, peak = 0, finite = true;
+  for (let i = 0; i < SECONDS * 44100; i += N) {
+    params[0] = on(i / 44100);
+    for (let k = 0; k < N; k++) sides[0][k] = sides[1][k] = tone(i + k);
+    x.listen_run(N);
+    for (const s of sides) for (let k = 0; k < N; k++) {
+      finite &&= Number.isFinite(s[k]);
+      peak = Math.max(peak, Math.abs(s[k]));
+      changed = Math.max(changed, Math.abs(s[k] - Math.fround(tone(i + k))));
+    }
+  }
+  return { changed, peak, finite };
+}
+
+test('every listed effect has its file, a library card and its knobs', () => {
+  const files = fs.readdirSync(path.join(TOOLS, 'listen')).filter(f => f.endsWith('.wasm')).sort();
+  assert.deepEqual(Object.values(effects).map(e => e.file).sort(), files);
+  for (const name of Object.keys(effects)) {
+    assert.ok(cards.some(c => c.name === name), name);
+    assert.ok(db.find(e => e.name === name).params.length, name);
+  }
+});
+
+for (const name of Object.keys(effects)) test(name + ' plays, and passes the sound through when off', () => {
+  const params = db.find(e => e.name === name).params, defaults = params.map(p => p.default ?? 0);
+  // Stasis holds the sound at the moment its switch is pressed
+  const r = play(name, defaults, name === 'Stasis' ? t => (t < 0.7 ? 0 : 1) : undefined);
+  assert.ok(r.finite && r.peak < 2, JSON.stringify(r));
+  assert.ok(r.changed > 0.01, 'the effect does nothing: ' + JSON.stringify(r));
+  const top = play(name, params.map(p => p.max));
+  assert.ok(top.finite, 'every knob at its top');
+  const off = play(name, defaults, () => 0);
+  assert.ok(off.changed < 1e-6, 'off, the sound passes unchanged: ' + JSON.stringify(off));
+});

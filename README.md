@@ -64,7 +64,8 @@ removes that part, but the QR code still works. A plain link and a file are ther
 <p align="center"><img src="graphics/studio/effects.webp" width="760" alt="The effect library: cards with a moving picture, a description, the DSP cost and the knobs of each effect"></p>
 
 - **Library**: 52 effects that Zoom never made, each with a moving picture, its DSP cost and its knobs, and
-  some with a sound sample. Install over USB in one click; every write is read back.
+  some with a sound sample. 33 of them can be tried in the browser: play a sample or your own recording
+  through the effect and turn its knobs, with no pedal. Install over USB in one click; every write is read back.
 - **On the pedal**: what takes up the memory, which patches use each effect, and which effects none does.
   Back up and restore the pedal's files.
 - **Missing effects**: if a patch uses an effect the pedal lacks, the editor says which and offers to

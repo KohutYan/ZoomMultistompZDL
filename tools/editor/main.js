@@ -30,6 +30,7 @@
       "clock",
       "perform",
       "health",
+      "listen",
       "shop",
       "storage",
       "patches",
