@@ -50,6 +50,7 @@ multistomp-studio/
 │   ├── effects_db.json        Extracted metadata for stock + custom effects
 │   ├── shop.json              Generated Effects Library catalog (52 cards, descriptions, audio links)
 │   ├── packs.json             Custom effect pack definitions (themanro + Matujuice)
+│   ├── listen/                The C effects as WebAssembly, for "Try it" (build/make_listen.py)
 │   ├── stereo.json            Measured stereo/mono routing facts per effect (build/measure_stereo.py)
 │   ├── manifest.json / sw.js  PWA manifest and offline network-first Service Worker
 │   ├── emulator/              Rust headless C674x emulator test rig (Ziddle wrapper)
@@ -69,6 +70,7 @@ multistomp-studio/
 │   ├── extract_effect_db.py   Rebuilds effects_db.json and inlines DB into patch_editor.html
 │   ├── make_shop.py           Generates tools/shop.json from dist/, effects_db.json, and packs.json
 │   ├── measure_stereo.py      Compiles & tests C effects on host to generate tools/stereo.json
+│   ├── make_listen.py         Compiles the C effects to WebAssembly (tools/listen/) for "Try it"
 │   ├── decode_picture.py      Decodes 128×64 1-bpp RLE cover art from any .ZDL
 │   ├── disassemble_zdl.py     Extracts inner ELF and disassembles via TI dis6x
 │   ├── ABI.md / AGENT_CONTEXT.md  Low-level C674x register, relocation, and descriptor ABI rules
@@ -90,7 +92,7 @@ multistomp-studio/
 ### Boot Lifecycle (`tools/editor.html`)
 
 1. Fetches `patch_editor.html` as text and parses it via `DOMParser`.
-2. Sequentially loads all 29 scripts listed in `SHELL_MODULES` (`tools/editor/*.js`). Each module registers a setup function on `EditorShell.parts.<name>` (or exports pure utilities on `EditorCore` / `EditorCategories` / `EditorEngine`).
+2. Sequentially loads all 30 scripts listed in `SHELL_MODULES` (`tools/editor/*.js`). Each module registers a setup function on `EditorShell.parts.<name>` (or exports pure utilities on `EditorCore` / `EditorCategories` / `EditorEngine`).
 3. Mounts `patch_editor.html`'s body DOM inside `<div id="pe" hidden>`, loads its external helper scripts (`cover_art.js`, `zdl_strip.js`, `slot_identity.js`, `nam_response.js`, `nam_loader.js`, `cab_loader.js`, `fx_visuals.js`), sets `window.MW_SHELL = true`, and executes `patch_editor.html`'s inline engine script.
 4. Calls `EditorShell.arrange()` (`tools/editor/main.js`), which creates the shared shell state object `S`, invokes every part in deterministic order, and binds engine `CustomEvent`s (`pe:render`, `pe:mst`, `pe:FSLIST`, `pe:connect`, `pe:disconnect`).
 
@@ -128,6 +130,7 @@ multistomp-studio/
 | `diff.js` | **Visual Patch Diff** dialog (`#diffDialog`): side-by-side slot & knob track comparison across edit buffer, stored pedal slot, bank patches, local library, or imported `.syx`/`.70cdr` files. |
 | `drop.js` | Window-wide **Drop Anything** handler: immediately loads dropped patch files (`.syx`, `.70cdr`, `.50g`, `.60b`, embedded PNG patch cards) or stages `.zdl`, `.nam`, and `.wav` files on their install views. |
 | `health.js` | **Missing ZDL Detector**: flags slots referencing `fxid`s absent from the connected pedal (and scans the 50-patch bank), offering 1-click installation from `dist/` for project effects. |
+| `listen.js` | **Try it** on a library card: plays this project's own effects in the browser with a sample or the user's recording, knobs live. `tools/listen/worklet.js` runs the effect (`tools/listen/*.wasm`) on the audio thread. |
 | `shop.js` | **Effects Library** (`tools/shop.json`): 52 cards with live canvas animations, *"Inspired by"* notes, DSP cost, stereo/mono badges, search/filters, Dry/Wet audio preview player (`previews/audio/`), and 1-click USB install/update/remove. |
 | `storage.js` | **On the Pedal** flash manager: 700-block flash usage bar, full effect list with byte sizes and cross-bank patch usage counts, `Unused / Custom / Zoom` filters, batch removal, and full `.zip` file backup/restore. |
 | `cardart.js` | Pure canvas/SVG renderer & self-contained ISO/IEC 18004 QR encoder (`v1–v20`, ECC M) for shareable patch cards, plus PNG chunk embedding/extraction so the PNG itself carries the 146-byte patch. |
@@ -189,7 +192,8 @@ src/{custom,airwindows}/<fx>/*.c
    │
    ├─► build/extract_effect_db.py  ──► tools/effects_db.json & tools/patch_editor.html
    ├─► build/make_shop.py          ──► tools/shop.json
-   └─► build/measure_stereo.py     ──► tools/stereo.json
+   ├─► build/measure_stereo.py     ──► tools/stereo.json
+   └─► build/make_listen.py        ──► tools/listen/
 ```
 
 Run builds from the repo root (requires Python 3.10+, TI CGT at `/Applications/ti/ti-cgt-c6000_8.5.0.LTS`, and local stock handler blobs per [STOCK-FILES.md](STOCK-FILES.md)):
@@ -260,6 +264,7 @@ For custom `.ZDL` binaries, inspect emitted instructions with `python3 build/dis
 | Change Web MIDI SysEx transport, 146B/134B patch bit packing, or USB `.ZDL` flash writes | `tools/patch_editor.html` + add regression test in `tools/tests/patch_editor.test.cjs` |
 | Add or edit an effect's animated visualizer | `tools/fx_visuals.js` + test in `tools/fx_gallery.html` and `tools/tests/fx_visuals.test.cjs` |
 | Update Effects Library descriptions, *"Inspired by"* tags, or pack metadata | `build/make_effects_page.py`, `tools/packs.json`, then run `python3 -B build/make_shop.py` -> `tools/shop.json` |
+| Rebuild the effects the browser plays after changing an effect's C code or knobs (CI fails without it) | `python3 -B build/make_listen.py --compare` -> `tools/listen/` |
 | Re-measure stereo vs. mono behavior of effects | `python3 -B build/measure_stereo.py` -> `tools/stereo.json` |
 | Modify NAM capture or Cabinet IR conversion / slot allocation | `tools/nam_loader.js`, `tools/nam_response.js`, `tools/cab_loader.js`, `tools/slot_identity.js` |
 | Write or modify a C DSP effect for the pedal | `src/custom/<name>/` or `src/airwindows/<name>/`, register in `build_all.py`, run `python3 -B build_all.py <name>` |
