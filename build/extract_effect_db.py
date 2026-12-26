@@ -417,6 +417,18 @@ def main() -> None:
         for k, d in enumerate(by_id.get(e["id"], [])):
             if d and k < len(e["params"]):
                 e["params"][k]["disp"] = d
+    # Milliseconds and notes on the time and rate knobs, as the pedal shows them: build/time_labels.json.
+    labels = json.loads((ROOT / "build" / "time_labels.json").read_text())["labels"]
+    by_id = {int(k.rsplit("|", 1)[1]): v for k, v in labels.items()}
+    for e in db["stock"]:
+        for k, label in by_id.get(e["id"], {}).items():
+            p = e["params"][int(k)]
+            if (p["name"], p["max"]) != (label["name"], label["max"]):
+                continue                  # another model's file under the same ID
+            p.pop("disp", None)
+            if label["disp"]:
+                p["disp"] = label["disp"]
+            p["fmt"] = label["fmt"]
 
     # Which effects the pedal's LFO may move (the editor's cable from an LFO slot only plugs into these):
     # the same table the modulators compile in (src/custom/common/slotmod_targets.py), by effect ID.

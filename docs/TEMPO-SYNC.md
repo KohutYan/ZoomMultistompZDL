@@ -287,17 +287,21 @@ decodes as:
 |---:|---|---|
 | 0 | `20 4F 46 46 00`              | " OFF" (sync disabled) |
 | 1 | `17 00 00 00 00`              | sixteenth note |
-| 2 | `19 20 33 00 00`              | "♪ 3" (eighth triplet) |
+| 2 | `19 20 33 00 00`              | eighth triplet (a quarter in three) |
 | 3 | `17 2E 00 00 00`              | "♬." (dotted sixteenth) |
 | 4 | `18 00 00 00 00`              | eighth note |
-| 5 | `1A 20 33 00 00`              | quarter triplet |
+| 5 | `1A 20 33 00 00`              | quarter triplet (a half in three) |
 | 6 | `18 2E 00 00 00`              | dotted eighth |
-| 7 | `19 00 00 00 00`              | half note |
-| 8 | `19 2E 00 00 00`              | dotted half |
-| 9 | `19 78 32 00 00`              | "♪x2" |
-| 10 | `19 78 33 00 00`             | "♪x3" |
-| 11 | `19 78 34 00 00`             | "♪x4" |
+| 7 | `19 00 00 00 00`              | quarter note |
+| 8 | `19 2E 00 00 00`              | dotted quarter |
+| 9 | `19 78 32 00 00`              | quarter x2 |
+| 10 | `19 78 33 00 00`             | quarter x3 |
+| 11 | `19 78 34 00 00`             | quarter x4 |
 | … | further entries follow             | |
+
+The time knobs of the older delays hold the same notes after their last millisecond, from 1/16 on; rate knobs
+start at 1/32 (`0x16`). Where each knob's notes begin, and what it shows below them, is in
+`build/time_labels.json`, read from the label function of every effect.
 
 Bytes `0x17..0x1A` are the pedal's font-internal music symbols, not
 ASCII. The pattern is `<note-symbol> [<modifier>]` packed into a

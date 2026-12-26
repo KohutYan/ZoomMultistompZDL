@@ -1141,3 +1141,24 @@ test('third-party .ZDLs on the pedal: zdlParseEffect decodes real knobs/cost/cov
  assert.deepEqual(Array.from(api.BYID[id501].params.map(p=>p.name)),['Drive','Tone']);
  assert.equal(api.BYID[id497].name,'Carillon (old 497)','497 falls back to repo legacy alias when Nimbus is not on this pedal');
 });
+test("time and rate knobs of Zoom's effects read as on the pedal: milliseconds, then notes",()=>{
+ const line=re=>src.split('\n').findIndex(l=>re.test(l)),at=line(/^const KNOB_NOTES=/);
+ const c=context({String});
+ vm.runInContext(src.split('\n')[line(/^const DB=/)]+'\n'+src.split('\n').slice(at,at+2).join('\n')+'\n'+fn('syncBpmMsToMs')+'\n'+fn('formatKnobVal')+';globalThis.DB=DB;globalThis.N=KNOB_NOTES;',c);
+ const show=(name,knob,raw)=>{const p=c.DB.stock.find(e=>e.name===name).params.find(p=>p.name===knob);return c.formatKnobVal(raw,p.disp|0,p.fmt||null);};
+ assert.equal(show('Delay','Time',359),'360 ms');
+ assert.equal(show('Delay','Time',3999),'4000 ms');
+ assert.equal(show('Delay','Time',4000),'1/16');
+ assert.equal(show('Delay','Time',4022),'1/4x16');
+ assert.deepEqual([2000,2001,2002,2003,2004,2005,2006,2007,2008].map(r=>show('TapeEcho','Time',r)),['1/16','1/8T','1/16.','1/8','1/4T','1/8.','1/4','1/4.','1/4x2']);
+ assert.equal(show('ICE Delay','TIME',1240),'1300 ms');
+ assert.equal(show('ICE Delay','TIME',1241),'1/16');
+ assert.equal(show('DriveEcho','TIME',0),'20 ms');
+ assert.equal(show('Tremolo','Rate',50),'50');
+ assert.equal(show('Tremolo','Rate',51),'1/32');
+ assert.equal(show('Tremolo','Rate',78),'1/4x20');
+ assert.equal(show('StompDly','Sync',0),'OFF');
+ assert.equal(show('StompDly','Sync',5),'1/4T');
+ assert.equal(show('SlapBackD','TIME',300),'Sync');
+ for(let i=1;i<c.N.length;i++)assert.ok(c.N[i][1]>c.N[i-1][1],'the notes grow in length');
+});

@@ -1,0 +1,606 @@
+{
+ "_source": "What the pedal's screen shows for the time and rate knobs of Zoom's effects, read in each effect's own label function (GetString_*) in the MS-70CDR 2.10 files. Key: effect name | patch effect ID, then the knob's index. disp: added to the stored value. fmt.ms: milliseconds. fmt.from: the first position that is a note, following the tempo by itself; fmt.note: which note that is in KNOB_NOTES (tools/patch_editor.html), the rest follow in order. fmt.names: positions with a word. fmt.set: no notes of its own, so the editor works out the milliseconds.",
+ "labels": {
+  "AnalogDly|6291472": {
+   "0": {
+    "name": "Time",
+    "max": 4022,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 4000,
+     "note": 1
+    }
+   }
+  },
+  "Delay|1048592": {
+   "0": {
+    "name": "Time",
+    "max": 4022,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 4000,
+     "note": 1
+    }
+   }
+  },
+  "A-Pan DLY|1080033808": {
+   "0": {
+    "name": "Time",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "DriveEcho|528": {
+   "2": {
+    "name": "TIME",
+    "max": 1985,
+    "disp": 20,
+    "fmt": {
+     "ms": true,
+     "from": 1971,
+     "note": 1
+    }
+   }
+  },
+  "DualDigiD|1077936400": {
+   "0": {
+    "name": "TimeA",
+    "max": 2005,
+    "disp": 0,
+    "fmt": {
+     "ms": true,
+     "from": 1991,
+     "note": 1
+    }
+   },
+   "1": {
+    "name": "TimeB",
+    "max": 2005,
+    "disp": 0,
+    "fmt": {
+     "ms": true,
+     "from": 1991,
+     "note": 1
+    }
+   }
+  },
+  "DynaDelay|1077936144": {
+   "0": {
+    "name": "Time",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "FLTR PPD|1077936656": {
+   "0": {
+    "name": "TimeA",
+    "max": 1915,
+    "disp": 0,
+    "fmt": {
+     "ms": true,
+     "from": 1901,
+     "note": 1
+    }
+   },
+   "1": {
+    "name": "TimeB",
+    "max": 1915,
+    "disp": 0,
+    "fmt": {
+     "ms": true,
+     "from": 1901,
+     "note": 1
+    }
+   }
+  },
+  "FilterDly|1080033296": {
+   "0": {
+    "name": "Time",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "ICE Delay|784": {
+   "0": {
+    "name": "TIME",
+    "max": 1255,
+    "disp": 60,
+    "fmt": {
+     "ms": true,
+     "from": 1241,
+     "note": 1
+    }
+   }
+  },
+  "LO-FI Dly|6291984": {
+   "0": {
+    "name": "TIME",
+    "max": 1913,
+    "disp": 2,
+    "fmt": {
+     "ms": true,
+     "from": 1899,
+     "note": 1
+    }
+   }
+  },
+  "MultiTapD|1075838992": {
+   "0": {
+    "name": "Time",
+    "max": 3018,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 3000,
+     "note": 1
+    }
+   }
+  },
+  "ModDelay|4194320": {
+   "0": {
+    "name": "Time",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "ModDelay2|5242896": {
+   "0": {
+    "name": "Time",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "PhaseDly|4194576": {
+   "0": {
+    "name": "Time",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "ReverseDL|1073741840": {
+   "0": {
+    "name": "Time",
+    "max": 2005,
+    "disp": 10,
+    "fmt": {
+     "ms": true,
+     "from": 1991,
+     "note": 1
+    }
+   }
+  },
+  "SlapBack|6291730": {
+   "0": {
+    "name": "Time",
+    "max": 1010,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 1000,
+     "note": 1
+    }
+   }
+  },
+  "SlwAtkDly|1073742352": {
+   "0": {
+    "name": "TIME",
+    "max": 1914,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 1900,
+     "note": 1
+    }
+   }
+  },
+  "SmoothDly|4194832": {
+   "0": {
+    "name": "TIME",
+    "max": 3014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 3000,
+     "note": 1
+    }
+   }
+  },
+  "StereoDly|2097424": {
+   "0": {
+    "name": "TimeL",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   },
+   "1": {
+    "name": "TimeR",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "TapeEcho|2097168": {
+   "0": {
+    "name": "Time",
+    "max": 2014,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "from": 2000,
+     "note": 1
+    }
+   }
+  },
+  "TremDelay|1075839504": {
+   "0": {
+    "name": "TIME",
+    "max": 1855,
+    "disp": 60,
+    "fmt": {
+     "ms": true,
+     "from": 1841,
+     "note": 1
+    }
+   }
+  },
+  "AutoPan|1075838990": {
+   "0": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "BaFlanger|1078984972": {
+   "1": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "DynaFLNGR|1080033548": {
+   "1": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "Flanger|1077936396": {
+   "1": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "Step|4194564": {
+   "1": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "Tremolo|1048588": {
+   "1": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "Vibrato|524": {
+   "1": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "VinFLNGR|1076887820": {
+   "1": {
+    "name": "Rate",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "DuoTrem|2097164": {
+   "0": {
+    "name": "RateA",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   },
+   "1": {
+    "name": "RateB",
+    "max": 78,
+    "disp": 0,
+    "fmt": {
+     "from": 51,
+     "note": 0
+    }
+   }
+  },
+  "DuoPhase|6946828": {
+   "0": {
+    "name": "RateA",
+    "max": 77,
+    "disp": 1,
+    "fmt": {
+     "from": 50,
+     "note": 0
+    }
+   },
+   "1": {
+    "name": "RateB",
+    "max": 51,
+    "disp": 1,
+    "fmt": {
+     "names": {
+      "50": "SyncA",
+      "51": "RvrsA"
+     }
+    }
+   }
+  },
+  "fCycle|1075839236": {
+   "0": {
+    "name": "Rate",
+    "max": 77,
+    "disp": 1,
+    "fmt": {
+     "from": 50,
+     "note": 0
+    }
+   }
+  },
+  "Phaser|6291468": {
+   "0": {
+    "name": "Rate",
+    "max": 77,
+    "disp": 1,
+    "fmt": {
+     "from": 50,
+     "note": 0
+    }
+   }
+  },
+  "RndmFLTR|1073742084": {
+   "0": {
+    "name": "Speed",
+    "max": 77,
+    "disp": 1,
+    "fmt": {
+     "from": 50,
+     "note": 0
+    }
+   }
+  },
+  "SeqFLTR|6291716": {
+   "2": {
+    "name": "Speed",
+    "max": 77,
+    "disp": 1,
+    "fmt": {
+     "from": 50,
+     "note": 0
+    }
+   }
+  },
+  "Slicer|4194316": {
+   "1": {
+    "name": "Speed",
+    "max": 77,
+    "disp": 1,
+    "fmt": {
+     "from": 50,
+     "note": 0
+    }
+   }
+  },
+  "WarpPhase|7602188": {
+   "0": {
+    "name": "Speed",
+    "max": 77,
+    "disp": 1,
+    "fmt": {
+     "from": 50,
+     "note": 0
+    }
+   }
+  },
+  "MojoRolle|1077936652": {
+   "1": {
+    "name": "Speed",
+    "max": 128,
+    "disp": 0,
+    "fmt": {
+     "from": 101,
+     "note": 0
+    }
+   }
+  },
+  "TremoloRv|1075839506": {
+   "3": {
+    "name": "Speed",
+    "max": 218,
+    "disp": 0,
+    "fmt": {
+     "from": 191,
+     "note": 0
+    }
+   }
+  },
+  "StompDly|1073742096": {
+   "3": {
+    "name": "Sync",
+    "max": 15,
+    "disp": 0,
+    "fmt": {
+     "from": 1,
+     "note": 1,
+     "names": {
+      "0": "OFF"
+     }
+    }
+   },
+   "2": {
+    "name": "Time",
+    "max": 599,
+    "disp": 1,
+    "fmt": {
+     "ms": true
+    }
+   }
+  },
+  "CarbonDly|1080033552": {
+   "7": {
+    "name": "Sync",
+    "max": 15,
+    "disp": 0,
+    "fmt": {
+     "from": 1,
+     "note": 1,
+     "names": {
+      "0": "OFF"
+     }
+    }
+   },
+   "0": {
+    "name": "DELAY",
+    "max": 562,
+    "disp": 19,
+    "fmt": {
+     "ms": true
+    }
+   }
+  },
+  "TapeEcho3|1075839248": {
+   "4": {
+    "name": "SYNC",
+    "max": 15,
+    "disp": 0,
+    "fmt": {
+     "from": 1,
+     "note": 1,
+     "names": {
+      "0": "OFF"
+     }
+    }
+   },
+   "2": {
+    "name": "TIME",
+    "max": 990,
+    "disp": 10,
+    "fmt": {
+     "ms": true
+    }
+   }
+  },
+  "SlapBackD|2097680": {
+   "0": {
+    "name": "TIME",
+    "max": 300,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "names": {
+      "300": "Sync"
+     }
+    }
+   }
+  },
+  "PitchDly|272": {
+   "0": {
+    "name": "Time",
+    "max": 1999,
+    "disp": 1,
+    "fmt": {
+     "ms": true,
+     "set": true
+    }
+   }
+  },
+  "TrgHldDly|6291728": {
+   "0": {
+    "name": "Time",
+    "max": 990,
+    "disp": 10,
+    "fmt": {
+     "ms": true,
+     "set": true
+    }
+   }
+  }
+ }
+}

@@ -528,6 +528,43 @@ export default async function smoke() {
       await wait(50);
       check("closing it stops the sound", !player.open && /Play/.test(q("#listenPlay").textContent));
       q("#navGrid").click();
+
+      // A time knob as a note (inspector.js)
+      const was = { fx: patch.fx.map(f => [...f]), tempo: patch.tempo };
+      const put = (slot, name) => {
+        const e = Object.values(BYID).find(x => x.name === name);
+        patch.fx[slot] = [1, e.id, ...Array.from({ length: 9 }, (_, i) => e.params[i]?.default ?? 0)];
+      };
+      put(0, "TapeEcho");
+      put(1, "PitchDly");
+      window.setPatchTempo(120);
+      render();
+      await wait(100);
+      const time = slot => qa("#slots .slot")[slot].querySelector(".knob");
+      const note = async (slot, v) => {
+        const sel = time(slot).querySelector(".note-pick select");
+        sel.value = v;
+        sel.dispatchEvent(new Event("change"));
+        await wait(50);
+      };
+      await note(0, "1/8.");
+      check("a note on a delay that knows them", patch.fx[0][2] === 2005, patch.fx[0][2]);
+      await note(1, "1/8.");
+      check("and in milliseconds on one that does not", patch.fx[1][2] === 374, patch.fx[1][2]);
+      window.setPatchTempo(100);
+      await wait(100);
+      const fix = () => time(1).querySelector(".note-fix");
+      check("a new tempo changes nothing by itself", patch.fx[0][2] === 2005 && patch.fx[1][2] === 374);
+      check("but offers the new time", !fix().hidden && /450/.test(fix().textContent), fix().textContent);
+      fix().click();
+      await wait(50);
+      check("one click takes it", patch.fx[1][2] === 449 && fix().hidden, patch.fx[1][2]);
+      await note(0, "");
+      check("back from the note, the time stays as long", patch.fx[0][2] === 449, patch.fx[0][2]);
+      window.setPatchTempo(was.tempo);
+      patch.fx.splice(0, was.fx.length, ...was.fx);
+      render();
+      await wait(100);
     }
 
     // A picture of one's own in an effect file, written to a stand-in pedal: nothing here reaches a real one
