@@ -1,0 +1,273 @@
+{
+ "note": "What changed in each version, for the Update button in the editor: `text` in a line, `knob` where a knob now means something else and a patch saved before plays differently. Versions as in the .ZDL files, oldest first. Add a line here with every new version of an effect; the full story goes in CHANGELOG.md. build/dist_index.py copies this into dist/index.json.",
+ "effects": {
+  "ADSR": [
+   {
+    "version": "0.02",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Aurora": [
+   {
+    "version": "0.02",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.03",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Carillon": [
+   {
+    "version": "0.06",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.07",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.08",
+    "text": "Its screen moves again. Same sound."
+   }
+  ],
+  "Chimera": [
+   {
+    "version": "0.03",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Chopdly": [
+   {
+    "version": "1.04",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "1.05",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "1.06",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Cloud": [
+   {
+    "version": "0.02",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.03",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Deform": [
+   {
+    "version": "0.03",
+    "text": "Lighter on the DSP, same sound."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.06",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Droplets": [
+   {
+    "version": "0.05",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.06",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.07",
+    "text": "Its screen moves again. Same sound."
+   }
+  ],
+  "Galactic": [
+   {
+    "version": "1.01",
+    "text": "Turning a knob no longer interrupts the sound."
+   },
+   {
+    "version": "1.02",
+    "text": "The DSP meter now counts what it really costs: 30, not 20. Same sound."
+   }
+  ],
+  "Horizon": [
+   {
+    "version": "0.03",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "HorizonL": [
+   {
+    "version": "0.02",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.03",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Hydra": [
+   {
+    "version": "1.01",
+    "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
+    "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+   }
+  ],
+  "LFO": [
+   {
+    "version": "0.02",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound. It can move ADSR's knobs."
+   },
+   {
+    "version": "0.03",
+    "text": "New knob Quant: the movement keeps to the notes of a scale."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Loop": [
+   {
+    "version": "0.03",
+    "text": "The screen says CLEAR when the loop has to be cleared before Long can be used."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Long stays off with any version of MIDISTOMP. Same sound."
+   },
+   {
+    "version": "0.06",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.07",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Oxide": [
+   {
+    "version": "1.01",
+    "text": "Drive keeps the level more even, and the starting settings are quieter."
+   }
+  ],
+  "Ring": [
+   {
+    "version": "0.03",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Scope": [
+   {
+    "version": "0.04",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.06",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Skull": [
+   {
+    "version": "0.06",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.07",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.08",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound. Its animations run about six times slower."
+   }
+  ],
+  "Spectrum": [
+   {
+    "version": "0.03",
+    "text": "Its screen works on the G1on and B1on family too. Same sound."
+   },
+   {
+    "version": "0.04",
+    "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+   },
+   {
+    "version": "0.05",
+    "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+   }
+  ],
+  "Spiral": [
+   {
+    "version": "1.01",
+    "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
+    "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+   }
+  ],
+  "Spool": [
+   {
+    "version": "1.03",
+    "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at about 42 BPM.",
+    "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+   }
+  ],
+  "Stasis": [
+   {
+    "version": "1.01",
+    "text": "New knob Capture: the foot switch, live, or hold.",
+    "knob": "Mix now blends the held sound against the dry one, so a middle setting has less dry than before."
+   },
+   {
+    "version": "1.02",
+    "text": "Capture 1 passes the live sound; it was silent."
+   }
+  ]
+ }
+}

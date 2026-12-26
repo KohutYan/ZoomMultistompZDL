@@ -7,7 +7,13 @@
    "fxid": 426,
    "version": "0.02",
    "bytes": 28318,
-   "sha256": "7604723b253d0a378d6e35f300d0a5a9c26d029b7b4c36e59797a7c273bcb027"
+   "sha256": "7604723b253d0a378d6e35f300d0a5a9c26d029b7b4c36e59797a7c273bcb027",
+   "changes": [
+    {
+     "version": "0.02",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Arrakis.ZDL",
@@ -25,7 +31,17 @@
    "fxid": 424,
    "version": "0.03",
    "bytes": 29366,
-   "sha256": "62eb1b8f2b95a753fa1ee18a46b404ac9d35077b5a963c36c70b7e75458c3768"
+   "sha256": "62eb1b8f2b95a753fa1ee18a46b404ac9d35077b5a963c36c70b7e75458c3768",
+   "changes": [
+    {
+     "version": "0.02",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.03",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Breather.ZDL",
@@ -43,7 +59,21 @@
    "fxid": 421,
    "version": "0.08",
    "bytes": 25846,
-   "sha256": "21f1c605cd0bbc489c54e9110dcebae6a4bd37fbd588e8131e7909bf4cc6edd7"
+   "sha256": "21f1c605cd0bbc489c54e9110dcebae6a4bd37fbd588e8131e7909bf4cc6edd7",
+   "changes": [
+    {
+     "version": "0.06",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.07",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.08",
+     "text": "Its screen moves again. Same sound."
+    }
+   ]
   },
   {
    "file": "Chimera.ZDL",
@@ -52,7 +82,21 @@
    "fxid": 418,
    "version": "0.05",
    "bytes": 27538,
-   "sha256": "0aec045cd21546624520fc71df1c667543e8fef7fb546d9ed72b35209a10077e"
+   "sha256": "0aec045cd21546624520fc71df1c667543e8fef7fb546d9ed72b35209a10077e",
+   "changes": [
+    {
+     "version": "0.03",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Chopdly.ZDL",
@@ -61,7 +105,21 @@
    "fxid": 947,
    "version": "1.06",
    "bytes": 32090,
-   "sha256": "addb1c1e0fb0587574c7ef17409b2a807a350e869257d404c4057cd3cab90184"
+   "sha256": "addb1c1e0fb0587574c7ef17409b2a807a350e869257d404c4057cd3cab90184",
+   "changes": [
+    {
+     "version": "1.04",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "1.05",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "1.06",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Choral.ZDL",
@@ -79,7 +137,17 @@
    "fxid": 423,
    "version": "0.03",
    "bytes": 21558,
-   "sha256": "3277edce1ccfdd7a20efa190686d043b72c87bfc85cab6f046b68b6841b25890"
+   "sha256": "3277edce1ccfdd7a20efa190686d043b72c87bfc85cab6f046b68b6841b25890",
+   "changes": [
+    {
+     "version": "0.02",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.03",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Corrupt.ZDL",
@@ -97,7 +165,25 @@
    "fxid": 417,
    "version": "0.06",
    "bytes": 22294,
-   "sha256": "2a658d0343ba7030ece8c6ec1e3a508ff00dba37cdbaaadbc62398313506738d"
+   "sha256": "2a658d0343ba7030ece8c6ec1e3a508ff00dba37cdbaaadbc62398313506738d",
+   "changes": [
+    {
+     "version": "0.03",
+     "text": "Lighter on the DSP, same sound."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.06",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "DirtBox.ZDL",
@@ -124,7 +210,21 @@
    "fxid": 422,
    "version": "0.07",
    "bytes": 25962,
-   "sha256": "0f9d84c49cdfc47e77dde1fb6629d29fe061b57a6754a547d85e913eebc4c867"
+   "sha256": "0f9d84c49cdfc47e77dde1fb6629d29fe061b57a6754a547d85e913eebc4c867",
+   "changes": [
+    {
+     "version": "0.05",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.06",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.07",
+     "text": "Its screen moves again. Same sound."
+    }
+   ]
   },
   {
    "file": "DualShft.ZDL",
@@ -178,7 +278,17 @@
    "fxid": 408,
    "version": "1.02",
    "bytes": 13090,
-   "sha256": "85b1d3fe413393479f8ef055660ddb3f3d1b8c8fba069555a8c1afec85a3db27"
+   "sha256": "85b1d3fe413393479f8ef055660ddb3f3d1b8c8fba069555a8c1afec85a3db27",
+   "changes": [
+    {
+     "version": "1.01",
+     "text": "Turning a knob no longer interrupts the sound."
+    },
+    {
+     "version": "1.02",
+     "text": "The DSP meter now counts what it really costs: 30, not 20. Same sound."
+    }
+   ]
   },
   {
    "file": "GenLoss.ZDL",
@@ -214,7 +324,21 @@
    "fxid": 419,
    "version": "0.05",
    "bytes": 24398,
-   "sha256": "1d182abbbd6653773c9838bebee8eeca61dbe3c9eb8974b7af557bbc865165b8"
+   "sha256": "1d182abbbd6653773c9838bebee8eeca61dbe3c9eb8974b7af557bbc865165b8",
+   "changes": [
+    {
+     "version": "0.03",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "HorizonL.ZDL",
@@ -223,7 +347,21 @@
    "fxid": 420,
    "version": "0.04",
    "bytes": 24966,
-   "sha256": "3159cca31c5d90b3307fcba0cd1221b6d6ada7c260f5631be49b689c8674910a"
+   "sha256": "3159cca31c5d90b3307fcba0cd1221b6d6ada7c260f5631be49b689c8674910a",
+   "changes": [
+    {
+     "version": "0.02",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.03",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Howl.ZDL",
@@ -241,7 +379,14 @@
    "fxid": 459,
    "version": "1.01",
    "bytes": 11454,
-   "sha256": "cfcb363bef17ac0fa0318566bd4a195220a646da31baa03783698d38e26eb33a"
+   "sha256": "cfcb363bef17ac0fa0318566bd4a195220a646da31baa03783698d38e26eb33a",
+   "changes": [
+    {
+     "version": "1.01",
+     "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
+     "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+    }
+   ]
   },
   {
    "file": "Klang.ZDL",
@@ -259,7 +404,21 @@
    "fxid": 425,
    "version": "0.04",
    "bytes": 31558,
-   "sha256": "4e4bad205a03845036826c66b750cedf81609835b84a47ee41401c38d2ea9dc5"
+   "sha256": "4e4bad205a03845036826c66b750cedf81609835b84a47ee41401c38d2ea9dc5",
+   "changes": [
+    {
+     "version": "0.02",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound. It can move ADSR's knobs."
+    },
+    {
+     "version": "0.03",
+     "text": "New knob Quant: the movement keeps to the notes of a scale."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Loop.ZDL",
@@ -268,7 +427,29 @@
    "fxid": 467,
    "version": "0.07",
    "bytes": 31182,
-   "sha256": "20912cdab7603d3440a9beaa3c5d176da2ee0bf8c4347bfa79810ec112492b96"
+   "sha256": "20912cdab7603d3440a9beaa3c5d176da2ee0bf8c4347bfa79810ec112492b96",
+   "changes": [
+    {
+     "version": "0.03",
+     "text": "The screen says CLEAR when the loop has to be cleared before Long can be used."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Long stays off with any version of MIDISTOMP. Same sound."
+    },
+    {
+     "version": "0.06",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.07",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Mangle.ZDL",
@@ -304,7 +485,13 @@
    "fxid": 403,
    "version": "1.01",
    "bytes": 18598,
-   "sha256": "bcd8ed29219244ef834602b5e6a2b344c50798e0d8e763dcea591d50be4ce05e"
+   "sha256": "bcd8ed29219244ef834602b5e6a2b344c50798e0d8e763dcea591d50be4ce05e",
+   "changes": [
+    {
+     "version": "1.01",
+     "text": "Drive keeps the level more even, and the starting settings are quieter."
+    }
+   ]
   },
   {
    "file": "Rewire.ZDL",
@@ -322,7 +509,21 @@
    "fxid": 415,
    "version": "0.05",
    "bytes": 12754,
-   "sha256": "0289940e9c8028623b03694afead8c842c39142a51a8b52b0f359157568a27d9"
+   "sha256": "0289940e9c8028623b03694afead8c842c39142a51a8b52b0f359157568a27d9",
+   "changes": [
+    {
+     "version": "0.03",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Rooms.ZDL",
@@ -340,7 +541,21 @@
    "fxid": 414,
    "version": "0.06",
    "bytes": 11834,
-   "sha256": "c170703de3e8536a7ebcec910a4f4a58ac41509c6df65c176963c99ec2b6af9b"
+   "sha256": "c170703de3e8536a7ebcec910a4f4a58ac41509c6df65c176963c99ec2b6af9b",
+   "changes": [
+    {
+     "version": "0.04",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.06",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Scorch.ZDL",
@@ -385,7 +600,21 @@
    "fxid": 416,
    "version": "0.08",
    "bytes": 32086,
-   "sha256": "0aff61cf8e992bade48374f07fc1f70614724a552e77fc017b5515fa65721ea7"
+   "sha256": "0aff61cf8e992bade48374f07fc1f70614724a552e77fc017b5515fa65721ea7",
+   "changes": [
+    {
+     "version": "0.06",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.07",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.08",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound. Its animations run about six times slower."
+    }
+   ]
   },
   {
    "file": "Spectrum.ZDL",
@@ -394,7 +623,21 @@
    "fxid": 468,
    "version": "0.05",
    "bytes": 18678,
-   "sha256": "7e53ccb8ac06385cb5440192e27ff9d4aecca7194d35e115d76297de0b7e3afa"
+   "sha256": "7e53ccb8ac06385cb5440192e27ff9d4aecca7194d35e115d76297de0b7e3afa",
+   "changes": [
+    {
+     "version": "0.03",
+     "text": "Its screen works on the G1on and B1on family too. Same sound."
+    },
+    {
+     "version": "0.04",
+     "text": "Its screen redraws less often with MIDISTOMP, so the pedal's buttons keep answering. Same sound."
+    },
+    {
+     "version": "0.05",
+     "text": "Its screen redraws less often on Zoom's own firmware too, so the pedal's buttons keep answering. Same sound."
+    }
+   ]
   },
   {
    "file": "Spiral.ZDL",
@@ -403,7 +646,14 @@
    "fxid": 449,
    "version": "1.01",
    "bytes": 13630,
-   "sha256": "1bdf865f340a8544a75591f82f1dd42566c98bbf9026ef407fac3dfc3c403bf3"
+   "sha256": "1bdf865f340a8544a75591f82f1dd42566c98bbf9026ef407fac3dfc3c403bf3",
+   "changes": [
+    {
+     "version": "1.01",
+     "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at 40 BPM.",
+     "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+    }
+   ]
   },
   {
    "file": "Spool.ZDL",
@@ -412,7 +662,14 @@
    "fxid": 914,
    "version": "1.03",
    "bytes": 21318,
-   "sha256": "57b7c1c40a2f6e54785c3676c7458b8c22b97f2aacade4cd0b8b69f1e3684050"
+   "sha256": "57b7c1c40a2f6e54785c3676c7458b8c22b97f2aacade4cd0b8b69f1e3684050",
+   "changes": [
+    {
+     "version": "1.03",
+     "text": "Time can follow the patch's tempo or MIDI clock (SYNC), or be set in milliseconds. Tempos over 100 work; they used to play at about 42 BPM.",
+     "knob": "Tempo is now Time: 0 is SYNC, 1 to 201 is 40 to 240 BPM, above that milliseconds. A tempo saved in a patch now plays 39 BPM faster (80 becomes 119): set it again."
+    }
+   ]
   },
   {
    "file": "Stasis.ZDL",
@@ -421,7 +678,18 @@
    "fxid": 440,
    "version": "1.02",
    "bytes": 11350,
-   "sha256": "185ef8fc70e010201817d82496b41da2d48ff67830b241610c368bc925bd9706"
+   "sha256": "185ef8fc70e010201817d82496b41da2d48ff67830b241610c368bc925bd9706",
+   "changes": [
+    {
+     "version": "1.01",
+     "text": "New knob Capture: the foot switch, live, or hold.",
+     "knob": "Mix now blends the held sound against the dry one, so a middle setting has less dry than before."
+    },
+    {
+     "version": "1.02",
+     "text": "Capture 1 passes the live sound; it was silent."
+    }
+   ]
   },
   {
    "file": "Sweep.ZDL",

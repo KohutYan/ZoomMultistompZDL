@@ -1425,3 +1425,35 @@ test("missing effects: another maker's is named, and a file the user gave fills 
   const [p] = core.installPlan([two], { others, given: new Map([[two, file]]) });
   assert.deepEqual([p.name, p.how, p.entry], ["Uroboros", "file", file]);
 });
+
+test("effect updates: every version told of is real, in order, and the last is the one in dist/", () => {
+  const fs = require("node:fs"),
+    path = require("node:path");
+  const text = f => fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8");
+  const told = JSON.parse(text("build/effect_changes.json")).effects,
+    index = JSON.parse(text("dist/index.json")).effects,
+    log = ["CHANGELOG.md", "HANDOFF.md", "docs/STASIS-REVISION.md"].map(text).join(" ").replace(/\s+/g, " ");
+  for (const [name, list] of Object.entries(told)) {
+    const e = index.find(x => x.name === name);
+    assert.ok(e, name + " is in dist/");
+    assert.deepEqual(e.changes, list, name + ": run python3 build/dist_index.py");
+    assert.equal(list.at(-1).version, e.version, name);
+    const versions = list.map(c => +c.version);
+    assert.deepEqual(
+      versions,
+      [...new Set(versions)].sort((a, b) => a - b),
+      name
+    );
+    for (const c of list) {
+      assert.ok(c.text && c.text.length <= 160, `${name} ${c.version}: a line, not a story`);
+      const inText = log.includes(`${name} ${c.version}`) || log.includes(`Version ${c.version} ${name}`);
+      assert.ok(inText || name === "Stasis", `${name} ${c.version} is told in the changelog too`);
+    }
+  }
+  // The effects whose Tempo became Time: the DB agrees that the knob has that name now
+  const db = JSON.parse(text("tools/effects_db.json")).custom;
+  for (const name of ["Spool", "Spiral", "Hydra"]) {
+    assert.match(told[name].at(-1).knob, /^Tempo is now Time/);
+    assert.ok(db.find(x => x.name === name).params.some(p => p.name === "Time" && p.fmt === "sync_bpm_ms"));
+  }
+});
