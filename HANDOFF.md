@@ -1,3 +1,7 @@
+> **Archive.** This describes the project on 2026-09-10 and is kept for its record of the parameter
+> investigation. For the present state see [ROADMAP.md](ROADMAP.md) (features and how each was checked),
+> [CHANGELOG.md](CHANGELOG.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 > **RESOLVED 2026-09-10.** Parameter materialization works. All 22 release
 > builds enable PC-relative parameter initialization, the full build and
 > binary/manifest/editor-database checks pass, and the owner reports the rebuilt

@@ -40,6 +40,7 @@ the other pedals and [What has been tested](#what-has-been-tested) for the limit
   Most of Zoom's delays then follow the tempo by themselves; for the rest the editor works out the milliseconds.
 - **DSP meter** that adds up the chain as the pedal does and warns before it would answer `DSP full`.
 - **Undo and redo**, up to 40 steps, and a warning before unsaved changes are lost.
+- **Compatibility report** for your pedal, in Settings: what works with it and how fast, as a text to share.
 - **Compare** the patch with the stored one, another patch or a file, knob by knob.
 - **Unplugged?** The patch stays on screen and the editor picks up again when the pedal is back.
 - **Stage mode**: the whole screen for playing live, with the patch name, six large switches, tap tempo and the
@@ -150,20 +151,21 @@ restore them from your backup. The installed effects stay: remove the bad one ne
 | **Plus models** (MS-50G+, MS-60B+, MS-70CDR+), **Four series** | Not supported: they use Zoom's newer ZD2 format. |
 | **G3, G3X, G5, B3, A3** | Not supported or tested. |
 
-On any pedal but the MS-70CDR the editor connects read-only until you run its write test. More in the
+On any pedal but the MS-70CDR the editor connects read-only; on an MS-50G, G1on or B1on a write test can unlock editing. More in the
 [pedal research notes](docs/pedal-research/README.md).
 
 ## What has been tested
 
 On an MS-70CDR: reading and saving patches, live edits, routing, removing and reinstalling an effect,
-reading and writing a Perform entry, and delay times as notes (StereoDly). The [roadmap](ROADMAP.md) says for each feature how it was checked.
+reading and writing a Perform entry, the four Perform templates, and delay times as notes (StereoDly). The
+[roadmap](ROADMAP.md) says for each feature how it was checked.
 
 Not yet checked on a real pedal:
 
-- how the Perform templates sound
-- whether tempo-synced effects lock to the browser's MIDI clock
+- how a tempo-synced delay sounds while the browser's MIDI clock runs
 - the page that removes several effects at once
 - the choice of a free slot for a new NAM capture or cabinet
+- how close *Try it* in the library comes to the pedal's sound
 
 ## Found a problem?
 
