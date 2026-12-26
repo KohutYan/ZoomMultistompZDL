@@ -36,8 +36,8 @@ multistomp-studio/
 │
 ├── tools/                     Web app, MIDI engine, browser DSP compilers, test suites
 │   ├── editor.html            MultiStomp Studio entrypoint (loads SHELL_MODULES + patch_editor.html)
-│   ├── editor/                Modular Studio Shell (29 JS modules + editor.css)
-│   ├── patch_editor.html      Core Engine: Web MIDI, SysEx, 146B/134B patch codec, USB ZDL installer
+│   ├── editor/                Modular Studio Shell (31 JS modules + editor.css)
+│   ├── patch_editor.html      Core Engine: Web MIDI, SysEx, 146B/134B/105B patch codec, USB ZDL installer
 │   ├── fx_visuals.js          Real-time HTML5 Canvas animations for effects (inspector & shop)
 │   ├── nam_loader.js          In-browser NAM (A2 Lite) -> .ZDL binary compiler
 │   ├── nam_response.js        FFT, pink-noise transfer analysis, Eco+ 3-biquad EQ fitter

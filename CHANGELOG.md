@@ -107,6 +107,36 @@ dated. Effects in [dist/](dist/) carry their own version in the file
   (Carillon). Every ZDL in `dist/` comes out byte-identical.
 
 ### Editor
+- **Connect takes about 2 seconds instead of 15.** The stored patches are read
+  without playing through them, four at a time, and the list of effects comes from
+  the pedal's memory; details of the files are read in the background while the
+  editor is in use. First Connect 1.7-1.9 s on an MS-70CDR with MIDISTOMP 2.0.5
+  (2026-12-26). The quick effect list is known for the MS-70CDR on 2.10 only;
+  elsewhere the files are read as before.
+- **Try an effect before installing it.** *Try it* on a card of the effect library
+  plays the effect in the browser with a sample or your own recording, knobs and
+  foot switch live. 33 of the 52 effects have it: those with C source here that
+  change the sound. It is the effect's own code compiled to WebAssembly
+  (`build/make_listen.py`), identical to the same code built for a computer; not
+  compared with the pedal's sound.
+- **Delay times as notes.** "♪" beside a time or rate knob of Zoom's effects sets it
+  to 1/4, dotted 1/8, a triplet and so on. Most of them have positions for notes and
+  then follow the tempo by themselves; for PitchDly and TrgHldDly the editor works
+  out the milliseconds and offers the new ones after a tempo change. Seen and heard
+  on an MS-70CDR with StereoDly (2026-12-26).
+- **Zoom's time knobs show milliseconds,** as the pedal does, and the names of the
+  notes. They were bare numbers, off by up to 60 from the pedal's screen (ICE Delay).
+- **Compatibility report** (Settings > Diagnostics): checks which ways of reading a
+  pedal work on yours, and gives a short text to copy. It only reads.
+- **MS-60B patches are read.** That pedal sends 105-byte patches with four slots, which
+  the editor could not show. Writing to an MS-60B, offered until now as an experiment,
+  is locked. Worked out from one user's dump, not tried on the pedal.
+- **Unsaved changes include the MIDISTOMP routing,** and Save to pedal stores it (not
+  checked on a pedal yet).
+- **A warning when a mono effect folds a stereo signal** coming into it, on the chain
+  and in the inspector.
+- **Chrome 152:** that version can send to the pedal but not hear it. The editor now
+  says so when a pedal does not answer.
 - **Sharing patches across MS-50G, MS-60B and MS-70CDR:** Paste patch and Import
   `.syx` now accept 146-byte patches from any of the three MS pedals (`0x58`,
   `0x5f`, `0x61`) when one of them is connected, rewriting the model byte to
