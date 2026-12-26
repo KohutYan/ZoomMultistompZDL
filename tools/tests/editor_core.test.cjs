@@ -1344,3 +1344,37 @@ test("a time knob as a note: its own positions, or milliseconds from the tempo",
   assert.equal(core.noteChoices(ms, 60, notes).at(-1).label, "1/4", "2 s does not fit");
   assert.deepEqual(core.noteChoices({ max: 100 }, 120, notes), []);
 });
+
+test("the compatibility report: model, firmware, browser and results, nothing else of the user's", () => {
+  const ua =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+  const text = core.compatText(
+    { id: 0x58, model: "MS-50G", fw: "3.10", midistomp: null },
+    [
+      { name: "Current patch", state: "ok", text: "3 of 3 reads" },
+      { name: "Stored patches, silently", state: "no", text: "no answer" },
+      { name: "Quick effect list", state: "skip", text: "not tried" }
+    ],
+    ua
+  );
+  assert.equal(
+    text,
+    `MultiStomp Studio compatibility report
+Pedal: MS-50G, firmware 3.10 (device 0x58)
+Browser: Chrome 143, macOS
+
+OK  Current patch: 3 of 3 reads
+NO  Stored patches, silently: no answer
+-   Quick effect list: not tried`
+  );
+  assert.match(
+    core.compatText({ id: 0x61, model: "MS-70CDR", fw: "M205", midistomp: "2.0.5" }, [], ua),
+    /Pedal: MS-70CDR, firmware MIDISTOMP 2\.0\.5 \(device 0x61\)/
+  );
+  assert.match(core.compatText(null, [], ""), /did not say what it is\nBrowser: unknown browser, unknown system/);
+  assert.equal(core.browserName(ua + " Edg/143.0.0.0"), "Edge 143, macOS");
+  assert.equal(
+    core.browserName("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/142.0.0.0 Mobile Safari/537.36"),
+    "Chrome 142, Android"
+  );
+});

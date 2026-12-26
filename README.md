@@ -168,8 +168,10 @@ Not yet checked on a real pedal:
 ## Found a problem?
 
 [Open an issue](https://github.com/KohutYan/multistomp-studio/issues/new/choose). If a pedal was
-connected, add what **Settings > Diagnostics > Copy diag** gives you. Reports from an MS-50G or an MS-60B are
-especially welcome, also when everything works.
+connected, add what **Settings > Diagnostics > Copy diag** gives you.
+
+**Have an MS-50G, an MS-60B or an MS-70CDR on Zoom's own firmware?** Run **Settings > Diagnostics >
+Compatibility report** and post the text, also when everything works. The checks only read from the pedal.
 
 ## Development
 

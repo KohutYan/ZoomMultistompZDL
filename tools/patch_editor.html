@@ -4032,6 +4032,66 @@ function diagText(){
     ...LOGBUF.slice(-160),
   ].join("\n");
 }
+/* The compatibility report: which of the ways this editor reads a pedal work on this one, and how fast. Every
+   step only reads, and the pedal keeps playing the patch it is on. Gives [{name, state, text}] with state "ok",
+   "no" (asked, and it did not work) or "skip" (not asked); compatText (editor/core.js) makes the text. No patch
+   or file names go in: a report is for posting. */
+async function compatChecks(onStep){
+  const out=[], ms=t=>Math.round(performance.now()-t)+" ms", family=[0x61,0x58,0x5f].includes(DEVID);
+  const step=async(name,fn)=>{
+    if(onStep)onStep(name,out);
+    let r;
+    try{ r=await fn(); }
+    catch(e){ if(actionCancelled||!midiOut)throw e; r=["no",e.message||String(e)]; }
+    out.push({name,state:r[0],text:r[1]});
+  };
+  let before=null, files=null, fxFiles=[], quick=null;
+  await step("Current patch",async()=>{
+    const times=[];
+    for(let i=0;i<3;i++){const t=performance.now(),d=await readCurrent(80,1600);if(d){before=d;times.push(Math.round(performance.now()-t));}}
+    if(!times.length)return ["no",lastBadDump?`answered with ${lastBadDump} bytes, ${patchLen()} expected`:"no answer"];
+    return ["ok",`${times.length} of 3 reads, ${before.length} bytes, ${Math.min(...times)}-${Math.max(...times)} ms`];
+  });
+  const N=bankSize();
+  await step("Stored patches, silently",async()=>{
+    if(!family)return ["skip","not tried on this model"];
+    if(!await readStored(0))return ["no","no answer; the editor plays through the patches to read them"];
+    const t=performance.now();let n=0;
+    for(let at=0;at<N;at+=STORED_AT_ONCE)
+      n+=(await readStoredSome([...Array(Math.min(STORED_AT_ONCE,N-at)).keys()].map(k=>at+k))).filter(Boolean).length;
+    const took=ms(t), after=before&&await readCurrent(80,1600);
+    const still=!before?"":after&&after.every((b,i)=>b===before[i])?", the patch playing stayed as it was":", but THE PATCH PLAYING CHANGED";
+    return [n===N&&!/BUT/i.test(still)?"ok":"no",`${n} of ${N} in ${took}${still}`];
+  });
+  await step("File list",async()=>{
+    if(!family)return ["skip","not tried on this model"];
+    const t=performance.now();
+    files=await fsList();fxFiles=files.filter(f=>/\.ZDL$/i.test(f.name));
+    return ["ok",`${files.length} files, ${fxFiles.length} of them .ZDL, in ${ms(t)}`];
+  });
+  await step("Quick effect list",async()=>{
+    if(!fxFiles.length)return ["skip","needs the file list"];
+    if(!fsLoadedListHere())return ["skip","not tried: it is known for the MS-70CDR on firmware "+FW_SCREENS+" only"];
+    const t=performance.now();
+    quick=await fsLoadedList(files);
+    return quick?["ok",`${quick.size} effects in ${ms(t)}`]:["no","what came back is not such a list"];
+  });
+  await step("Effect files",async()=>{
+    if(!fxFiles.length)return ["skip","needs the file list"];
+    // Compared with the quick list where there is one; CMN_DRV.ZDL, which the effects share, is not in it
+    const pool=quick?fxFiles.filter(f=>quick.has(f.name.toUpperCase())):fxFiles;
+    const some=[0,1,2,3,4].map(k=>pool[Math.floor(k*(pool.length-1)/4)]).filter((f,i,a)=>a.indexOf(f)===i);
+    const t=performance.now();let read=0,agree=0;
+    for(const f of some){
+      const info=fsInfo(await fsRead(f.name,1)), id=quick&&quick.get(f.name.toUpperCase());
+      if(info)read++;
+      if(info&&id&&id.gid===info.gid&&id.fxid===info.fxid)agree++;
+    }
+    return [read===some.length&&(!quick||agree===read)?"ok":"no",
+      `${read} of ${some.length} headers read, ${Math.round((performance.now()-t)/some.length)} ms each`+(quick?`; ${agree} agree with the quick list`:"")];
+  });
+  return out;
+}
 async function copyDiag(){
   const t=diagText();
   try{ await navigator.clipboard.writeText(t); banner("Diagnostics copied — paste it here to report the issue ("+t.length+" chars)."); }
@@ -5888,8 +5948,9 @@ async function readMemory(addr,len){
   return got===addr&&data.length===len&&(crc===own||crc===((own^0xffffffff)>>>0))?data:null;
 }
 // File name -> {gid, fxid}, or null when this pedal can't be asked or what came back is not such a list.
+const fsLoadedListHere=()=>DEVID===0x61&&!!PEDAL_ID&&(!!PEDAL_ID.midistomp||String(PEDAL_ID.fw||"").replace(/\s/g,"")===FW_SCREENS);
 async function fsLoadedList(files){
-  if(DEVID!==0x61||!PEDAL_ID||!(PEDAL_ID.midistomp||String(PEDAL_ID.fw||"").replace(/\s/g,"")===FW_SCREENS))return null;
+  if(!fsLoadedListHere())return null;
   const ids=[];
   for(let end=false;!end;){
     if(ids.length>=RAM_FX.max)return null;

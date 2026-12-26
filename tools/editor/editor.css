@@ -7293,17 +7293,36 @@ html:not(.phone) .mw-nav svg {
   padding: 0 var(--sp-4);
 }
 
+/* The compatibility report (report.js) */
+#compatDialog {
+  width: min(620px, 94vw);
+  box-sizing: border-box;
+}
+#compatText {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font-family: var(--mono);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+#compatNote:empty {
+  display: none;
+}
+
 /* The effect library's player (listen.js) */
 #listenDialog {
   width: min(560px, 94vw);
   box-sizing: border-box;
 }
+#compatDialog .bank-head,
 #listenDialog .bank-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
 }
+#compatDialog .bank-head h2,
 #listenDialog .bank-head h2 {
   margin: 0;
   font-size: var(--fs-name);
