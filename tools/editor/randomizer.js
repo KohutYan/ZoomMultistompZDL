@@ -59,7 +59,7 @@
         say("The pedal is busy or read-only: nothing was changed.");
         return;
       }
-      const nSlots = patch.g1 ? 5 : 6;
+      const nSlots = patch.slots || (patch.g1 ? 5 : 6);
       const effectOf = id => (id && E.BYID ? E.BYID[id] : null);
       const current = [],
         locked = [];

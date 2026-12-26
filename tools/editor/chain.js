@@ -20,7 +20,7 @@
       '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="15" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="9" cy="15" r="1.1"/><circle cx="12" cy="12" r="1.1"/>';
 
     const effectOf = id => (id && E.BYID !== undefined ? E.BYID[id] : null);
-    const slotCount = () => (E.patch.g1 ? 5 : 6);
+    const slotCount = () => E.patch.slots || (E.patch.g1 ? 5 : 6);
 
     /* ---------- What a click or a drop does ---------- */
 

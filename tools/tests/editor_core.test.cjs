@@ -58,6 +58,12 @@ test("files that hold no patch give an empty list", () => {
   const wrong = dump(1);
   wrong[4] = 0x29;
   assert.deepEqual(core.patchesFromBytes(wrong), []);
+  const short = [0xf0, 0x52, 0, 0x5f, 0x28, ...Array(99).fill(1), 0xf7]; // an MS-60B's
+  assert.deepEqual(core.patchesFromBytes(new Uint8Array(short)), []);
+  assert.deepEqual(
+    core.patchesFromBytes(new Uint8Array(short), d => ["wide", d.length]),
+    [["wide", 105]]
+  );
 });
 
 test("dropped files are sorted by kind, case ignored, unknown ones reported", () => {

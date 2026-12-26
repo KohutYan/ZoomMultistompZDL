@@ -929,6 +929,7 @@ function decodePatch(d){
   p.dsp=d[129]&0x3f;
   const rawTempo=((d[131]&0x1f)<<3)|(((d[125]>>2)&1)<<2)|((d[130]>>5)&3);
   p.tempo=(rawTempo>=40&&rawTempo<=250)?rawTempo:120;
+  if(d[3]===MS60B&&!p.fx[4][1]&&!p.fx[5][1])p.slots=4;
   return p;
 }
 // The bit tables cover only ~55% of the 146 bytes. Rebuilding from EMPTY146 therefore
@@ -1075,7 +1076,8 @@ const PEDAL_MODELS={0x61:"MS-70CDR",0x58:"MS-50G",0x5f:"MS-60B"};
 // value in range -- so writes are offered on them, opt-in, behind a round-trip
 // test (enableSiblingWrites). Any later write the pedal doesn't keep locks
 // them again. Other unknown models stay read-only.
-const SIBLING_MODELS={0x58:"MS-50G",0x5f:"MS-60B",0x63:"G1on",0x65:"B1on"};
+// The MS-60B is not among them: its patch has four slots (ms60bWide) and is only read.
+const SIBLING_MODELS={0x58:"MS-50G",0x63:"G1on",0x65:"B1on"};
 // The G1on family: 134-byte patches (g1Decode). The B1on (issue #15) reads exactly as the G1on does, with 100
 // patches to the G1on's and the MS pedals' 50.
 const G1_MODELS={0x63:"G1on",0x65:"B1on"};
@@ -1962,6 +1964,7 @@ function onMidi(ev){
 // The G1on answers a patch write with F0 52 00 63 00 00 F7 (issue #13); writeRaw waits for it.
 var g1AckWaiter=null;
 function handleSysex(m){
+  if(isMs60bDump(m))m=ms60bWide(Array.from(m));
   if(g1AckWaiter && m.length===7 && m[1]===0x52 && m[3]===DEVID && m[4]===0x00 && m[5]===0x00){ g1AckWaiter(); return; }
   if(fsWaiter && m[1]===0x52 && m[3]===DEVID && m[4]===0x60){ fsWaiter(m); return; }
   if(m[1]===0x52 && m[3]===DEVID && m[4]===0x08){ const w=storedWaiters.get(m[7]); if(w)w(m); return; }
@@ -2048,6 +2051,12 @@ function handleSysex(m){
            +`the MS-70CDR layout, so writes can be unlocked after a test. Read-only until then.`,"warn");
         banner(`${sibling} detected — read-only for now. Back up your patches, then click `
               +`“Enable writes (experimental)” to test this pedal and unlock editing.`);
+        updateActionState();
+        return;
+      }
+      if(DEVID===MS60B){
+        log(`pedal reports device ${id} (firmware ${fw}): MS-60B. Its four-slot patches are read; writing to it is not supported yet.`,"warn");
+        banner("MS-60B detected: read-only. The editor shows its patches and backs them up, but does not change anything on this pedal yet.");
         updateActionState();
         return;
       }
@@ -2528,7 +2537,29 @@ function g1SwapBlocks(raw,a,b){
   for(let k=0;k<18;k++){const t=u[18*a+k];u[18*a+k]=u[18*b+k];u[18*b+k]=t;}
   return [...raw.slice(0,5),...g1Pack(u),0xf7];
 }
-// The patch dump this pedal sends and takes: 146 bytes on the MS-70CDR and its siblings, 134 on the G1on.
+/* The MS-60B's patch is the MS-70CDR's with four slots instead of six: the same 18 bytes a slot and the same 14 at
+   the end, 86 in all, packed into a 105-byte dump (a user's pedal, upstream issue #24; g200kg's notes on the format
+   say the same). It is given two empty slots on arrival, so the rest of the editor sees the 146 bytes it knows.
+   The slot on the pedal's screen is kept as "slots left after it", so that number grows by two. The pedal is
+   read-only here: nothing sends a patch back to it. */
+const MS60B=0x5f, MS60B_BYTES=105;
+function ms60bWide(m){
+  const u=fsUnpack(m.slice(5,-1)), end=u.slice(72);
+  const at=(end[0]>>6|(end[1]&1)<<2)+2;
+  end[0]=end[0]&0x3f|(at&3)<<6; end[1]=end[1]&0xfe|at>>2;
+  return [0xf0,0x52,0,MS60B,0x28,...fsPack([...u.slice(0,72),...Array(36).fill(0),...end]),0xf7];
+}
+// The dump as the pedal itself sent it, for files: a wide MS-60B patch back to 105 bytes, any other as it is.
+function wireDump(d){
+  const u=d&&d.length===146&&d[3]===MS60B?fsUnpack(Array.from(d).slice(5,-1)):null;
+  if(!u||u.slice(72,108).some(b=>b))return d;
+  const end=u.slice(108), at=Math.max(0,(end[0]>>6|(end[1]&1)<<2)-2);
+  end[0]=end[0]&0x3f|(at&3)<<6; end[1]=end[1]&0xfe|at>>2;
+  return [0xf0,0x52,0,MS60B,0x28,...fsPack([...u.slice(0,72),...end]),0xf7];
+}
+const isMs60bDump=m=>!!m&&m.length===MS60B_BYTES&&m[0]===0xf0&&m[1]===0x52&&m[3]===MS60B&&m[4]===0x28;
+// The patch dump this pedal sends and takes: 146 bytes on the MS-70CDR and MS-50G, 134 on the G1on. The MS-60B's
+// 105 have been made 146 by the time anything counts them (ms60bWide).
 function patchLen(){return g1fam()?134:146;}
 function g1Name(raw){
   if(!raw||raw.length!==134||raw[0]!==0xf0||raw[4]!==0x28)return null;
@@ -2585,10 +2616,13 @@ async function readStoredSome(list){
   return got;
 }
 function storedRaw(m){
-  if(!m||m.length!==156||m[8]+m[9]*128!==122)return null;
-  const body=m.slice(10,150), t=m.slice(150,155);
+  const n=m?m[8]+m[9]*128:0, end=10+n+Math.ceil(n/7);       // 122 bytes, or the MS-60B's 86
+  if(!m||n!==(DEVID===MS60B?86:122)||m.length!==end+6)return null;
+  const body=m.slice(10,end), t=m.slice(end,end+5);
   const crc=(t[0]+(t[1]<<7)+(t[2]<<14)+(t[3]<<21)+((t[4]&0x0f)<<28))>>>0;
-  return ((crc^0xffffffff)>>>0)===fsCrc(fsUnpack(body).slice(0,122))?[0xf0,0x52,0,DEVID,0x28,...body,0xf7]:null;
+  if(((crc^0xffffffff)>>>0)!==fsCrc(fsUnpack(body).slice(0,n)))return null;
+  const dump=[0xf0,0x52,0,DEVID,0x28,...body,0xf7];
+  return DEVID===MS60B?ms60bWide(dump):dump;
 }
 // Whether this pedal answers that read. A no is asked again next time: it may only have been busy.
 let silentFor="";
@@ -2715,12 +2749,12 @@ async function backupBank(){
   await readAll();                           // populates libraryRaw + library
   const bytes=[];
   let n=0;
-  for(let i=0;i<50;i++) if(libraryRaw[i]){ bytes.push(...libraryRaw[i]); n++; }
+  for(let i=0;i<50;i++) if(libraryRaw[i]){ bytes.push(...wireDump(libraryRaw[i])); n++; }
   if(!n){banner("nothing read — is the pedal responding?");return;}
   const stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
   const blob=new Blob([new Uint8Array(bytes)],{type:"application/octet-stream"});
   const a=document.createElement("a");
-  a.download=`MS70CDR_bank_${stamp}.syx`; a.href=URL.createObjectURL(blob); a.click();
+  a.download=`${PEDAL_ID?PEDAL_ID.model.replace("-",""):"MS70CDR"}_bank_${stamp}.syx`; a.href=URL.createObjectURL(blob); a.click();
   log(`bank backed up: ${n} patches -> ${a.download}`);
 }
 async function restoreBank(file){
@@ -3634,7 +3668,7 @@ function reconcilePatch(next){
     if(k===0&&changed)updateSlotState(s);
     if(k>=2){const knob=(KNOBREG[s]||[])[k-2];if(knob)knob._receive(next.fx[s][k]);}
   }
-  patch.name=next.name; patch.maxfx=next.maxfx; patch.curfx=next.curfx; patch.dsp=next.dsp; patch.tempo=next.tempo||120;
+  patch.name=next.name; patch.maxfx=next.maxfx; patch.curfx=next.curfx; patch.dsp=next.dsp; patch.tempo=next.tempo||120; patch.slots=next.slots;
   $("dsp").textContent=Array.from({length:6},(_,i)=>(patch.dsp>>i)&1?"●":"○").join("");
   updateActionState();
   try{window.dispatchEvent(new Event("pe:render"));}catch(_){}
@@ -3710,7 +3744,7 @@ function slotBlock(s){
 // a null block empties the slot.
 async function setSlotBlocks(list){
   if(!patch||!Array.isArray(list))return false;
-  const todo=list.filter(([s,blk])=>patch.fx[s]&&!(patch.g1&&s>4)&&(blk==null||blk.id));
+  const todo=list.filter(([s,blk])=>patch.fx[s]&&!(patch.g1&&s>4)&&s<(patch.slots||6)&&(blk==null||blk.id));
   if(!todo.length)return false;
   pushUndo();
   for(const [s,blk] of todo){
@@ -3775,7 +3809,7 @@ function render(){
   KNOBREG.length=0;                      // elements below are about to be replaced
   setTimeout(()=>{markActiveSlot();updateActionState();}, 0);         // re-mark after this render replaces the slots
   patch.fx.forEach((f,s)=>{
-    if(patch.g1&&s>4)return;                 // the G1on has five
+    if(patch.g1&&s>4||s>=(patch.slots||6))return;   // the G1on has five, the MS-60B four
     const eid=f[1], on=f[0], named=BYID[eid];
     const mf=misfitForced(patch,s,eid)?null:misfit(f);
     const e=mf?null:named;
@@ -4050,7 +4084,7 @@ async function compatChecks(onStep){
     const times=[];
     for(let i=0;i<3;i++){const t=performance.now(),d=await readCurrent(80,1600);if(d){before=d;times.push(Math.round(performance.now()-t));}}
     if(!times.length)return ["no",lastBadDump?`answered with ${lastBadDump} bytes, ${patchLen()} expected`:"no answer"];
-    return ["ok",`${times.length} of 3 reads, ${before.length} bytes, ${Math.min(...times)}-${Math.max(...times)} ms`];
+    return ["ok",`${times.length} of 3 reads, ${DEVID===MS60B?MS60B_BYTES:before.length} bytes, ${Math.min(...times)}-${Math.max(...times)} ms`];
   });
   const N=bankSize();
   await step("Stored patches, silently",async()=>{
@@ -4189,7 +4223,9 @@ $("bwtest").onclick=midiAction(async()=>{
  * into the pedal. This accepts it in any of the shapes people actually send:
  * spaced, unspaced, 0x-prefixed, newline-wrapped. */
 function patchFromHex(txt){
-  const hex = String(txt||"").replace(/0x/gi,"").replace(/[^0-9a-fA-F]/g,"").toLowerCase();
+  let hex = String(txt||"").replace(/0x/gi,"").replace(/[^0-9a-fA-F]/g,"").toLowerCase();
+  const short=hex.length===2*MS60B_BYTES?hex.match(/../g).map(x=>parseInt(x,16)):null;
+  if(isMs60bDump(short)&&short[104]===0xf7) hex=ms60bWide(short).map(x=>x.toString(16).padStart(2,"0")).join("");
   if(hex.length !== 292) return {err:`expected 146 bytes (292 hex digits), got ${hex.length/2}`};
   const b = new Uint8Array(146);
   for(let i=0;i<146;i++) b[i] = parseInt(hex.substr(i*2,2),16);
@@ -4197,7 +4233,7 @@ function patchFromHex(txt){
     return {err:"not a Zoom patch dump (expects f0 52 .. 28 ... f7)"};
   return {bytes:b, dev:b[3]};
 }
-const MS_PATCH_DEVS=[0x58,0x5f,0x61]; // MS-50G, MS-60B, MS-70CDR share the 146-byte patch layout
+const MS_PATCH_DEVS=[0x58,0x5f,0x61]; // MS-50G, MS-60B (its four slots given two more), MS-70CDR share the patch layout
 function msPatchCompatible(patchDev, pedalDev){
   return patchDev===pedalDev || (MS_PATCH_DEVS.includes(patchDev) && MS_PATCH_DEVS.includes(pedalDev));
 }
@@ -5573,7 +5609,7 @@ $("locimp").onchange=ev=>{const f=ev.target.files[0];if(f)llImport(f);ev.target.
 renderLocalLib();
 $("expsyx").onclick=()=>{
   if(!patch)return;
-  const blob=new Blob([new Uint8Array(encodePatch(patch, rawFromPedal))],{type:"application/octet-stream"});
+  const blob=new Blob([new Uint8Array(wireDump(encodePatch(patch, rawFromPedal)))],{type:"application/octet-stream"});
   const a=document.createElement("a");a.download=(patch.name||"patch")+".syx";
   a.href=URL.createObjectURL(blob);a.click();
 };

@@ -45,7 +45,8 @@
   }
 
   // Every patch dump in a file: one for a patch file, many for a bank backup. Anything else is skipped.
-  function patchesFromBytes(bytes) {
+  // wide: the engine's ms60bWide, for the MS-60B's 105-byte ones.
+  function patchesFromBytes(bytes, wide = null) {
     const b = isHexText(bytes) ? hexTextToBytes(bytes) : bytes,
       out = [];
     for (let i = 0; i < b.length;) {
@@ -57,6 +58,8 @@
       while (j < b.length && b[j] !== 0xf7) j++;
       if (j < b.length && j - i + 1 === PATCH_BYTES && b[i + 1] === 0x52 && b[i + 4] === 0x28)
         out.push(Array.from(b.slice(i, j + 1)));
+      else if (wide && j - i + 1 === 105 && b[i + 1] === 0x52 && b[i + 3] === 0x5f && b[i + 4] === 0x28)
+        out.push(wide(Array.from(b.slice(i, j + 1))));
       i = j + 1;
     }
     return out;
